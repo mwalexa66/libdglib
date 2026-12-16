@@ -1,15 +1,5 @@
 # Dogging God 89 Library (`libdglib` / `Libcdata`) {#mainpage}
 
-<!--
-  ===========================================================================
-  CUSTOMIZING THIS HOME PAGE:
-  Edit this Markdown file (help/mainpage.md) and re-run `doxygen Doxyfile`
-  from the `help/` directory. Doxygen automatically links any header name
-  (e.g. `avl.h`), struct name (e.g. `::avltree`), or function name
-  (e.g. `dglib_shutdown()`) to its generated API reference page.
-  ===========================================================================
--->
-
 ## About This Library
 
 **Dogging God 89 (`libdglib` / `Libcdata`)** is a standalone, zero-dependency,
@@ -26,7 +16,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 - **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 51 core modules.
 - **Zero third-party dependencies** — builds as a single Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`) or static archive (`libdglib_static.a`).
 - **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
-- **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus a ready-to-use `wrappers/libdglib.pas` import unit.
+- **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20 header-only RAII) and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
 - **Cross-platform OS wrappers** — transparent Win32/Win64 and POSIX (Linux/macOS/BSD) support for memory-mapped I/O, extended-length UNC paths, physical RAM queries, high-resolution 64-bit ticks, and multithreading.
 
 ---
@@ -138,4 +128,5 @@ int main(void)
 - **Windows DLL**: `mingw32-make -f Makefile.dll BUILD=release` → `lib/libdglib.dll`, `lib/libdglib_def.def`, `lib/libdglib.dll.a`
 - **Static Archive**: `mingw32-make -f Makefile.static BUILD=release` → `lib/libdglib_static.a`
 - **All-in-One Sample Runner**: `samples/makeall.bat` (Windows) or `samples/makeall.sh` (Linux + Valgrind), then `sample_all --help` or `sample_all --all`
-- **Delphi / Free Pascal**: add `wrappers/libdglib.pas` to your project `uses` clause and deploy `libdglib.dll` alongside your executable.
+- **C++ Header-Only Wrapper**: `#include "wrappers/libdgcpp.h"` for `namespace dg` RAII classes wrapping all 1,564 routines inline.
+- **Delphi / Free Pascal**: add `wrappers/libdglib.pas` to your project `uses` clause and deploy `libdglib.dll` alongside your executable (includes native `TStream` counterparts for all dump/stream routines).
