@@ -3567,8 +3567,9 @@ procedure dg_log_set_warning(log: Pdg_logger; enabled: cint); cdecl; external LI
 function dg_log_get_warning(log: Pdg_logger): cint; cdecl; external LIBDGLIB_DLL name 'dg_log_get_warning';
 procedure dg_log_set_to_console(log: Pdg_logger; enabled: cint); cdecl; external LIBDGLIB_DLL name 'dg_log_set_to_console';
 function dg_log_get_to_console(log: Pdg_logger): cint; cdecl; external LIBDGLIB_DLL name 'dg_log_get_to_console';
-procedure dg_log_set_to_file(log: Pdg_logger; enabled: cint); cdecl; external LIBDGLIB_DLL name 'dg_log_set_to_file';
+procedure dg_log_set_to_file(log: Pdg_logger; enabled: cint; append: cint); cdecl; external LIBDGLIB_DLL name 'dg_log_set_to_file';
 function dg_log_get_to_file(log: Pdg_logger): cint; cdecl; external LIBDGLIB_DLL name 'dg_log_get_to_file';
+function dg_log_get_file_append(log: Pdg_logger): cint; cdecl; external LIBDGLIB_DLL name 'dg_log_get_file_append';
 procedure dg_log_set_callback(log: Pdg_logger; fn: dg_log_fn); cdecl; external LIBDGLIB_DLL name 'dg_log_set_callback';
 function dg_log_get_callback(log: Pdg_logger): dg_log_fn; cdecl; external LIBDGLIB_DLL name 'dg_log_get_callback';
 procedure dg_log_set_user_ctx(log: Pdg_logger; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_log_set_user_ctx';

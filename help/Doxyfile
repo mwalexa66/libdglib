@@ -9,10 +9,10 @@
 DOXYFILE_ENCODING      = UTF-8
 
 
-PROJECT_NAME           = Dogging God 89 library
+PROJECT_NAME           = "Dogging God 89 library"
 
 
-PROJECT_NUMBER         = 1.0
+PROJECT_NUMBER         = 1.1.0.1
 
 
 PROJECT_BRIEF          = "Standalone Strict ANSI C89 Data Structures, Parsers & Systems Toolkit"
@@ -24,7 +24,7 @@ PROJECT_LOGO           =
 PROJECT_ICON           =
 
 
-OUTPUT_DIRECTORY       = D:/Dropbox/prog/cfiles/cdata/help
+OUTPUT_DIRECTORY       = .
 
 
 CREATE_SUBDIRS         = YES
@@ -64,13 +64,13 @@ ALWAYS_DETAILED_SEC    = NO
 INLINE_INHERITED_MEMB  = NO
 
 
-FULL_PATH_NAMES        = YES
+FULL_PATH_NAMES        = NO
 
 
-STRIP_FROM_PATH        =
+STRIP_FROM_PATH        = ../src
 
 
-STRIP_FROM_INC_PATH    =
+STRIP_FROM_INC_PATH    = ../src
 
 
 SHORT_NAMES            = NO
@@ -358,8 +358,8 @@ WARN_LOGFILE           =
 #---------------------------------------------------------------------------
 
 
-INPUT                  = D:/Dropbox/prog/cfiles/cdata/help/mainpage.md \
-                         D:/Dropbox/prog/cfiles/cdata/src
+INPUT                  = mainpage.md \
+                         ../src
 
 
 INPUT_ENCODING         = UTF-8
@@ -368,13 +368,14 @@ INPUT_ENCODING         = UTF-8
 INPUT_FILE_ENCODING    =
 
 
-FILE_PATTERNS          = *.h *.md
+FILE_PATTERNS          = *.h \
+                         *.md
 
 
 RECURSIVE              = NO
 
 
-EXCLUDE                =
+EXCLUDE                = ../src/bglxml.h
 
 
 EXCLUDE_SYMLINKS       = NO
@@ -410,7 +411,7 @@ FILTER_SOURCE_FILES    = NO
 FILTER_SOURCE_PATTERNS =
 
 
-USE_MDFILE_AS_MAINPAGE = D:/Dropbox/prog/cfiles/cdata/help/mainpage.md
+USE_MDFILE_AS_MAINPAGE = mainpage.md
 
 
 IMPLICIT_DIR_DOCS      = YES

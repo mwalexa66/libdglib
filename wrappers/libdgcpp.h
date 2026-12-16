@@ -2864,7 +2864,7 @@ public:
 };
 
 // ===========================================================================
-// Logger (dglog.h - 41 wrapped routines)
+// Logger (dglog.h - 42 wrapped routines)
 // ===========================================================================
 class Logger {
 private:
@@ -2941,8 +2941,9 @@ public:
     inline int get_warning() const { return ::dg_log_get_warning(handle_); }
     inline void set_to_console(int enabled) { ::dg_log_set_to_console(handle_, enabled); }
     inline int get_to_console() const { return ::dg_log_get_to_console(handle_); }
-    inline void set_to_file(int enabled) { ::dg_log_set_to_file(handle_, enabled); }
+    inline void set_to_file(int enabled, int append) { ::dg_log_set_to_file(handle_, enabled, append); }
     inline int get_to_file() const { return ::dg_log_get_to_file(handle_); }
+    inline int get_file_append() const { return ::dg_log_get_file_append(handle_); }
     inline void set_callback(dg_log_fn fn) { ::dg_log_set_callback(handle_, fn); }
     inline dg_log_fn get_callback() const { return ::dg_log_get_callback(handle_); }
     inline void set_user_ctx(void * user_ctx) { ::dg_log_set_user_ctx(handle_, user_ctx); }

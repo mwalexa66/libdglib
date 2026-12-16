@@ -169,29 +169,31 @@ int dglog_test(int argc, char *argv[])
     }
 
     /* Creating file before enabling log_to_file returns DG_LOG_ERR_DISABLED */
-    rc = dg_log_create_file(file_log, DGLOG_TEMP_FILE, 0);
-    printf("dg_log_create_file before set_to_file(1): rc=%d (expected %d)\n",
+    rc = dg_log_create_file(file_log, DGLOG_TEMP_FILE, -1);
+    printf("dg_log_create_file before set_to_file(1, 0): rc=%d (expected %d)\n",
            rc, DG_LOG_ERR_DISABLED);
     if (rc != DG_LOG_ERR_DISABLED) {
         dg_log_destroy(file_log);
         return -1;
     }
 
+    /* Mode 1: append=1 on non-existent file auto-creates it */
+    remove(DGLOG_TEMP_FILE);
     dg_log_set_enabled(file_log, 1);
-    dg_log_set_to_file(file_log, 1);
+    dg_log_set_to_file(file_log, 1, 1);
     dg_log_set_verbose(file_log, 1);
     dg_log_set_warning(file_log, 1);
 
-    if (dg_log_create_file(file_log, DGLOG_TEMP_FILE, 0) != DG_LOG_OK) {
+    if (dg_log_create_file(file_log, DGLOG_TEMP_FILE, -1) != DG_LOG_OK) {
         dg_log_destroy(file_log);
         return -1;
     }
-    dg_log_info(file_log, "Session 1 start");
+    dg_log_info(file_log, "Session 1 start (auto-created in append mode)");
     dg_log_verbose(file_log, "Session 1 verbose line");
     dg_log_finish(file_log);
 
-    /* Reopen with append_existing = 1 */
-    if (dg_log_create_file(file_log, DGLOG_TEMP_FILE, 1) != DG_LOG_OK) {
+    /* Mode 2: Reopen with logger append=1 -> appends to existing file */
+    if (dg_log_create_file(file_log, DGLOG_TEMP_FILE, -1) != DG_LOG_OK) {
         dg_log_destroy(file_log);
         return -1;
     }
@@ -200,9 +202,28 @@ int dglog_test(int argc, char *argv[])
     dg_log_finish(file_log);
 
     nlines = count_file_lines(DGLOG_TEMP_FILE);
-    printf("File lines verified after truncate+append: %lu (expected 4)\n\n",
+    printf("File lines verified after auto-create + append: %lu (expected 4)\n",
            (unsigned long)nlines);
     if (nlines != 4) {
+        dg_log_destroy(file_log);
+        remove(DGLOG_TEMP_FILE);
+        return -1;
+    }
+
+    /* Mode 3: Switch to append=0 -> creates a fresh truncated log file */
+    dg_log_set_to_file(file_log, 1, 0);
+    if (dg_log_create_file(file_log, DGLOG_TEMP_FILE, -1) != DG_LOG_OK) {
+        dg_log_destroy(file_log);
+        remove(DGLOG_TEMP_FILE);
+        return -1;
+    }
+    dg_log_info(file_log, "Session 3 fresh log file (truncated)");
+    dg_log_finish(file_log);
+
+    nlines = count_file_lines(DGLOG_TEMP_FILE);
+    printf("File lines verified after create-new (append=0): %lu (expected 1)\n\n",
+           (unsigned long)nlines);
+    if (nlines != 1) {
         dg_log_destroy(file_log);
         remove(DGLOG_TEMP_FILE);
         return -1;

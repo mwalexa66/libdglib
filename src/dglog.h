@@ -153,13 +153,24 @@ void EXPORT dg_log_global_shutdown(void);
 /**
  * @brief Open or create the output log file using a narrow path string.
  *
- * Requires file logging to be enabled first via dg_log_set_to_file(@p log, 1)
- * (matching @c TLogger.CreateLogFile); returns ::DG_LOG_ERR_DISABLED otherwise.
- * Closes any previously open log file before opening @p filename.
+ * Requires file logging to be enabled first via
+ * dg_log_set_to_file(@p log, 1, @p append) (matching @c TLogger.CreateLogFile);
+ * returns ::DG_LOG_ERR_DISABLED otherwise. Closes any previously open log file
+ * before opening @p filename.
+ *
+ * Append behavior:
+ *  - When @p append_existing < @c 0, uses the append mode configured via
+ *    dg_log_set_to_file().
+ *  - When @p append_existing > @c 0 or the logger's append mode is non-zero,
+ *    opens an existing file and seeks to EOF (auto-creating it if absent).
+ *  - When both @p append_existing == @c 0 and the logger's append mode is @c 0,
+ *    creates/truncates a brand-new log file every time.
  *
  * @param log             Logger handle, or @c NULL for the global logger.
  * @param filename        NUL-terminated file path.
- * @param append_existing Non-zero to append to an existing file; @c 0 to truncate/overwrite.
+ * @param append_existing @c 1 to append, @c 0 to use truncate unless enabled
+ *                        via dg_log_set_to_file(), or @c -1 to inherit the
+ *                        logger's configured append mode.
  * @return ::DG_LOG_OK on success, or a negative @c DG_LOG_ERR_* code on failure.
  */
 int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_existing);
@@ -168,11 +179,14 @@ int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_e
  * @brief Open or create the output log file using a wide (@c wchar_t) path string.
  *
  * Uses native @c CreateFileW on Windows and converts to narrow path on POSIX.
- * Requires file logging to be enabled via dg_log_set_to_file(@p log, 1).
+ * Requires file logging to be enabled via dg_log_set_to_file(@p log, 1, @p append).
+ * Follows the same append/create-new rules as dg_log_create_file().
  *
  * @param log             Logger handle, or @c NULL for the global logger.
  * @param filename        NUL-terminated wide file path.
- * @param append_existing Non-zero to append to an existing file; @c 0 to truncate/overwrite.
+ * @param append_existing @c 1 to append, @c 0 to use truncate unless enabled
+ *                        via dg_log_set_to_file(), or @c -1 to inherit the
+ *                        logger's configured append mode.
  * @return ::DG_LOG_OK on success, or a negative @c DG_LOG_ERR_* code on failure.
  */
 int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int append_existing);
@@ -241,10 +255,22 @@ void EXPORT dg_log_set_to_console(dg_logger *log, int enabled);
 /** @brief Query whether console logging is enabled (@c 1 or @c 0). */
 int  EXPORT dg_log_get_to_console(const dg_logger *log);
 
-/** @brief Enable (@c 1) or disable (@c 0) buffered file output. */
-void EXPORT dg_log_set_to_file(dg_logger *log, int enabled);
+/**
+ * @brief Enable (@c 1) or disable (@c 0) buffered file output and configure
+ *        append vs. create-new mode.
+ *
+ * @param log     Logger handle, or @c NULL for the global logger.
+ * @param enabled Non-zero to enable buffered file output; @c 0 to disable.
+ * @param append  Non-zero to append to an existing log file (auto-creating it
+ *                if it does not exist); @c 0 to create a new (truncated) log
+ *                file every time dg_log_create_file() / dg_log_create_file_w()
+ *                is called.
+ */
+void EXPORT dg_log_set_to_file(dg_logger *log, int enabled, int append);
 /** @brief Query whether file logging is enabled (@c 1 or @c 0). */
 int  EXPORT dg_log_get_to_file(const dg_logger *log);
+/** @brief Query whether file append mode is enabled (@c 1) or create-new/truncate (@c 0). */
+int  EXPORT dg_log_get_file_append(const dg_logger *log);
 
 /** @brief Install or clear (@c NULL) the user-defined log callback (::dg_log_fn). */
 void      EXPORT dg_log_set_callback(dg_logger *log, dg_log_fn fn);

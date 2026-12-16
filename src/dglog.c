@@ -69,6 +69,7 @@ struct dg_logger {
     int       warning_enabled;
     int       log_to_console;
     int       log_to_file;
+    int       log_append;
 
     /* 32 KiB buffered OS file stream (zero per-line heap reallocations) */
     char     *buf;
@@ -606,6 +607,7 @@ void EXPORT dg_log_global_shutdown(void)
 int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_existing)
 {
     dg_logger *l = dg_log_resolve(log);
+    int do_append;
 #if defined(_WIN32) || defined(_WIN64)
     HANDLE h;
     DWORD disp;
@@ -625,10 +627,14 @@ int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_e
         return DG_LOG_ERR_DISABLED;
     }
 
+    do_append = (append_existing < 0)
+                ? l->log_append
+                : ((append_existing != 0 || l->log_append != 0) ? 1 : 0);
+
     dg_log_close_unlocked(l);
 
 #if defined(_WIN32) || defined(_WIN64)
-    disp = append_existing ? OPEN_ALWAYS : CREATE_ALWAYS;
+    disp = do_append ? OPEN_ALWAYS : CREATE_ALWAYS;
     h = CreateFileA(filename,
                     GENERIC_READ | GENERIC_WRITE,
                     FILE_SHARE_READ,
@@ -639,7 +645,7 @@ int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_e
     if (h == INVALID_HANDLE_VALUE) {
         return DG_LOG_ERR_IO;
     }
-    if (append_existing) {
+    if (do_append) {
         LARGE_INTEGER zero;
         zero.QuadPart = 0;
         if (!SetFilePointerEx(h, zero, NULL, FILE_END)) {
@@ -652,7 +658,7 @@ int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_e
     return DG_LOG_OK;
 #else
     mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH;
-    flags = O_RDWR | O_CREAT | (append_existing ? O_APPEND : O_TRUNC);
+    flags = O_RDWR | O_CREAT | (do_append ? O_APPEND : O_TRUNC);
     fd = open(filename, flags, mode);
     if (fd < 0) {
         return DG_LOG_ERR_IO;
@@ -666,6 +672,7 @@ int EXPORT dg_log_create_file(dg_logger *log, const char *filename, int append_e
 int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int append_existing)
 {
     dg_logger *l = dg_log_resolve(log);
+    int do_append;
 #if defined(_WIN32) || defined(_WIN64)
     HANDLE h;
     DWORD disp;
@@ -686,10 +693,14 @@ int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int app
         return DG_LOG_ERR_DISABLED;
     }
 
+    do_append = (append_existing < 0)
+                ? l->log_append
+                : ((append_existing != 0 || l->log_append != 0) ? 1 : 0);
+
     dg_log_close_unlocked(l);
 
 #if defined(_WIN32) || defined(_WIN64)
-    disp = append_existing ? OPEN_ALWAYS : CREATE_ALWAYS;
+    disp = do_append ? OPEN_ALWAYS : CREATE_ALWAYS;
     h = CreateFileW(filename,
                     GENERIC_READ | GENERIC_WRITE,
                     FILE_SHARE_READ,
@@ -700,7 +711,7 @@ int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int app
     if (h == INVALID_HANDLE_VALUE) {
         return DG_LOG_ERR_IO;
     }
-    if (append_existing) {
+    if (do_append) {
         LARGE_INTEGER zero;
         zero.QuadPart = 0;
         if (!SetFilePointerEx(h, zero, NULL, FILE_END)) {
@@ -741,7 +752,7 @@ int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int app
         }
         narrow[pos] = '\0';
     }
-    rc = dg_log_create_file(l, narrow, append_existing);
+    rc = dg_log_create_file(l, narrow, do_append);
     free(narrow);
     return rc;
 #endif
@@ -846,16 +857,25 @@ int EXPORT dg_log_get_to_console(const dg_logger *log)
     return (l != NULL) ? l->log_to_console : 0;
 }
 
-void EXPORT dg_log_set_to_file(dg_logger *log, int enabled)
+void EXPORT dg_log_set_to_file(dg_logger *log, int enabled, int append)
 {
     dg_logger *l = dg_log_resolve(log);
-    if (l != NULL) { l->log_to_file = enabled ? 1 : 0; }
+    if (l != NULL) {
+        l->log_to_file = enabled ? 1 : 0;
+        l->log_append  = append ? 1 : 0;
+    }
 }
 
 int EXPORT dg_log_get_to_file(const dg_logger *log)
 {
     const dg_logger *l = dg_log_resolve_const(log);
     return (l != NULL) ? l->log_to_file : 0;
+}
+
+int EXPORT dg_log_get_file_append(const dg_logger *log)
+{
+    const dg_logger *l = dg_log_resolve_const(log);
+    return (l != NULL) ? l->log_append : 0;
 }
 
 void EXPORT dg_log_set_callback(dg_logger *log, dg_log_fn fn)
