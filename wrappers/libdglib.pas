@@ -21,6 +21,17 @@ unit libdglib;
 
 interface
 
+uses
+{$IFDEF FPC}
+  Classes, SysUtils;
+{$ELSE}
+  {$IF CompilerVersion >= 23.0}
+  System.Classes, System.SysUtils;
+  {$ELSE}
+  Classes, SysUtils;
+  {$IFEND}
+{$ENDIF}
+
 const
 {$IFDEF MSWINDOWS}
   LIBDGLIB_DLL = 'libdglib.dll';
@@ -4050,6 +4061,70 @@ function squid_to_sbuf(conf: Psquid_conf; subtree: Psquid_node; out_: Psbuf; exp
 function squid_save_file(conf: Psquid_conf; filename: PAnsiChar; wfilename: pcwchar; expand_includes: cint): cint; cdecl; external LIBDGLIB_DLL name 'squid_save_file';
 function squid_save_dirty(conf: Psquid_conf): cint; cdecl; external LIBDGLIB_DLL name 'squid_save_dirty';
 
+{ ==============================================================================
+  Native Delphi / Free Pascal TStream Counterparts for Omitted C FILE * Routines
+  (All 41 C FILE * dump / save / parse / getopt-help / getline functions)
+============================================================================== }
+type
+  { Delphi TStream print callback used by avl_dump, rb_dump, heap_dump,
+    dom_dump, dg_dump, mmap_dump, and trie_dump (pass nil for hex address). }
+  TdgStreamPrintFn = procedure(Stream: TStream; data: Pointer; user_ctx: Pointer);
+
+{ --- Container Dumpers (TStream) --- }
+procedure avl_dump(t: Pavltree; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure rb_dump(t: Prbtree; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure heap_dump(h: Pheap; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure dom_dump(t: Pdom_tree; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn = nil; print_e: TdgStreamPrintFn = nil);
+procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn = nil; print_val: TdgStreamPrintFn = nil);
+procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+
+{ --- Parser Stream Loaders, Serializers & Tree Dumpers (TStream) --- }
+function  json_sax_parse_stream(Stream: TStream; cb: Pjson_sax_callbacks; user_ctx: Pointer; encoding: cint): cint;
+function  json_parse_stream(Stream: TStream; encoding: cint; err: Pjson_error): Pdom_tree;
+function  json_dump(doc: Pdom_tree; Stream: TStream; pretty: cint): cint;
+procedure json_dump_tree(doc: Pdom_tree; Stream: TStream);
+
+function  xml_sax_parse_stream(Stream: TStream; cb: Pxml_sax_callbacks; user_ctx: Pointer; encoding: cint; options: cint): cint;
+function  xml_parse_stream(Stream: TStream; encoding: cint; options: cint; err: Pxml_error): Pdom_tree;
+function  xml_dump(doc: Pdom_tree; Stream: TStream; pretty: cint): cint;
+procedure xml_dump_tree(doc: Pdom_tree; Stream: TStream);
+
+function  html_sax_parse_stream(Stream: TStream; cb: Phtml_sax_callbacks; user_ctx: Pointer; options: cint): cint;
+function  html_parse_stream(Stream: TStream; base_url: PAnsiChar; options: cint; err: Phtml_error): Phtml_doc;
+procedure html_dump_tree(doc: Phtml_doc; Stream: TStream);
+
+function  css_parse_stream(Stream: TStream; options: cint; err: Pcss_error): Pdom_tree;
+function  css_save_stream(doc: Pdom_tree; Stream: TStream; pretty: cint): cint;
+procedure css_dump_tree(doc: Pdom_tree; Stream: TStream);
+
+function  csv_sax_parse_stream(Stream: TStream; opts: Pcsv_options; cb: Pcsv_sax_callbacks; user_ctx: Pointer; err_out: Pcsv_error): cint;
+function  csv_parse_stream(Stream: TStream; opts: Pcsv_options; err_out: Pcsv_error): Pcsv_doc;
+
+function  ini_parse_stream(Stream: TStream; err: Pini_error): Pdom_tree;
+function  ini_save_stream(doc: Pdom_tree; Stream: TStream; crlf: cint): cint;
+procedure ini_dump_tree(doc: Pdom_tree; Stream: TStream);
+
+function  netrc_parse_stream(Stream: TStream; options: cint; err: Pnetrc_error): Pdom_tree;
+function  netrc_save_stream(doc: Pdom_tree; Stream: TStream): cint;
+procedure netrc_dump_tree(doc: Pdom_tree; Stream: TStream; mask_secrets: cint);
+
+procedure httpd_dump_tree(conf: Phttpd_conf; Stream: TStream);
+procedure smb_dump_tree(conf: Psmb_conf; Stream: TStream);
+procedure squid_dump_tree(conf: Psquid_conf; Stream: TStream);
+
+{ --- Stream Utilities: Getopt Help & Delimited Line Readers (TStream) --- }
+procedure dg_getopt_print_help(Stream: TStream; prog_name: PAnsiChar; usage_suffix: PAnsiChar; longopts: Pdgoption);
+procedure dg_getopt_print_help_w(Stream: TStream; prog_name: pcwchar; usage_suffix: pcwchar; longopts: Pdgoption_w);
+
+function  dg_getdelim(Stream: TStream; delim: cint; out Line: AnsiString): ssize_t;
+function  dg_getline(Stream: TStream; out Line: AnsiString): ssize_t;
+function  dg_getdelim_to_sbuf(out_sb: Psbuf; delim: cint; Stream: TStream): ssize_t;
+function  dg_getline_to_sbuf(out_sb: Psbuf; Stream: TStream): ssize_t;
+function  dg_getdelim_w(Stream: TStream; delim: cwchar; out Line: UnicodeString): ssize_t;
+function  dg_getline_w(Stream: TStream; out Line: UnicodeString): ssize_t;
+
 implementation
 
 { ==============================================================================
@@ -4287,6 +4362,1030 @@ begin
   end
   else
     Result := nil;
+end;
+
+{ ==============================================================================
+  Native Delphi / Free Pascal TStream Implementations
+============================================================================== }
+procedure DgStreamWriteRaw(Stream: TStream; const S: AnsiString);
+begin
+  if (Stream <> nil) and (Length(S) > 0) then
+    Stream.WriteBuffer(S[1], Length(S));
+end;
+
+procedure DgStreamWriteLn(Stream: TStream; const S: AnsiString);
+const
+  CRLF: array[0..1] of AnsiChar = (#13, #10);
+begin
+  if Stream = nil then Exit;
+  if Length(S) > 0 then
+    Stream.WriteBuffer(S[1], Length(S));
+  Stream.WriteBuffer(CRLF[0], 2);
+end;
+
+function DgSbufToAnsi(sb: Psbuf): AnsiString;
+var
+  n: size_t;
+  p: PAnsiChar;
+begin
+  if sb = nil then
+  begin
+    Result := '';
+    Exit;
+  end;
+  n := sbuf_len(sb);
+  p := sbuf_cstr(sb);
+  if (p = nil) or (n = 0) then
+    Result := ''
+  else
+  begin
+    SetLength(Result, n);
+    Move(p^, Result[1], n);
+  end;
+end;
+
+function DgIndentStr(depth: Integer): AnsiString;
+var
+  i: Integer;
+begin
+  if depth <= 0 then
+  begin
+    Result := '';
+    Exit;
+  end;
+  SetLength(Result, depth * 2);
+  for i := 1 to depth * 2 do
+    Result[i] := ' ';
+end;
+
+function DgStreamReadAll(Stream: TStream): AnsiString;
+var
+  rem: Int64;
+  chunk: array[0..4095] of AnsiChar;
+  n, curLen: Integer;
+begin
+  Result := '';
+  if Stream = nil then Exit;
+  rem := Stream.Size - Stream.Position;
+  if rem > 0 then
+  begin
+    SetLength(Result, rem);
+    n := Stream.Read(Result[1], rem);
+    if n < rem then
+      SetLength(Result, n);
+  end
+  else
+  begin
+    curLen := 0;
+    repeat
+      n := Stream.Read(chunk[0], SizeOf(chunk));
+      if n > 0 then
+      begin
+        SetLength(Result, curLen + n);
+        Move(chunk[0], Result[curLen + 1], n);
+        Inc(curLen, n);
+      end;
+    until n <= 0;
+  end;
+end;
+
+function DgStreamWriteSbuf(Stream: TStream; sb: Psbuf): cint;
+var
+  n: size_t;
+  p: PAnsiChar;
+begin
+  if (Stream = nil) or (sb = nil) then
+  begin
+    Result := -1;
+    Exit;
+  end;
+  n := sbuf_len(sb);
+  p := sbuf_data(sb);
+  if (n > 0) and (p <> nil) then
+    Stream.WriteBuffer(p^, n);
+  Result := 0;
+end;
+
+procedure DgStreamPrintItem(Stream: TStream; data, user_ctx: Pointer; fn: TdgStreamPrintFn);
+begin
+  if Assigned(fn) then
+    fn(Stream, data, user_ctx)
+  else
+    DgStreamWriteRaw(Stream, AnsiString('0x' + IntToHex(NativeUInt(data), SizeOf(Pointer) * 2)));
+end;
+
+{ --- Container Dumpers --- }
+
+procedure DgAvlDumpRec(node: Pavl_node; Stream: TStream; depth: Integer;
+                       const branch: AnsiString; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
+var
+  lh, rh: cint;
+begin
+  if node = nil then Exit;
+  if node^.left <> nil then lh := node^.left^.height else lh := 0;
+  if node^.right <> nil then rh := node^.right^.height else rh := 0;
+  DgStreamWriteRaw(Stream, DgIndentStr(depth) + branch + '[');
+  DgStreamPrintItem(Stream, AVL_USERSPACE(node), user_ctx, print_fn);
+  DgStreamWriteLn(Stream, AnsiString('] (h=' + IntToStr(node^.height) + ', bf=' + IntToStr(lh - rh) + ')'));
+  DgAvlDumpRec(node^.left, Stream, depth + 1, 'L: ', print_fn, user_ctx);
+  DgAvlDumpRec(node^.right, Stream, depth + 1, 'R: ', print_fn, user_ctx);
+end;
+
+procedure avl_dump(t: Pavltree; Stream: TStream; print_fn: TdgStreamPrintFn);
+begin
+  if (t = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('AVLTree (size=' + IntToStr(t^.size) + '):'));
+  if t^.root = nil then
+    DgStreamWriteLn(Stream, '  (empty)')
+  else
+    DgAvlDumpRec(t^.root, Stream, 1, 'ROOT: ', print_fn, t^.user_ctx);
+end;
+
+procedure DgRbDumpRec(node: Prb_node; Stream: TStream; depth: Integer;
+                      const branch: AnsiString; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
+var
+  colStr: AnsiString;
+begin
+  if node = nil then Exit;
+  if node^.color = 0 then colStr := 'R' else colStr := 'B';
+  DgStreamWriteRaw(Stream, DgIndentStr(depth) + branch + '[');
+  DgStreamPrintItem(Stream, RB_USERSPACE(node), user_ctx, print_fn);
+  DgStreamWriteLn(Stream, '] (' + colStr + ')');
+  DgRbDumpRec(node^.left, Stream, depth + 1, 'L: ', print_fn, user_ctx);
+  DgRbDumpRec(node^.right, Stream, depth + 1, 'R: ', print_fn, user_ctx);
+end;
+
+procedure rb_dump(t: Prbtree; Stream: TStream; print_fn: TdgStreamPrintFn);
+begin
+  if (t = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('RBTree (size=' + IntToStr(t^.size) + '):'));
+  if t^.root = nil then
+    DgStreamWriteLn(Stream, '  (empty)')
+  else
+    DgRbDumpRec(t^.root, Stream, 1, 'ROOT: ', print_fn, t^.user_ctx);
+end;
+
+procedure heap_dump(h: Pheap; Stream: TStream; print_fn: TdgStreamPrintFn);
+var
+  i: size_t;
+  node: Pheap_node;
+begin
+  if (h = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('Heap (size=' + IntToStr(h^.size) + ', cap=' + IntToStr(h^.capacity) + '):'));
+  if h^.size = 0 then
+  begin
+    DgStreamWriteLn(Stream, '  (empty)');
+    Exit;
+  end;
+  i := 0;
+  while i < h^.size do
+  begin
+    node := Pheap_node(PPointer(PAnsiChar(h^.items) + i * SizeOf(Pointer))^);
+    DgStreamWriteRaw(Stream, AnsiString('  [' + IntToStr(i) + '] '));
+    DgStreamPrintItem(Stream, HEAP_USERSPACE(node), h^.user_ctx, print_fn);
+    DgStreamWriteLn(Stream, '');
+    Inc(i);
+  end;
+end;
+
+procedure DgDomDumpRec(nodePtr: Pointer; Stream: TStream; depth: Integer;
+                       print_fn: TdgStreamPrintFn; user_ctx: Pointer);
+var
+  child: Pointer;
+begin
+  if nodePtr = nil then Exit;
+  DgStreamWriteRaw(Stream, DgIndentStr(depth) + '+-- ');
+  DgStreamPrintItem(Stream, nodePtr, user_ctx, print_fn);
+  DgStreamWriteLn(Stream, '');
+  child := dom_first_child(nodePtr);
+  while child <> nil do
+  begin
+    DgDomDumpRec(child, Stream, depth + 1, print_fn, user_ctx);
+    child := dom_next_sibling(child);
+  end;
+end;
+
+procedure dom_dump(t: Pdom_tree; Stream: TStream; print_fn: TdgStreamPrintFn);
+begin
+  if (t = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('DOMTree (size=' + IntToStr(dom_size(t)) + '):'));
+  if dom_root(t) = nil then
+    DgStreamWriteLn(Stream, '  (empty)')
+  else
+    DgDomDumpRec(dom_root(t), Stream, 1, print_fn, t^.user_ctx);
+end;
+
+procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: TdgStreamPrintFn);
+begin
+  if (subtree_root = nil) or (Stream = nil) then Exit;
+  DgDomDumpRec(subtree_root, Stream, 0, print_fn, nil);
+end;
+
+procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn; print_e: TdgStreamPrintFn);
+var
+  v: Pdg_vertex;
+  e: Pdg_edge;
+begin
+  if (g = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('Digraph (vertices=' + IntToStr(g^.v_count) + ', edges=' + IntToStr(g^.e_count) + '):'));
+  v := g^.v_head;
+  while v <> nil do
+  begin
+    DgStreamWriteRaw(Stream, '  V[');
+    DgStreamPrintItem(Stream, DG_V_USERSPACE(v), g^.user_ctx, print_v);
+    DgStreamWriteLn(Stream, AnsiString('] (out=' + IntToStr(v^.out_degree) + ', in=' + IntToStr(v^.in_degree) + ')'));
+    e := v^.out_head;
+    while e <> nil do
+    begin
+      DgStreamWriteRaw(Stream, '    -> [');
+      DgStreamPrintItem(Stream, DG_V_USERSPACE(e^.to_), g^.user_ctx, print_v);
+      DgStreamWriteRaw(Stream, AnsiString('] w=' + FloatToStr(e^.weight)));
+      if Assigned(print_e) then
+      begin
+        DgStreamWriteRaw(Stream, ' (');
+        print_e(Stream, DG_E_USERSPACE(e), g^.user_ctx);
+        DgStreamWriteRaw(Stream, ')');
+      end;
+      DgStreamWriteLn(Stream, '');
+      e := e^.next_out;
+    end;
+    v := v^.next;
+  end;
+end;
+
+procedure DgMmapDumpRec(k: Pmmap_key_node; Stream: TStream;
+                        print_key, print_val: TdgStreamPrintFn; user_ctx: Pointer);
+var
+  v: Pmmap_val_node;
+  first: Boolean;
+begin
+  if k = nil then Exit;
+  DgMmapDumpRec(k^.left, Stream, print_key, print_val, user_ctx);
+  DgStreamWriteRaw(Stream, '  Key[');
+  DgStreamPrintItem(Stream, MMAP_KEY_USERSPACE(k), user_ctx, print_key);
+  DgStreamWriteRaw(Stream, AnsiString('] (' + IntToStr(k^.val_count) + '): ['));
+  v := k^.head;
+  first := True;
+  while v <> nil do
+  begin
+    if not first then DgStreamWriteRaw(Stream, ', ');
+    DgStreamPrintItem(Stream, MMAP_VAL_USERSPACE(v), user_ctx, print_val);
+    first := False;
+    v := v^.next;
+  end;
+  DgStreamWriteLn(Stream, ']');
+  DgMmapDumpRec(k^.right, Stream, print_key, print_val, user_ctx);
+end;
+
+procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn; print_val: TdgStreamPrintFn);
+begin
+  if (mm = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('Multimap (keys=' + IntToStr(mm^.key_count) + ', vals=' + IntToStr(mm^.val_count) + '):'));
+  if mm^.root = nil then
+    DgStreamWriteLn(Stream, '  (empty)')
+  else
+    DgMmapDumpRec(mm^.root, Stream, print_key, print_val, mm^.user_ctx);
+end;
+
+procedure DgTrieDumpRec(node: Ptrie_node; Stream: TStream; const prefix: AnsiString;
+                        print_fn: TdgStreamPrintFn; user_ctx: Pointer);
+var
+  ch: Ptrie_node;
+  nextPrefix: AnsiString;
+begin
+  if node = nil then Exit;
+  if node^.is_end <> 0 then
+  begin
+    DgStreamWriteRaw(Stream, '  "' + prefix + '" -> ');
+    if node^.internal_node = 0 then
+      DgStreamPrintItem(Stream, TRIE_USERSPACE(node), user_ctx, print_fn)
+    else
+      DgStreamWriteRaw(Stream, '(nil)');
+    DgStreamWriteLn(Stream, '');
+  end;
+  ch := node^.first_child;
+  while ch <> nil do
+  begin
+    nextPrefix := prefix + AnsiChar(ch^.key_byte);
+    DgTrieDumpRec(ch, Stream, nextPrefix, print_fn, user_ctx);
+    ch := ch^.next_sibling;
+  end;
+end;
+
+procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn);
+begin
+  if (t = nil) or (Stream = nil) then Exit;
+  DgStreamWriteLn(Stream, AnsiString('Trie (size=' + IntToStr(t^.size) + '):'));
+  if t^.root = nil then
+    DgStreamWriteLn(Stream, '  (empty)')
+  else
+    DgTrieDumpRec(t^.root, Stream, '', print_fn, t^.user_ctx);
+end;
+
+{ --- Parser Stream Loaders, Serializers & Tree Dumpers --- }
+
+function json_sax_parse_stream(Stream: TStream; cb: Pjson_sax_callbacks; user_ctx: Pointer; encoding: cint): cint;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := JSON_ERR_IO; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := json_sax_parse_str(PAnsiChar(raw), Length(raw), cb, user_ctx, encoding)
+  else
+    Result := json_sax_parse_str(PAnsiChar(''), 0, cb, user_ctx, encoding);
+end;
+
+function json_parse_stream(Stream: TStream; encoding: cint; err: Pjson_error): Pdom_tree;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := json_parse_str(PAnsiChar(raw), Length(raw), encoding, err)
+  else
+    Result := json_parse_str(PAnsiChar(''), 0, encoding, err);
+end;
+
+function json_dump(doc: Pdom_tree; Stream: TStream; pretty: cint): cint;
+var
+  sb: Psbuf;
+begin
+  if (doc = nil) or (Stream = nil) then begin Result := JSON_ERR_IO; Exit; end;
+  sb := sbuf_init(256);
+  if sb = nil then begin Result := JSON_ERR_NOMEM; Exit; end;
+  try
+    Result := json_to_sbuf(doc, sb, pretty);
+    if Result = JSON_OK then
+      Result := DgStreamWriteSbuf(Stream, sb);
+  finally
+    sbuf_kill(sb);
+  end;
+end;
+
+procedure DgJsonDumpTreeRec(n: Pjson_node; Stream: TStream; depth: Integer);
+var
+  prefix, kstr, vstr: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  if depth = 0 then prefix := '' else prefix := DgIndentStr(depth) + '+-- ';
+  kstr := DgSbufToAnsi(n^.key);
+  if kstr <> '' then kstr := '"' + kstr + '": ';
+  case n^.type_ of
+    JSON_OBJECT: vstr := '{object}';
+    JSON_ARRAY:  vstr := '[array]';
+    JSON_STRING: vstr := '"' + DgSbufToAnsi(n^.str_val) + '"';
+    JSON_NUMBER:
+      if n^.is_int <> 0 then vstr := AnsiString(IntToStr(n^.int_val))
+      else vstr := AnsiString(FloatToStr(n^.num_val));
+    JSON_BOOL:
+      if n^.bool_val <> 0 then vstr := 'true' else vstr := 'false';
+    JSON_NULL:   vstr := 'null';
+  else
+    vstr := '?';
+  end;
+  DgStreamWriteLn(Stream, prefix + kstr + vstr);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgJsonDumpTreeRec(Pjson_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure json_dump_tree(doc: Pdom_tree; Stream: TStream);
+begin
+  if (doc = nil) or (Stream = nil) then Exit;
+  DgJsonDumpTreeRec(json_root(doc), Stream, 0);
+end;
+
+function xml_sax_parse_stream(Stream: TStream; cb: Pxml_sax_callbacks; user_ctx: Pointer; encoding: cint; options: cint): cint;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := XML_ERR_IO; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := xml_sax_parse_str(PAnsiChar(raw), Length(raw), cb, user_ctx, encoding, options)
+  else
+    Result := xml_sax_parse_str(PAnsiChar(''), 0, cb, user_ctx, encoding, options);
+end;
+
+function xml_parse_stream(Stream: TStream; encoding: cint; options: cint; err: Pxml_error): Pdom_tree;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := xml_parse_str(PAnsiChar(raw), Length(raw), encoding, options, err)
+  else
+    Result := xml_parse_str(PAnsiChar(''), 0, encoding, options, err);
+end;
+
+function xml_dump(doc: Pdom_tree; Stream: TStream; pretty: cint): cint;
+var
+  sb: Psbuf;
+begin
+  if (doc = nil) or (Stream = nil) then begin Result := XML_ERR_IO; Exit; end;
+  sb := sbuf_init(256);
+  if sb = nil then begin Result := XML_ERR_NOMEM; Exit; end;
+  try
+    Result := xml_to_sbuf(doc, sb, pretty);
+    if Result = XML_OK then
+      Result := DgStreamWriteSbuf(Stream, sb);
+  finally
+    sbuf_kill(sb);
+  end;
+end;
+
+procedure DgXmlDumpTreeRec(n: Pxml_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    XML_ELEMENT:   line := line + '<' + DgSbufToAnsi(n^.name_) + '>';
+    XML_ATTRIBUTE: line := line + '@' + DgSbufToAnsi(n^.name_) + '="' + DgSbufToAnsi(n^.value) + '"';
+    XML_TEXT:      line := line + 'TEXT "' + DgSbufToAnsi(n^.value) + '"';
+    XML_CDATA:     line := line + 'CDATA "' + DgSbufToAnsi(n^.value) + '"';
+    XML_COMMENT:   line := line + '<!-- ' + DgSbufToAnsi(n^.value) + ' -->';
+    XML_PI:        line := line + '<?' + DgSbufToAnsi(n^.name_) + ' ' + DgSbufToAnsi(n^.value) + '?>';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgXmlDumpTreeRec(Pxml_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure xml_dump_tree(doc: Pdom_tree; Stream: TStream);
+begin
+  if (doc = nil) or (Stream = nil) then Exit;
+  DgXmlDumpTreeRec(xml_root(doc), Stream, 0);
+end;
+
+function html_sax_parse_stream(Stream: TStream; cb: Phtml_sax_callbacks; user_ctx: Pointer; options: cint): cint;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := HTML_ERR_IO; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := html_sax_parse_str(PAnsiChar(raw), Length(raw), cb, user_ctx, options)
+  else
+    Result := html_sax_parse_str(PAnsiChar(''), 0, cb, user_ctx, options);
+end;
+
+function html_parse_stream(Stream: TStream; base_url: PAnsiChar; options: cint; err: Phtml_error): Phtml_doc;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := html_parse_str(PAnsiChar(raw), Length(raw), base_url, options, err)
+  else
+    Result := html_parse_str(PAnsiChar(''), 0, base_url, options, err);
+end;
+
+procedure DgHtmlDumpTreeRec(n: Phtml_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    HTML_DOCUMENT:  line := line + 'DOCUMENT';
+    HTML_DOCTYPE:   line := line + '<!DOCTYPE ' + DgSbufToAnsi(n^.value) + '>';
+    HTML_ELEMENT:   line := line + '<' + DgSbufToAnsi(n^.name_) + '>';
+    HTML_ATTRIBUTE: line := line + '@' + DgSbufToAnsi(n^.name_) + '="' + DgSbufToAnsi(n^.value) + '"';
+    HTML_TEXT:      line := line + 'TEXT "' + DgSbufToAnsi(n^.value) + '"';
+    HTML_COMMENT:   line := line + '<!-- ' + DgSbufToAnsi(n^.value) + ' -->';
+    HTML_CDATA:     line := line + 'CDATA "' + DgSbufToAnsi(n^.value) + '"';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgHtmlDumpTreeRec(Phtml_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure html_dump_tree(doc: Phtml_doc; Stream: TStream);
+begin
+  if (doc = nil) or (Stream = nil) then Exit;
+  DgHtmlDumpTreeRec(html_root(doc), Stream, 0);
+end;
+
+function css_parse_stream(Stream: TStream; options: cint; err: Pcss_error): Pdom_tree;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := css_parse_str(PAnsiChar(raw), Length(raw), options, err)
+  else
+    Result := css_parse_str(PAnsiChar(''), 0, options, err);
+end;
+
+function css_save_stream(doc: Pdom_tree; Stream: TStream; pretty: cint): cint;
+var
+  sb: Psbuf;
+begin
+  if (doc = nil) or (Stream = nil) then begin Result := CSS_ERR_IO; Exit; end;
+  sb := sbuf_init(256);
+  if sb = nil then begin Result := CSS_ERR_NOMEM; Exit; end;
+  try
+    Result := css_to_sbuf(doc, sb, pretty);
+    if Result = CSS_OK then
+      Result := DgStreamWriteSbuf(Stream, sb);
+  finally
+    sbuf_kill(sb);
+  end;
+end;
+
+procedure DgCssDumpTreeRec(n: Pcss_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    CSS_STYLESHEET:  line := line + 'STYLESHEET';
+    CSS_RULE:        line := line + 'RULE ' + DgSbufToAnsi(n^.name_);
+    CSS_DECLARATION:
+      begin
+        line := line + DgSbufToAnsi(n^.name_) + ': ' + DgSbufToAnsi(n^.value);
+        if n^.important <> 0 then line := line + ' !important';
+      end;
+    CSS_AT_RULE:     line := line + '@' + DgSbufToAnsi(n^.name_) + ' ' + DgSbufToAnsi(n^.value);
+    CSS_COMMENT:     line := line + '/* ' + DgSbufToAnsi(n^.value) + ' */';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgCssDumpTreeRec(Pcss_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure css_dump_tree(doc: Pdom_tree; Stream: TStream);
+begin
+  if (doc = nil) or (Stream = nil) then Exit;
+  DgCssDumpTreeRec(css_root(doc), Stream, 0);
+end;
+
+function csv_sax_parse_stream(Stream: TStream; opts: Pcsv_options; cb: Pcsv_sax_callbacks; user_ctx: Pointer; err_out: Pcsv_error): cint;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := CSV_ERR_IO; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := csv_sax_parse_str(PAnsiChar(raw), Length(raw), opts, cb, user_ctx, err_out)
+  else
+    Result := csv_sax_parse_str(PAnsiChar(''), 0, opts, cb, user_ctx, err_out);
+end;
+
+function csv_parse_stream(Stream: TStream; opts: Pcsv_options; err_out: Pcsv_error): Pcsv_doc;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := csv_parse_str(PAnsiChar(raw), Length(raw), opts, err_out)
+  else
+    Result := csv_parse_str(PAnsiChar(''), 0, opts, err_out);
+end;
+
+function ini_parse_stream(Stream: TStream; err: Pini_error): Pdom_tree;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := ini_parse_str(PAnsiChar(raw), Length(raw), err)
+  else
+    Result := ini_parse_str(PAnsiChar(''), 0, err);
+end;
+
+function ini_save_stream(doc: Pdom_tree; Stream: TStream; crlf: cint): cint;
+var
+  sb: Psbuf;
+begin
+  if (doc = nil) or (Stream = nil) then begin Result := INI_ERR_IO; Exit; end;
+  sb := sbuf_init(256);
+  if sb = nil then begin Result := INI_ERR_NOMEM; Exit; end;
+  try
+    Result := ini_to_sbuf(doc, sb, crlf);
+    if Result = INI_OK then
+      Result := DgStreamWriteSbuf(Stream, sb);
+  finally
+    sbuf_kill(sb);
+  end;
+end;
+
+procedure DgIniDumpTreeRec(n: Pini_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    INI_ROOT:    line := line + 'INI_ROOT';
+    INI_SECTION: line := line + '[' + DgSbufToAnsi(n^.name_) + ']';
+    INI_ENTRY:   line := line + DgSbufToAnsi(n^.name_) + ' = ' + DgSbufToAnsi(n^.value);
+    INI_COMMENT: line := line + n^.comment_char + DgSbufToAnsi(n^.value);
+    INI_BLANK:   line := line + '(blank)';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgIniDumpTreeRec(Pini_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure ini_dump_tree(doc: Pdom_tree; Stream: TStream);
+begin
+  if (doc = nil) or (Stream = nil) then Exit;
+  DgIniDumpTreeRec(Pini_node(dom_root(doc)), Stream, 0);
+end;
+
+function netrc_parse_stream(Stream: TStream; options: cint; err: Pnetrc_error): Pdom_tree;
+var
+  raw: AnsiString;
+begin
+  if Stream = nil then begin Result := nil; Exit; end;
+  raw := DgStreamReadAll(Stream);
+  if Length(raw) > 0 then
+    Result := netrc_parse_str(PAnsiChar(raw), Length(raw), options, err)
+  else
+    Result := netrc_parse_str(PAnsiChar(''), 0, options, err);
+end;
+
+function netrc_save_stream(doc: Pdom_tree; Stream: TStream): cint;
+var
+  sb: Psbuf;
+begin
+  if (doc = nil) or (Stream = nil) then begin Result := NETRC_ERR_IO; Exit; end;
+  sb := sbuf_init(256);
+  if sb = nil then begin Result := NETRC_ERR_NOMEM; Exit; end;
+  try
+    Result := netrc_to_sbuf(doc, sb);
+    if Result = NETRC_OK then
+      Result := DgStreamWriteSbuf(Stream, sb);
+  finally
+    sbuf_kill(sb);
+  end;
+end;
+
+procedure DgNetrcDumpTreeRec(n: Pnetrc_node; Stream: TStream; depth: Integer; mask_secrets: cint);
+var
+  line, nm, vl: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  nm := DgSbufToAnsi(n^.name_);
+  vl := DgSbufToAnsi(n^.value);
+  case n^.type_ of
+    NETRC_NODE_ROOT: line := line + 'NETRC_ROOT';
+    NETRC_MACHINE:
+      if n^.is_default <> 0 then line := line + 'default'
+      else line := line + 'machine ' + nm;
+    NETRC_LOGIN:     line := line + 'login ' + vl;
+    NETRC_PASSWORD:
+      if mask_secrets <> 0 then line := line + 'password ********'
+      else line := line + 'password ' + vl;
+    NETRC_ACCOUNT:   line := line + 'account ' + vl;
+    NETRC_MACDEF:    line := line + 'macdef ' + nm;
+    NETRC_COMMENT:   line := line + '#' + vl;
+    NETRC_BLANK:     line := line + '(blank)';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgNetrcDumpTreeRec(Pnetrc_node(ch), Stream, depth + 1, mask_secrets);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure netrc_dump_tree(doc: Pdom_tree; Stream: TStream; mask_secrets: cint);
+begin
+  if (doc = nil) or (Stream = nil) then Exit;
+  DgNetrcDumpTreeRec(netrc_root(doc), Stream, 0, mask_secrets);
+end;
+
+procedure DgHttpdDumpTreeRec(n: Phttpd_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  i: size_t;
+  argSb: Psbuf;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    HTTPD_NODE_ROOT:     line := line + 'HTTPD_ROOT';
+    HTTPD_DIRECTIVE:
+      begin
+        line := line + DgSbufToAnsi(n^.name_);
+        i := 0;
+        while i < n^.argc do
+        begin
+          argSb := Psbuf(PPointer(PAnsiChar(n^.args) + i * SizeOf(Pointer))^);
+          line := line + ' ' + DgSbufToAnsi(argSb);
+          Inc(i);
+        end;
+      end;
+    HTTPD_SECTION:
+      begin
+        line := line + '<' + DgSbufToAnsi(n^.name_);
+        i := 0;
+        while i < n^.argc do
+        begin
+          argSb := Psbuf(PPointer(PAnsiChar(n^.args) + i * SizeOf(Pointer))^);
+          line := line + ' ' + DgSbufToAnsi(argSb);
+          Inc(i);
+        end;
+        line := line + '>';
+      end;
+    HTTPD_INCLUDE:       line := line + 'Include ' + DgSbufToAnsi(n^.raw_text);
+    HTTPD_INCLUDED_FILE: line := line + '[Included: ' + DgSbufToAnsi(n^.raw_text) + ']';
+    HTTPD_COMMENT:       line := line + '#' + DgSbufToAnsi(n^.raw_text);
+    HTTPD_BLANK:         line := line + '(blank)';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgHttpdDumpTreeRec(Phttpd_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure httpd_dump_tree(conf: Phttpd_conf; Stream: TStream);
+begin
+  if (conf = nil) or (Stream = nil) then Exit;
+  DgHttpdDumpTreeRec(httpd_root(conf), Stream, 0);
+end;
+
+procedure DgSmbDumpTreeRec(n: Psmb_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    SMB_NODE_ROOT:     line := line + 'SMB_ROOT';
+    SMB_SECTION:       line := line + '[' + DgSbufToAnsi(n^.name_) + ']';
+    SMB_PARAM:         line := line + DgSbufToAnsi(n^.name_) + ' = ' + DgSbufToAnsi(n^.value);
+    SMB_INCLUDE:       line := line + 'include = ' + DgSbufToAnsi(n^.value);
+    SMB_INCLUDED_FILE: line := line + '[Included: ' + DgSbufToAnsi(n^.value) + ']';
+    SMB_COMMENT:       line := line + n^.comment_char + DgSbufToAnsi(n^.value);
+    SMB_BLANK:         line := line + '(blank)';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgSmbDumpTreeRec(Psmb_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure smb_dump_tree(conf: Psmb_conf; Stream: TStream);
+begin
+  if (conf = nil) or (Stream = nil) then Exit;
+  DgSmbDumpTreeRec(smb_root(conf), Stream, 0);
+end;
+
+procedure DgSquidDumpTreeRec(n: Psquid_node; Stream: TStream; depth: Integer);
+var
+  line: AnsiString;
+  i: size_t;
+  argSb: Psbuf;
+  ch: Pointer;
+begin
+  if n = nil then Exit;
+  line := DgIndentStr(depth) + '+-- ';
+  case n^.type_ of
+    SQUID_NODE_ROOT:     line := line + 'SQUID_ROOT';
+    SQUID_DIRECTIVE:
+      begin
+        line := line + DgSbufToAnsi(n^.name_);
+        i := 0;
+        while i < n^.argc do
+        begin
+          argSb := Psbuf(PPointer(PAnsiChar(n^.args) + i * SizeOf(Pointer))^);
+          line := line + ' ' + DgSbufToAnsi(argSb);
+          Inc(i);
+        end;
+      end;
+    SQUID_IF:            line := line + 'if ' + DgSbufToAnsi(n^.raw_text);
+    SQUID_ELSE:          line := line + 'else';
+    SQUID_INCLUDE:       line := line + 'include ' + DgSbufToAnsi(n^.raw_text);
+    SQUID_INCLUDED_FILE: line := line + '[Included: ' + DgSbufToAnsi(n^.raw_text) + ']';
+    SQUID_COMMENT:       line := line + '#' + DgSbufToAnsi(n^.raw_text);
+    SQUID_BLANK:         line := line + '(blank)';
+  else
+    line := line + '?';
+  end;
+  DgStreamWriteLn(Stream, line);
+  ch := dom_first_child(n);
+  while ch <> nil do
+  begin
+    DgSquidDumpTreeRec(Psquid_node(ch), Stream, depth + 1);
+    ch := dom_next_sibling(ch);
+  end;
+end;
+
+procedure squid_dump_tree(conf: Psquid_conf; Stream: TStream);
+begin
+  if (conf = nil) or (Stream = nil) then Exit;
+  DgSquidDumpTreeRec(squid_root(conf), Stream, 0);
+end;
+
+{ --- Stream Utilities: Getopt Help & Delimited Line Readers --- }
+
+procedure dg_getopt_print_help(Stream: TStream; prog_name: PAnsiChar; usage_suffix: PAnsiChar; longopts: Pdgoption);
+var
+  i: size_t;
+  opt: Pdgoption;
+  hdr, col, desc: AnsiString;
+begin
+  if Stream = nil then Exit;
+  hdr := 'Usage: ';
+  if prog_name <> nil then hdr := hdr + AnsiString(prog_name) else hdr := hdr + 'program';
+  if (usage_suffix <> nil) and (usage_suffix^ <> #0) then
+    hdr := hdr + ' ' + AnsiString(usage_suffix);
+  DgStreamWriteLn(Stream, hdr);
+  if longopts = nil then Exit;
+  DgStreamWriteLn(Stream, '');
+  DgStreamWriteLn(Stream, 'Options:');
+  i := 0;
+  while True do
+  begin
+    opt := Pdgoption(PAnsiChar(longopts) + i * SizeOf(dgoption));
+    if (opt^.name_ = nil) and (opt^.val = 0) and (opt^.desc = nil) then Break;
+    col := '  ';
+    if (opt^.val >= $21) and (opt^.val <= $7E) then
+      col := col + '-' + AnsiChar(opt^.val) + ', '
+    else
+      col := col + '    ';
+    if opt^.name_ <> nil then
+      col := col + '--' + AnsiString(opt^.name_);
+    if opt^.has_arg = DG_REQUIRED_ARGUMENT then
+      col := col + ' <arg>'
+    else if opt^.has_arg = DG_OPTIONAL_ARGUMENT then
+      col := col + ' [arg]';
+    while Length(col) < 24 do
+      col := col + ' ';
+    if opt^.desc <> nil then desc := AnsiString(opt^.desc) else desc := '';
+    DgStreamWriteLn(Stream, col + ' ' + desc);
+    Inc(i);
+  end;
+end;
+
+procedure dg_getopt_print_help_w(Stream: TStream; prog_name: pcwchar; usage_suffix: pcwchar; longopts: Pdgoption_w);
+var
+  i: size_t;
+  opt: Pdgoption_w;
+  hdr, col, desc: AnsiString;
+begin
+  if Stream = nil then Exit;
+  hdr := 'Usage: ';
+  if prog_name <> nil then hdr := hdr + UTF8Encode(UnicodeString(prog_name)) else hdr := hdr + 'program';
+  if (usage_suffix <> nil) and (usage_suffix^ <> #0) then
+    hdr := hdr + ' ' + UTF8Encode(UnicodeString(usage_suffix));
+  DgStreamWriteLn(Stream, hdr);
+  if longopts = nil then Exit;
+  DgStreamWriteLn(Stream, '');
+  DgStreamWriteLn(Stream, 'Options:');
+  i := 0;
+  while True do
+  begin
+    opt := Pdgoption_w(PAnsiChar(longopts) + i * SizeOf(dgoption_w));
+    if (opt^.name_ = nil) and (opt^.val = 0) and (opt^.desc = nil) then Break;
+    col := '  ';
+    if (opt^.val >= $21) and (opt^.val <= $7E) then
+      col := col + '-' + AnsiChar(opt^.val) + ', '
+    else
+      col := col + '    ';
+    if opt^.name_ <> nil then
+      col := col + '--' + UTF8Encode(UnicodeString(opt^.name_));
+    if opt^.has_arg = DG_REQUIRED_ARGUMENT then
+      col := col + ' <arg>'
+    else if opt^.has_arg = DG_OPTIONAL_ARGUMENT then
+      col := col + ' [arg]';
+    while Length(col) < 24 do
+      col := col + ' ';
+    if opt^.desc <> nil then desc := UTF8Encode(UnicodeString(opt^.desc)) else desc := '';
+    DgStreamWriteLn(Stream, col + ' ' + desc);
+    Inc(i);
+  end;
+end;
+
+function dg_getdelim(Stream: TStream; delim: cint; out Line: AnsiString): ssize_t;
+var
+  b: Byte;
+  cap, len: Integer;
+begin
+  Line := '';
+  if Stream = nil then begin Result := -1; Exit; end;
+  cap := 128;
+  len := 0;
+  SetLength(Line, cap);
+  while Stream.Read(b, 1) = 1 do
+  begin
+    if len >= cap then
+    begin
+      cap := cap * 2;
+      SetLength(Line, cap);
+    end;
+    Inc(len);
+    Line[len] := AnsiChar(b);
+    if cint(b) = delim then Break;
+  end;
+  SetLength(Line, len);
+  if len = 0 then Result := -1 else Result := len;
+end;
+
+function dg_getline(Stream: TStream; out Line: AnsiString): ssize_t;
+begin
+  Result := dg_getdelim(Stream, Ord(#10), Line);
+end;
+
+function dg_getdelim_to_sbuf(out_sb: Psbuf; delim: cint; Stream: TStream): ssize_t;
+var
+  b: Byte;
+  cnt: ssize_t;
+begin
+  if (out_sb = nil) or (Stream = nil) then begin Result := -1; Exit; end;
+  sbuf_clear(out_sb);
+  cnt := 0;
+  while Stream.Read(b, 1) = 1 do
+  begin
+    if sbuf_append_char(out_sb, AnsiChar(b)) <> 0 then begin Result := -1; Exit; end;
+    Inc(cnt);
+    if cint(b) = delim then Break;
+  end;
+  if cnt = 0 then Result := -1 else Result := cnt;
+end;
+
+function dg_getline_to_sbuf(out_sb: Psbuf; Stream: TStream): ssize_t;
+begin
+  Result := dg_getdelim_to_sbuf(out_sb, Ord(#10), Stream);
+end;
+
+function dg_getdelim_w(Stream: TStream; delim: cwchar; out Line: UnicodeString): ssize_t;
+var
+  raw: AnsiString;
+  n: ssize_t;
+begin
+  Line := '';
+  n := dg_getdelim(Stream, cint(Ord(delim)), raw);
+  if n < 0 then begin Result := -1; Exit; end;
+  Line := UTF8ToUnicodeString(raw);
+  Result := Length(Line);
+end;
+
+function dg_getline_w(Stream: TStream; out Line: UnicodeString): ssize_t;
+begin
+  Result := dg_getdelim_w(Stream, cwchar(#10), Line);
 end;
 
 end.
