@@ -1,0 +1,51 @@
+containers that successfully passed valgrind memory leaks tests
+===============================================================
+stack *
+queue *
+slist *
+dlist *
+htab *
+rbtree *
+avl *
+mmap *
+rbuf *
+digraph *
+mpool *
+sbuf *
+dom *
+arena *
+trie *
+bitset *
+parray *
+json *
+ini *
+lru *
+bitset *
+xml *
+html *
+css *
+netrc *
+httpdconf *
+sambaconf *
+regexp *
+cconv *
+dggetopt
+dgstr *
+dsgetline *
+dgmapline *
+dgfilemap *
+dgfft *
+dgdatetime *
+dgpath *
+dgmem *
+avlset *
+skiplist *
+
+
+testing, documentation creation, and bug fixing prompts for AI
+==============================================================
+Gemini
+this is a netrc file parser. It is backed up by a memory pool and a string buffer which I have uploaded as dom.c and sbuf.c. They have no known memory leaks and passed valgrind. Analyze and optimize the code in netrc.c and fix any situation leading to a bug or a memory leak. Iterative binary search is preferred over linear search where possible. Remove unused variables to make compiler avoid triggering a warning. Show me a report of what you found and addressed. Generate doxygen documentation for every non static function and data types - generate the EXPORT macro in the header file and #include "config.h" like the EXPORT macro defined in dom.h and sbuf.h - make sure anything is strict ansi C
+
+Grok
+Here's squid conf parser, splitted in 1 upload and 2 pastes. Analyze and optimize the code and auto fix any situations leading to a bug. Rewrite the whole c file from scratch and pretty print it, Audit me on what you fixed. Generate the stress app for any functions in the container for valgrind. Let me know if you still experience file truncation issues

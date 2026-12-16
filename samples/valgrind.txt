@@ -1,0 +1,38 @@
+=== Part 1: Encoding Aliases, BOM Detection & Validation ===
+Alias resolution (binary search):
+  utf8           -> UTF-8       (nul_width=1)
+  UTF-16LE       -> UTF-16LE    (nul_width=2)
+  windows-1252   -> CP1252      (nul_width=1)
+  latin1         -> ISO-8859-1  (nul_width=1)
+  TIS-620        -> ISO-8859-11 (nul_width=1)
+  cp874          -> CP874       (nul_width=1)
+  koi8r          -> KOI8-R      (nul_width=1)
+  macintosh      -> MACROMAN    (nul_width=1)
+
+BOM write & detect:
+  UTF-8   : wrote 3 bytes -> detected=1 (UTF-8, 3 bytes)
+  UTF-16LE: wrote 2 bytes -> detected=1 (UTF-16LE, 2 bytes)
+  UTF-16BE: wrote 2 bytes -> detected=1 (UTF-16BE, 2 bytes)
+  UTF-32LE: wrote 4 bytes -> detected=1 (UTF-32LE, 4 bytes)
+  UTF-32BE: wrote 4 bytes -> detected=1 (UTF-32BE, 4 bytes)
+
+UTF-8 validation:
+  valid 15-byte stream : rc=0 (OK=0)
+  overlong bad stream  : rc=-4 (INVALID_SEQ=-4) at byte offset 3
+
+=== Part 2: Unicode Round-Trips, Code Pages & sbuf Integration ===
+Unicode 3-hop (UTF-8 -> UTF-16LE+BOM -> UTF-32BE -> UTF-8):
+  bytes: 14 -> 20 (BOM=UTF-16LE,2B) -> 32 -> 14 | match=OK
+Platform wchar_t (sizeof=4): 8 wchar units -> back 14 UTF-8 bytes | match=OK
+CP1252 -> sbuf(UTF-8) -> CP1252: 11B -> 16B -> 11B | match=OK
+Thai CP874 -> UTF-16 -> CP874  : 7B -> 7 units -> 7B | match=OK
+Cyrillic CP1251 -> KOI8-R -> CP1251 (2-pass req=6B): match=OK
+Unmappable UTF-8 -> ASCII: strict rc=-7 (UNMAPPABLE=-7) | replace rc=0 -> "Caf? ? ?"
+
+=== Part 3: Throughput Benchmarks (200 x 100 KB per conversion) ===
+  CP1252  -> UTF-8   : 6019.480 ms (6020 ms tick) |    3.24 MB/s (out=122880B)
+  UTF-8   -> CP1252  : 7467.101 ms (7467 ms tick) |    3.14 MB/s (out=102400B)
+  UTF-8   -> UTF-16LE: 6812.489 ms (6813 ms tick) |    3.44 MB/s (out=204800B)
+  UTF-16LE -> UTF-8  : 6316.111 ms (6316 ms tick) |    6.18 MB/s (out=122880B)
+
+[Benchmark] cconv_test elapsed: 26692.917 ms (26693 ms tick)

@@ -1,0 +1,80 @@
+# =============================================================================
+# libdglib (.gitignore)
+# =============================================================================
+
+# Build outputs & intermediate object/resource files
+build/
+*.o
+*.obj
+*.gch
+*.pch
+*.res
+*.dcu
+*.dcp
+*.bpl
+*.rsm
+*.map
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.suo
+*.user
+*.local
+*.identcache
+
+# Compiled Windows executables & shared/static libraries
+*.exe
+*.dll
+!Makefile.dll
+*.so
+*.so.*
+*.dylib
+*.a
+lib/*.dll
+lib/*.a
+lib/*.def
+
+# Generated Doxygen HTML/LaTeX/RTF documentation (keep Doxyfile & mainpage.md)
+help/html/
+help/latex/
+help/rtf/
+help/xml/
+help/man/
+
+# Linux compiled sample & stress binaries (extensionless ELF executables)
+samples/sample_*
+!samples/sample_*.c
+!samples/sample_*.h
+!samples/sample_*.txt
+!samples/sample_*.json
+!samples/sample_*.xml
+!samples/sample_*.html
+!samples/sample_*.css
+!samples/sample_*.csv
+!samples/sample_*.ini
+!samples/sample_*.cfg
+!samples/sample_*.conf
+!samples/sample_*.netrc
+!samples/sample_*.bat
+!samples/sample_*.sh
+
+stress/*
+!stress/*.c
+!stress/*.h
+!stress/*.sh
+!stress/*.bat
+!stress/*.txt
+!stress/*.md
+!stress/Makefile*
+
+# Temporary test outputs, logs, and OS/IDE noise
+*.log
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+*.layout
+*.dev.bak

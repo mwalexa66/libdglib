@@ -1,0 +1,147 @@
+# =============================================================================
+# Makefile.static - Build libdglib static archive (lib/libdglib_static.a)
+#
+# Same inputs as Makefile.dll minus src/dllmain.c and src/libdglib_private.rc.
+# Portable across Windows (MinGW / TDM-GCC) and POSIX (Linux / macOS / BSD).
+#
+# Usage:
+#   mingw32-make -f Makefile.static                 (default: release)
+#   mingw32-make -f Makefile.static release         (optimized -O2)
+#   mingw32-make -f Makefile.static debug           (full debug info -g3 -O0)
+#   mingw32-make -f Makefile.static BUILD=debug
+#   mingw32-make -f Makefile.static clean           (remove objects & archive)
+#   mingw32-make -f Makefile.static rebuild         (clean + build)
+#   mingw32-make -f Makefile.static help
+#
+# Output:
+#   lib/libdglib_static.a
+# =============================================================================
+
+ifeq ($(origin CC), default)
+    CC = gcc
+endif
+ifeq ($(origin AR), default)
+    AR = ar
+endif
+RANLIB ?= ranlib
+
+BUILD  ?= release
+
+SRC_DIR  = src
+LIB_DIR  = lib
+OBJ_ROOT = build/static
+OBJ_DIR  = $(OBJ_ROOT)/$(BUILD)
+
+TARGET_LIB = $(LIB_DIR)/libdglib_static.a
+
+# Core library modules (51) - excludes dllmain.c and libdglib_private.rc
+LIB_SRCS = \
+	$(SRC_DIR)/arena.c \
+	$(SRC_DIR)/avl.c \
+	$(SRC_DIR)/avlset.c \
+	$(SRC_DIR)/bitset.c \
+	$(SRC_DIR)/bloom.c \
+	$(SRC_DIR)/btree.c \
+	$(SRC_DIR)/cconv.c \
+	$(SRC_DIR)/css.c \
+	$(SRC_DIR)/csv.c \
+	$(SRC_DIR)/dgdatetime.c \
+	$(SRC_DIR)/dgfft.c \
+	$(SRC_DIR)/dgfilemap.c \
+	$(SRC_DIR)/dggetline.c \
+	$(SRC_DIR)/dggetopt.c \
+	$(SRC_DIR)/dghash.c \
+	$(SRC_DIR)/dglog.c \
+	$(SRC_DIR)/dgmapline.c \
+	$(SRC_DIR)/dgmem.c \
+	$(SRC_DIR)/dgnet.c \
+	$(SRC_DIR)/dgpath.c \
+	$(SRC_DIR)/dgscan.c \
+	$(SRC_DIR)/dgstr.c \
+	$(SRC_DIR)/dgthread.c \
+	$(SRC_DIR)/digraph.c \
+	$(SRC_DIR)/dlist.c \
+	$(SRC_DIR)/dom.c \
+	$(SRC_DIR)/dsu.c \
+	$(SRC_DIR)/heap.c \
+	$(SRC_DIR)/htab.c \
+	$(SRC_DIR)/html.c \
+	$(SRC_DIR)/httpconf.c \
+	$(SRC_DIR)/ini.c \
+	$(SRC_DIR)/json.c \
+	$(SRC_DIR)/kdtree.c \
+	$(SRC_DIR)/lru.c \
+	$(SRC_DIR)/mmap.c \
+	$(SRC_DIR)/mpool.c \
+	$(SRC_DIR)/netrc.c \
+	$(SRC_DIR)/parray.c \
+	$(SRC_DIR)/queue.c \
+	$(SRC_DIR)/rbtree.c \
+	$(SRC_DIR)/rbuf.c \
+	$(SRC_DIR)/regexp.c \
+	$(SRC_DIR)/sbuf.c \
+	$(SRC_DIR)/skiplist.c \
+	$(SRC_DIR)/slist.c \
+	$(SRC_DIR)/smbconf.c \
+	$(SRC_DIR)/sqconf.c \
+	$(SRC_DIR)/stack.c \
+	$(SRC_DIR)/trie.c \
+	$(SRC_DIR)/version.c \
+	$(SRC_DIR)/xml.c
+
+OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(LIB_SRCS))
+
+# Define EXPORT empty for static archives (avoids dllexport directives in .a)
+BASE_CFLAGS = -I$(SRC_DIR) -Wall -Wextra -DEXPORT=
+
+ifeq ($(BUILD),debug)
+    CFLAGS = $(BASE_CFLAGS) -g3 -O0 -DDEBUG
+else ifeq ($(BUILD),release)
+    CFLAGS = $(BASE_CFLAGS) -O2 -DNDEBUG
+else
+    $(error Invalid BUILD='$(BUILD)'. Use BUILD=release or BUILD=debug)
+endif
+
+ifeq ($(OS),Windows_NT)
+    MKDIR_P = if not exist "$(subst /,\,$(1))" mkdir "$(subst /,\,$(1))"
+    RM_F    = if exist "$(subst /,\,$(1))" del /Q /F "$(subst /,\,$(1))"
+    RM_RF   = if exist "$(subst /,\,$(1))" rmdir /S /Q "$(subst /,\,$(1))"
+else
+    MKDIR_P = mkdir -p "$(1)"
+    RM_F    = rm -f "$(1)"
+    RM_RF   = rm -rf "$(1)"
+endif
+
+.PHONY: all release debug clean rebuild help
+
+all: $(TARGET_LIB)
+
+release:
+	$(MAKE) -f Makefile.static BUILD=release all
+
+debug:
+	$(MAKE) -f Makefile.static BUILD=debug all
+
+$(TARGET_LIB): $(OBJS)
+	@$(call MKDIR_P,$(LIB_DIR))
+	@$(call RM_F,$@)
+	$(AR) rcs $@ $(OBJS)
+	$(RANLIB) $@
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@$(call MKDIR_P,$(OBJ_DIR))
+	$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+	@$(call RM_RF,$(OBJ_ROOT))
+	@$(call RM_F,$(TARGET_LIB))
+
+rebuild: clean all
+
+help:
+	@echo Targets for Makefile.static:
+	@echo   all      Build static lib using BUILD=release or BUILD=debug (default: release)
+	@echo   release  Build optimized static lib into $(TARGET_LIB)
+	@echo   debug    Build debug static lib (-g3 -O0) into $(TARGET_LIB)
+	@echo   clean    Remove build objects and static archive
+	@echo   rebuild  Clean and rebuild

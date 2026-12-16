@@ -1,0 +1,181 @@
+# Project: datatest
+# Makefile created by Embarcadero Dev-C++ 6.3
+
+CPP      = g++.exe -D__DEBUG__
+CC       = gcc.exe -D__DEBUG__
+WINDRES  = windres.exe
+OBJ      = main.o stack.o queue.o slist.o dlist.o htab.o primes.o ../getopt/getopt.o rbuf.o rbtree.o heap.o mpool.o sbuf.o dom.o domtest.o json.o jsontest.o xml.o xmltest.o ini.o initest.o mmap.o mmaptest.o avl.o avltest.o rbtest.o digraph.o graphtest.o css.o csstest.o netrc.o ntrctest.o regexp.o regxtest.o httpconf.o httptest.o sqconf.o squdtest.o cconv.o cconvtst.o bitset.o bstest.o html.o htmltest.o parray.o arrtest.o lru.o lrutest.o trie.o trietest.o arena.o arenatst.o
+LINKOBJ  = main.o stack.o queue.o slist.o dlist.o htab.o primes.o ../getopt/getopt.o rbuf.o rbtree.o heap.o mpool.o sbuf.o dom.o domtest.o json.o jsontest.o xml.o xmltest.o ini.o initest.o mmap.o mmaptest.o avl.o avltest.o rbtest.o digraph.o graphtest.o css.o csstest.o netrc.o ntrctest.o regexp.o regxtest.o httpconf.o httptest.o sqconf.o squdtest.o cconv.o cconvtst.o bitset.o bstest.o html.o htmltest.o parray.o arrtest.o lru.o lrutest.o trie.o trietest.o arena.o arenatst.o
+LIBS     = -L"C:/Dev-Cpp/TDM-GCC-64/lib" -L"C:/Dev-Cpp/TDM-GCC-64/x86_64-w64-mingw32/lib" -static-libgcc -g3
+INCS     = -I"C:/Dev-Cpp/TDM-GCC-64/include" -I"C:/Dev-Cpp/TDM-GCC-64/x86_64-w64-mingw32/include" -I"C:/Dev-Cpp/TDM-GCC-64/lib/gcc/x86_64-w64-mingw32/9.2.0/include" -I"D:/Dropbox/prog/cfiles/getopt"
+CXXINCS  = -I"C:/Dev-Cpp/TDM-GCC-64/include" -I"C:/Dev-Cpp/TDM-GCC-64/x86_64-w64-mingw32/include" -I"C:/Dev-Cpp/TDM-GCC-64/lib/gcc/x86_64-w64-mingw32/9.2.0/include" -I"C:/Dev-Cpp/TDM-GCC-64/lib/gcc/x86_64-w64-mingw32/9.2.0/include/c++" -I"D:/Dropbox/prog/cfiles/getopt"
+BIN      = datatest.exe
+CXXFLAGS = $(CXXINCS) -Og -g3
+CFLAGS   = $(INCS) -Og -g3
+DEL      = C:\Dev-Cpp\devcpp.exe INTERNAL_DEL
+
+.PHONY: all all-before all-after clean clean-custom
+
+all: all-before $(BIN) all-after
+
+clean: clean-custom
+	${DEL} $(OBJ) $(BIN)
+
+$(BIN): $(OBJ)
+	$(CC) $(LINKOBJ) -o $(BIN) $(LIBS)
+
+main.o: main.c
+	$(CC) -c main.c -o main.o $(CFLAGS)
+
+stack.o: stack.c
+	$(CC) -c stack.c -o stack.o $(CFLAGS)
+
+queue.o: queue.c
+	$(CC) -c queue.c -o queue.o $(CFLAGS)
+
+slist.o: slist.c
+	$(CC) -c slist.c -o slist.o $(CFLAGS)
+
+dlist.o: dlist.c
+	$(CC) -c dlist.c -o dlist.o $(CFLAGS)
+
+htab.o: htab.c
+	$(CC) -c htab.c -o htab.o $(CFLAGS)
+
+primes.o: primes.c
+	$(CC) -c primes.c -o primes.o $(CFLAGS)
+
+../getopt/getopt.o: ../getopt/getopt.c
+	$(CC) -c ../getopt/getopt.c -o ../getopt/getopt.o $(CFLAGS)
+
+rbuf.o: rbuf.c
+	$(CC) -c rbuf.c -o rbuf.o $(CFLAGS)
+
+rbtree.o: rbtree.c
+	$(CC) -c rbtree.c -o rbtree.o $(CFLAGS)
+
+heap.o: heap.c
+	$(CC) -c heap.c -o heap.o $(CFLAGS)
+
+mpool.o: mpool.c
+	$(CC) -c mpool.c -o mpool.o $(CFLAGS)
+
+sbuf.o: sbuf.c
+	$(CC) -c sbuf.c -o sbuf.o $(CFLAGS)
+
+dom.o: dom.c
+	$(CC) -c dom.c -o dom.o $(CFLAGS)
+
+domtest.o: domtest.c
+	$(CC) -c domtest.c -o domtest.o $(CFLAGS)
+
+json.o: json.c
+	$(CC) -c json.c -o json.o $(CFLAGS)
+
+jsontest.o: jsontest.c
+	$(CC) -c jsontest.c -o jsontest.o $(CFLAGS)
+
+xml.o: xml.c
+	$(CC) -c xml.c -o xml.o $(CFLAGS)
+
+xmltest.o: xmltest.c
+	$(CC) -c xmltest.c -o xmltest.o $(CFLAGS)
+
+ini.o: ini.c
+	$(CC) -c ini.c -o ini.o $(CFLAGS)
+
+initest.o: initest.c
+	$(CC) -c initest.c -o initest.o $(CFLAGS)
+
+mmap.o: mmap.c
+	$(CC) -c mmap.c -o mmap.o $(CFLAGS)
+
+mmaptest.o: mmaptest.c
+	$(CC) -c mmaptest.c -o mmaptest.o $(CFLAGS)
+
+avl.o: avl.c
+	$(CC) -c avl.c -o avl.o $(CFLAGS)
+
+avltest.o: avltest.c
+	$(CC) -c avltest.c -o avltest.o $(CFLAGS)
+
+rbtest.o: rbtest.c
+	$(CC) -c rbtest.c -o rbtest.o $(CFLAGS)
+
+digraph.o: digraph.c
+	$(CC) -c digraph.c -o digraph.o $(CFLAGS)
+
+graphtest.o: graphtest.c
+	$(CC) -c graphtest.c -o graphtest.o $(CFLAGS)
+
+css.o: css.c
+	$(CC) -c css.c -o css.o $(CFLAGS)
+
+csstest.o: csstest.c
+	$(CC) -c csstest.c -o csstest.o $(CFLAGS)
+
+netrc.o: netrc.c
+	$(CC) -c netrc.c -o netrc.o $(CFLAGS)
+
+ntrctest.o: ntrctest.c
+	$(CC) -c ntrctest.c -o ntrctest.o $(CFLAGS)
+
+regexp.o: regexp.c
+	$(CC) -c regexp.c -o regexp.o $(CFLAGS)
+
+regxtest.o: regxtest.c
+	$(CC) -c regxtest.c -o regxtest.o $(CFLAGS)
+
+httpconf.o: httpconf.c
+	$(CC) -c httpconf.c -o httpconf.o $(CFLAGS)
+
+httptest.o: httptest.c
+	$(CC) -c httptest.c -o httptest.o $(CFLAGS)
+
+sqconf.o: sqconf.c
+	$(CC) -c sqconf.c -o sqconf.o $(CFLAGS)
+
+squdtest.o: squdtest.c
+	$(CC) -c squdtest.c -o squdtest.o $(CFLAGS)
+
+cconv.o: cconv.c
+	$(CC) -c cconv.c -o cconv.o $(CFLAGS)
+
+cconvtst.o: cconvtst.c
+	$(CC) -c cconvtst.c -o cconvtst.o $(CFLAGS)
+
+bitset.o: bitset.c
+	$(CC) -c bitset.c -o bitset.o $(CFLAGS)
+
+bstest.o: bstest.c
+	$(CC) -c bstest.c -o bstest.o $(CFLAGS)
+
+html.o: html.c
+	$(CC) -c html.c -o html.o $(CFLAGS)
+
+htmltest.o: htmltest.c
+	$(CC) -c htmltest.c -o htmltest.o $(CFLAGS)
+
+parray.o: parray.c
+	$(CC) -c parray.c -o parray.o $(CFLAGS)
+
+arrtest.o: arrtest.c
+	$(CC) -c arrtest.c -o arrtest.o $(CFLAGS)
+
+lru.o: lru.c
+	$(CC) -c lru.c -o lru.o $(CFLAGS)
+
+lrutest.o: lrutest.c
+	$(CC) -c lrutest.c -o lrutest.o $(CFLAGS)
+
+trie.o: trie.c
+	$(CC) -c trie.c -o trie.o $(CFLAGS)
+
+trietest.o: trietest.c
+	$(CC) -c trietest.c -o trietest.o $(CFLAGS)
+
+arena.o: arena.c
+	$(CC) -c arena.c -o arena.o $(CFLAGS)
+
+arenatst.o: arenatst.c
+	$(CC) -c arenatst.c -o arenatst.o $(CFLAGS)

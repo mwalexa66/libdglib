@@ -1,0 +1,143 @@
+# Project: libdglib
+# Makefile created by Embarcadero Dev-C++ 6.3
+
+CPP      = g++.exe
+CC       = gcc.exe
+WINDRES  = windres.exe
+RES      = libdglib_private.res
+OBJ      = src/dllmain.o src/stack.o src/queue.o src/arena.o src/avl.o src/bitset.o src/cconv.o src/sbuf.o src/digraph.o src/dlist.o src/dom.o src/version.o src/css.o src/heap.o src/htab.o src/html.o src/mpool.o src/httpconf.o src/ini.o src/json.o src/lru.o src/netrc.o src/parray.o src/rbuf.o src/slist.o src/trie.o src/xml.o src/sqconf.o src/regexp.o src/dggetopt.o src/dggetline.o src/dgstr.o src/dgmapline.o src/dgfilemap.o src/dgfft.o src/dgdatetime.o src/dgpath.o $(RES)
+LINKOBJ  = src/dllmain.o src/stack.o src/queue.o src/arena.o src/avl.o src/bitset.o src/cconv.o src/sbuf.o src/digraph.o src/dlist.o src/dom.o src/version.o src/css.o src/heap.o src/htab.o src/html.o src/mpool.o src/httpconf.o src/ini.o src/json.o src/lru.o src/netrc.o src/parray.o src/rbuf.o src/slist.o src/trie.o src/xml.o src/sqconf.o src/regexp.o src/dggetopt.o src/dggetline.o src/dgstr.o src/dgmapline.o src/dgfilemap.o src/dgfft.o src/dgdatetime.o src/dgpath.o $(RES)
+LIBS     = -L"C:/Dev-Cpp/TDM-GCC-64/lib" -L"C:/Dev-Cpp/TDM-GCC-64/x86_64-w64-mingw32/lib" -static-libgcc -s
+INCS     = -I"C:/Dev-Cpp/TDM-GCC-64/include" -I"C:/Dev-Cpp/TDM-GCC-64/x86_64-w64-mingw32/include" -I"C:/Dev-Cpp/TDM-GCC-64/lib/gcc/x86_64-w64-mingw32/9.2.0/include" -I"D:/Dropbox/prog/cfiles/cdata/src"
+CXXINCS  = -I"C:/Dev-Cpp/TDM-GCC-64/include" -I"C:/Dev-Cpp/TDM-GCC-64/x86_64-w64-mingw32/include" -I"C:/Dev-Cpp/TDM-GCC-64/lib/gcc/x86_64-w64-mingw32/9.2.0/include" -I"C:/Dev-Cpp/TDM-GCC-64/lib/gcc/x86_64-w64-mingw32/9.2.0/include/c++" -I"D:/Dropbox/prog/cfiles/cdata/src"
+BIN      = lib/libdglib.dll
+CXXFLAGS = $(CXXINCS) -O2 -DBUILDING_DLL=1
+CFLAGS   = $(INCS) -O2 -DBUILDING_DLL=1
+DEL      = C:\Dev-Cpp\devcpp.exe INTERNAL_DEL
+DEF      = lib/liblibdglib.def
+STATIC   = lib/liblibdglib.a
+
+.PHONY: all all-before all-after clean clean-custom
+
+all: all-before $(BIN) all-after
+
+clean: clean-custom
+	${DEL} $(OBJ) $(BIN) $(DEF) $(STATIC)
+
+$(BIN): $(LINKOBJ)
+	$(CC) -shared $(LINKOBJ) -o $(BIN) $(LIBS) -Wl,--output-def,$(DEF),--out-implib,$(STATIC),--add-stdcall-alias
+
+src/dllmain.o: src/dllmain.c
+	$(CC) -c src/dllmain.c -o src/dllmain.o $(CFLAGS)
+
+src/stack.o: src/stack.c
+	$(CC) -c src/stack.c -o src/stack.o $(CFLAGS)
+
+src/queue.o: src/queue.c
+	$(CC) -c src/queue.c -o src/queue.o $(CFLAGS)
+
+src/arena.o: src/arena.c
+	$(CC) -c src/arena.c -o src/arena.o $(CFLAGS)
+
+src/avl.o: src/avl.c
+	$(CC) -c src/avl.c -o src/avl.o $(CFLAGS)
+
+src/bitset.o: src/bitset.c
+	$(CC) -c src/bitset.c -o src/bitset.o $(CFLAGS)
+
+src/cconv.o: src/cconv.c
+	$(CC) -c src/cconv.c -o src/cconv.o $(CFLAGS)
+
+src/sbuf.o: src/sbuf.c
+	$(CC) -c src/sbuf.c -o src/sbuf.o $(CFLAGS)
+
+src/digraph.o: src/digraph.c
+	$(CC) -c src/digraph.c -o src/digraph.o $(CFLAGS)
+
+src/dlist.o: src/dlist.c
+	$(CC) -c src/dlist.c -o src/dlist.o $(CFLAGS)
+
+src/dom.o: src/dom.c
+	$(CC) -c src/dom.c -o src/dom.o $(CFLAGS)
+
+src/version.o: src/version.c
+	$(CC) -c src/version.c -o src/version.o $(CFLAGS)
+
+src/css.o: src/css.c
+	$(CC) -c src/css.c -o src/css.o $(CFLAGS)
+
+src/heap.o: src/heap.c
+	$(CC) -c src/heap.c -o src/heap.o $(CFLAGS)
+
+src/htab.o: src/htab.c
+	$(CC) -c src/htab.c -o src/htab.o $(CFLAGS)
+
+src/html.o: src/html.c
+	$(CC) -c src/html.c -o src/html.o $(CFLAGS)
+
+src/mpool.o: src/mpool.c
+	$(CC) -c src/mpool.c -o src/mpool.o $(CFLAGS)
+
+src/httpconf.o: src/httpconf.c
+	$(CC) -c src/httpconf.c -o src/httpconf.o $(CFLAGS)
+
+src/ini.o: src/ini.c
+	$(CC) -c src/ini.c -o src/ini.o $(CFLAGS)
+
+src/json.o: src/json.c
+	$(CC) -c src/json.c -o src/json.o $(CFLAGS)
+
+src/lru.o: src/lru.c
+	$(CC) -c src/lru.c -o src/lru.o $(CFLAGS)
+
+src/netrc.o: src/netrc.c
+	$(CC) -c src/netrc.c -o src/netrc.o $(CFLAGS)
+
+src/parray.o: src/parray.c
+	$(CC) -c src/parray.c -o src/parray.o $(CFLAGS)
+
+src/rbuf.o: src/rbuf.c
+	$(CC) -c src/rbuf.c -o src/rbuf.o $(CFLAGS)
+
+src/slist.o: src/slist.c
+	$(CC) -c src/slist.c -o src/slist.o $(CFLAGS)
+
+src/trie.o: src/trie.c
+	$(CC) -c src/trie.c -o src/trie.o $(CFLAGS)
+
+src/xml.o: src/xml.c
+	$(CC) -c src/xml.c -o src/xml.o $(CFLAGS)
+
+src/sqconf.o: src/sqconf.c
+	$(CC) -c src/sqconf.c -o src/sqconf.o $(CFLAGS)
+
+src/regexp.o: src/regexp.c
+	$(CC) -c src/regexp.c -o src/regexp.o $(CFLAGS)
+
+src/dggetopt.o: src/dggetopt.c
+	$(CC) -c src/dggetopt.c -o src/dggetopt.o $(CFLAGS)
+
+src/dggetline.o: src/dggetline.c
+	$(CC) -c src/dggetline.c -o src/dggetline.o $(CFLAGS)
+
+src/dgstr.o: src/dgstr.c
+	$(CC) -c src/dgstr.c -o src/dgstr.o $(CFLAGS)
+
+src/dgmapline.o: src/dgmapline.c
+	$(CC) -c src/dgmapline.c -o src/dgmapline.o $(CFLAGS)
+
+src/dgfilemap.o: src/dgfilemap.c
+	$(CC) -c src/dgfilemap.c -o src/dgfilemap.o $(CFLAGS)
+
+src/dgfft.o: src/dgfft.c
+	$(CC) -c src/dgfft.c -o src/dgfft.o $(CFLAGS)
+
+src/dgdatetime.o: src/dgdatetime.c
+	$(CC) -c src/dgdatetime.c -o src/dgdatetime.o $(CFLAGS)
+
+src/dgpath.o: src/dgpath.c
+	$(CC) -c src/dgpath.c -o src/dgpath.o $(CFLAGS)
+
+libdglib_private.res: libdglib_private.rc 
+	$(WINDRES) -i libdglib_private.rc --input-format=rc -o libdglib_private.res -O coff 
+

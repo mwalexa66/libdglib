@@ -1,0 +1,3 @@
+cd \Dropbox\prog\cfiles\cdata\src
+d:\Dropbox\prog\htopas\htopas.exe -o \Dropbox\prog\cfiles\cdata\wrappers\libdgdlib.pas -l libdglib.dll -u libdglib -a 8  -v arena.h avl.h bitset.h cconv.h css.h dgdatetime.h dgfft.h dgfilemap.h dggetline.h dggetopt.h dgmapline.h dgpath.h dgstr.h digraph.h dlist.h dom.h heap.h htab.h html.h httpconf.h ini.h json.h lru.h mmap.h mpool.h netrc.h parray.h queue.h rbtree.h rbuf.h regexp.h sbuf.h slist.h sqconf.h stack.h trie.h version.h xml.h
+cd \Dropbox\prog\cfiles\cdata
