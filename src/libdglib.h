@@ -95,6 +95,7 @@
 #include "dglog.h"
 #include "dgnet.h"
 #include "dgscan.h"
+#include "dgsort.h"
 #include "e6b.h"
 
 #endif

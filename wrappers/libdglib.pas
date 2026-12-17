@@ -264,6 +264,8 @@ const
   DG_SCAN_FLAG_ONLY_ALIVE = $0001;
   DG_SCAN_FLAG_RESOLVE_DNS = $0002;
   DG_SCAN_FLAG_RST_IS_ALIVE = $0004;
+  { --- dgsort.h --- }
+  DG_SORT_NOT_FOUND = High(NativeUInt);
   { --- e6b.h --- }
   E6B_PI = 3.1415926535897932384626433832795;
   E6B_HALF_PI = 1.5707963267948966192313216916398;
@@ -1388,6 +1390,8 @@ type
   dg_scan_host_fn = procedure(result_: Pdg_scan_host_result; user_ctx: Pointer); cdecl;
   dg_scan_progress_fn = procedure(scanned: size_t; total: size_t; alive: size_t; user_ctx: Pointer); cdecl;
   dg_scan_complete_fn = procedure(stats: Pdg_scan_stats; cancelled: cint; user_ctx: Pointer); cdecl;
+  { --- dgsort.h --- }
+  dg_sort_cmp_fn = function(a: Pointer; b: Pointer; user_ctx: Pointer): cint; cdecl;
   { --- regexp.h --- }
   dg_regexp_iter_fn = function(match: Pdg_regexp_match; subject: PAnsiChar; user_ctx: Pointer): cint; cdecl;
   dg_regexp_replace_fn = function(match: Pdg_regexp_match; subject: PAnsiChar; out_repl_len: psize_t; user_ctx: Pointer): PAnsiChar; cdecl;
@@ -3941,6 +3945,17 @@ function dg_scan_is_running(scanner: Pdg_scanner): cint; cdecl; external LIBDGLI
 function dg_scan_get_stats(scanner: Pdg_scanner; out_: Pdg_scan_stats): cint; cdecl; external LIBDGLIB_DLL name 'dg_scan_get_stats';
 procedure dg_scan_set_user_ctx(scanner: Pdg_scanner; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_scan_set_user_ctx';
 function dg_scan_get_user_ctx(scanner: Pdg_scanner): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_scan_get_user_ctx';
+
+{ --- dgsort.h --- }
+function dg_qsort(base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_qsort';
+function dg_shellsort(base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_shellsort';
+function dg_mergesort(base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_mergesort';
+function dg_mergesort_buf(base: Pointer; nmemb: size_t; size: size_t; scratch: Pointer; cmp: dg_sort_cmp_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_mergesort_buf';
+function dg_bsearch(key: Pointer; base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_bsearch';
+function dg_bsearch_index(key: Pointer; base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'dg_bsearch_index';
+function dg_lower_bound(key: Pointer; base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'dg_lower_bound';
+function dg_upper_bound(key: Pointer; base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'dg_upper_bound';
+function dg_is_sorted(base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_is_sorted';
 
 { --- e6b.h --- }
 function e6b_ground_speed(distance_in_nm: cdouble; flight_time_in_ms: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_ground_speed';

@@ -7,13 +7,22 @@ strict **ANSI C89/C90** utility, container, parser, and systems library designed
 to be compiled anywhere — from desktop Windows/Linux/macOS applications and
 Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 
-> *Customize this introduction with your own story, design philosophy, and
-> motivation for building a single self-contained "batteries-included" C89
-> library.*
+> *This is a library I started to write at college when I was learning algorythms
+> and data structures. It has grown to generic a single self-contained "batteries-included" C89
+> library. Perfect usage is as a standalone independent library for embedded microdevices
+> but that does not mean you can not use it in a heavy desktop or mobile application.
+> It is fully interfaceable with callback routines and I have succesfully created QT and 
+> Delphi applications using it (CPP and Delphi/Free Pascal wrappers are included.
+> Though it is a large toolkit it is intuitive even for beginners. Would say that
+> to use any functions in the library has an easy to intermediated learning curve.
+> Code has been beautified and optimised using agentic AI in Vs Code and a full
+> Doxygen user guide is provided. It easy very clean and easy to read. 
+> Well, that is all folks, I hope someone would find it useful. User contributions are
+> welcome. Have a good time - Alessandro Antonini (Dogging God in Thailand *
 
 ### Design Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 52 core modules.
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 53 core modules.
 - **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
 - **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
 - **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20 header-only RAII) and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
@@ -32,6 +41,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 | **Queue (FIFO)** | queue.h | @ref sample_queue.c | Intrusive FIFO queue with O(1) push/pop |
 | **Ring Buffer** | rbuf.h | @ref sample_rbuf.c | Fixed-capacity circular buffer for streaming byte/item pipelines |
 | **Pointer Array** | parray.h | @ref sample_parray.c | Dynamic pointer array with tiered slab pooling, sorting & binary search |
+| **Sorting & Searching** | dgsort.h | @ref sample_dgsort.c | Reentrant (`user_ctx`) non-recursive Introsort (`dg_qsort`), Ciura-gap Shellsort, strictly stable iterative multi-key Mergesort, and iterative binary search & bounds |
 
 ### Trees, Ordered Sets, Heaps & Spatial Indexes
 | Module | Header | Sample | Description |
@@ -127,7 +137,7 @@ int main(void)
 
 ### Building & Linking
 - **Windows DLL**: `mingw32-make -f Makefile.dll BUILD=release` → `lib/libdglib.dll`, `lib/libdglib_def.def`, `lib/libdglib.dll.a`
-- **Linux / POSIX Shared Library (`.so`)**: `make -f Makefile.so BUILD=release` → `lib/libdglib.so.1.1.0.1` (`lib/libdglib.so.1`, `lib/libdglib.so`)
+- **Linux / POSIX Shared Library (`.so`)**: `make -f Makefile.so BUILD=release` → `lib/libdglib.so.1.2.0.0` (`lib/libdglib.so.1`, `lib/libdglib.so`)
 - **Static Archive**: `mingw32-make -f Makefile.static BUILD=release` (or `make -f Makefile.static`) → `lib/libdglib_static.a`
 - **Top-Level Convenience**: `mingw32-make` (Windows: DLL + static) or `make` (Linux/POSIX: `.so` + static)
 - **Standalone E6B Test App**: `samples/makee6b.bat` (Windows) or `samples/makee6b.sh` (Linux + Valgrind) compiles `e6b.c` standalone without requiring the full library (`teste6b --help`, `teste6b -t`, `teste6b --all`)

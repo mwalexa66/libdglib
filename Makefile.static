@@ -34,7 +34,7 @@ OBJ_DIR  = $(OBJ_ROOT)/$(BUILD)
 
 TARGET_LIB = $(LIB_DIR)/libdglib_static.a
 
-# Core library modules (52) - excludes dllmain.c and libdglib_private.rc
+# Core library modules (53) - excludes dllmain.c and libdglib_private.rc
 LIB_SRCS = \
 	$(SRC_DIR)/arena.c \
 	$(SRC_DIR)/avl.c \
@@ -57,6 +57,7 @@ LIB_SRCS = \
 	$(SRC_DIR)/dgnet.c \
 	$(SRC_DIR)/dgpath.c \
 	$(SRC_DIR)/dgscan.c \
+	$(SRC_DIR)/dgsort.c \
 	$(SRC_DIR)/dgstr.c \
 	$(SRC_DIR)/dgthread.c \
 	$(SRC_DIR)/digraph.c \

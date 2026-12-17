@@ -23,7 +23,7 @@
 
 /**
  * @file libdgcpp.h
- * @brief Header-only C++11/14/17/20 object-oriented wrapper for all 51
+ * @brief Header-only C++11/14/17/20 object-oriented wrapper for all 53
  *        @c libdglib modules (100% inline, RAII handles, move semantics).
  *
  * Usage:
@@ -54,7 +54,7 @@
 #include <string>
 #include <utility>
 
-/* Pull in all 51 libdglib C headers cleanly without C compat macro clashes */
+/* Pull in all 53 libdglib C headers cleanly without C compat macro clashes */
 #ifndef DG_STR_NO_COMPAT
 #  define DG_STR_NO_COMPAT
 #endif
@@ -3129,6 +3129,22 @@ public:
     inline int get_stats(dg_scan_stats * out) const { return ::dg_scan_get_stats(handle_, out); }
     inline void set_user_ctx(void * user_ctx) { ::dg_scan_set_user_ctx(handle_, user_ctx); }
     inline void * get_user_ctx() const { return ::dg_scan_get_user_ctx(handle_); }
+};
+
+// ===========================================================================
+// Sort (dgsort.h - 9 wrapped routines)
+// ===========================================================================
+class Sort {
+public:
+    static inline int qsort(void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_qsort(base, nmemb, size, cmp, user_ctx); }
+    static inline int shellsort(void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_shellsort(base, nmemb, size, cmp, user_ctx); }
+    static inline int mergesort(void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_mergesort(base, nmemb, size, cmp, user_ctx); }
+    static inline int mergesort_buf(void * base, size_t nmemb, size_t size, void * scratch, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_mergesort_buf(base, nmemb, size, scratch, cmp, user_ctx); }
+    static inline void * bsearch(const void * key, const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_bsearch(key, base, nmemb, size, cmp, user_ctx); }
+    static inline size_t bsearch_index(const void * key, const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_bsearch_index(key, base, nmemb, size, cmp, user_ctx); }
+    static inline size_t lower_bound(const void * key, const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_lower_bound(key, base, nmemb, size, cmp, user_ctx); }
+    static inline size_t upper_bound(const void * key, const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_upper_bound(key, base, nmemb, size, cmp, user_ctx); }
+    static inline int is_sorted(const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_is_sorted(base, nmemb, size, cmp, user_ctx); }
 };
 
 // ===========================================================================

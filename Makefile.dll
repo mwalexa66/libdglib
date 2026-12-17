@@ -35,7 +35,7 @@ TARGET_IMPLIB = $(LIB_DIR)/libdglib.dll.a
 RC_SRC = $(SRC_DIR)/libdglib_private.rc
 RC_OBJ = $(OBJ_DIR)/libdglib_private.res
 
-# Core library modules (52) + DLL entry point (dllmain.c)
+# Core library modules (53) + DLL entry point (dllmain.c)
 LIB_SRCS = \
 	$(SRC_DIR)/arena.c \
 	$(SRC_DIR)/avl.c \
@@ -58,6 +58,7 @@ LIB_SRCS = \
 	$(SRC_DIR)/dgnet.c \
 	$(SRC_DIR)/dgpath.c \
 	$(SRC_DIR)/dgscan.c \
+	$(SRC_DIR)/dgsort.c \
 	$(SRC_DIR)/dgstr.c \
 	$(SRC_DIR)/dgthread.c \
 	$(SRC_DIR)/digraph.c \

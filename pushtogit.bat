@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions DisableDelayedExpansion
 
 rem ============================================================================
 rem pushtogit.bat - Stage, commit, and push libdglib changes to GitHub
@@ -15,62 +15,68 @@ cd /d "%~dp0"
 rem Locate git executable (fallback to default Git for Windows install path)
 set "GIT=git"
 where git >nul 2>&1
-if errorlevel 1 (
-    if exist "C:\Program Files\Git\cmd\git.exe" (
-        set "GIT=C:\Program Files\Git\cmd\git.exe"
-    ) else (
-        echo [ERROR] git not found in PATH or "C:\Program Files\Git\cmd\git.exe".
-        exit /b 1
-    )
+if not errorlevel 1 goto :git_found
+if exist "C:\Program Files\Git\cmd\git.exe" (
+    set "GIT=C:\Program Files\Git\cmd\git.exe"
+    goto :git_found
 )
+echo [ERROR] git not found in PATH or "C:\Program Files\Git\cmd\git.exe".
+exit /b 1
+:git_found
 
-rem Show help if requested
+rem Show help if requested (avoid parenthesized blocks so special chars in %1 never break parsing)
 if /i "%~1"=="-h" goto :usage
 if /i "%~1"=="--help" goto :usage
 if "%~1"=="/?" goto :usage
 
-rem Collect commit message (supports both quoted single arg and unquoted words)
+rem Collect commit message safely (supports parentheses, &, |, !, quotes, etc.)
 set "MSG="
-if not "%~1"=="" (
-    if "%~2"=="" (
-        set "MSG=%~1"
-    ) else (
-        set "MSG=%*"
-    )
-)
+if "%~1"=="" goto :msg_done
+if "%~2"=="" goto :msg_single
+set "MSG=%*"
+goto :msg_done
+:msg_single
+set "MSG=%~1"
+:msg_done
 
 rem Check if working tree has any uncommitted or untracked changes
 set "HAS_CHANGES="
 for /f "delims=" %%L in ('"%GIT%" status --porcelain') do set "HAS_CHANGES=1"
 
-if defined HAS_CHANGES (
-    if not defined MSG (
-        echo [ERROR] Uncommitted changes detected, but no commit message was provided.
-        echo.
-        "%GIT%" status -s
-        echo.
-        goto :usage
-    )
+if not defined HAS_CHANGES goto :no_changes
 
-    echo === Staging changes ===
-    "%GIT%" status -s
-    "%GIT%" add -A
-    if errorlevel 1 (
-        echo [ERROR] git add failed.
-        exit /b 1
-    )
-
+if not defined MSG (
+    echo [ERROR] Uncommitted changes detected, but no commit message was provided.
     echo.
-    echo === Committing: "%MSG%" ===
-    "%GIT%" commit -m "%MSG%"
-    if errorlevel 1 (
-        echo [ERROR] git commit failed.
-        exit /b 1
-    )
-) else (
-    echo Working tree is clean - no new changes to commit.
+    "%GIT%" status -s
+    echo.
+    goto :usage
 )
 
+echo === Staging changes ===
+"%GIT%" status -s
+"%GIT%" add -A
+if errorlevel 1 (
+    echo [ERROR] git add failed.
+    exit /b 1
+)
+
+echo.
+setlocal EnableDelayedExpansion
+echo === Committing: "!MSG!" ===
+"!GIT!" commit -m "!MSG!"
+if errorlevel 1 (
+    endlocal
+    echo [ERROR] git commit failed.
+    exit /b 1
+)
+endlocal
+goto :do_push
+
+:no_changes
+echo Working tree is clean - no new changes to commit.
+
+:do_push
 echo.
 echo === Pushing to remote ===
 "%GIT%" push
@@ -89,6 +95,7 @@ echo Usage: %~n0 "Commit message"
 echo.
 echo Examples:
 echo   %~n0 "Added append to dg_log_set_to_file"
+echo   %~n0 "Version 1.2.0.0 - qsort, shellsort, mergesort & bsearch (iterative)"
 echo   %~n0 Fixed Doxyfile path stripping
 echo   %~n0                  ^(push already-committed local commits^)
 exit /b 1

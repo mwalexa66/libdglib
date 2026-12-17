@@ -49,7 +49,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SAMPLE_COUNT 50
+#define SAMPLE_COUNT 51
 
 typedef int (*sample_entry_fn)(int argc, char *argv[]);
 
@@ -126,7 +126,8 @@ static const sample_descriptor g_samples[SAMPLE_COUNT] = {
     { "thread",   'T', "Win32/POSIX threads, mutex, events & timer",      dgthread_test,      NULL               },
     { "log",      'J', "Thread-safe 32 KiB buffered logger (dglog)",      dglog_test,         NULL               },
     { "net",      '2', "Multithreaded TCP/IP & UDP servers & clients",    dgnet_test,         NULL               },
-    { "scan",     '3', "Angry IP Scanner-style multithreaded IP scanner", dgscan_test,        NULL               }
+    { "scan",     '3', "Angry IP Scanner-style multithreaded IP scanner", dgscan_test,        NULL               },
+    { "dgsort",   '4', "Introsort/qsort, Shellsort, Mergesort & bsearch", dgsort_test,        NULL               }
 };
 
 typedef struct run_record {
@@ -230,7 +231,7 @@ int main(int argc, char *argv[])
     }
 
     if (g_flag_version) {
-        printf("%s version %s (51 core modules, %d modular sample suites)\n",
+        printf("%s version %s (53 core modules, %d modular sample suites)\n",
                libdglib_getname(NULL), libdglib_getversion(NULL), SAMPLE_COUNT);
         if (!g_flag_help && !g_flag_list && !g_flag_all) {
             any_selected = 0;
