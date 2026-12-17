@@ -8,17 +8,17 @@ to be compiled anywhere — from desktop Windows/Linux/macOS applications and
 Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 
 > *This is a library I started to write at college when I was learning algorythms
-> and data structures. It has grown to generic a single self-contained "batteries-included" C89
+> and data structures. It has grown today into a generic single self-contained "batteries-included" C89
 > library. Perfect usage is as a standalone independent library for embedded microdevices
 > but that does not mean you can not use it in a heavy desktop or mobile application.
 > It is fully interfaceable with callback routines and I have succesfully created QT and 
-> Delphi applications using it (CPP and Delphi/Free Pascal wrappers are included.
-> Though it is a large toolkit it is intuitive even for beginners. Would say that
-> to use any functions in the library has an easy to intermediated learning curve.
+> Delphi applications using it (CPP and Delphi/Free Pascal wrappers are included).
+> Though it is a large toolkit that exports over 1700 routines it is intuitive even for beginners. Would say that
+> complete use on the library has an easy to intermediate not too steep learning curve.
 > Code has been beautified and optimised using agentic AI in Vs Code and a full
 > Doxygen user guide is provided. It easy very clean and easy to read. 
 > Well, that is all folks, I hope someone would find it useful. User contributions are
-> welcome. Have a good time - Alessandro Antonini (Dogging God in Thailand *
+> welcome. Have a good time - Alessandro Antonini (Dogging God in Thailand) *
 
 ### Design Highlights
 
