@@ -68,17 +68,19 @@
 #  define RE_UINT32                          uint32_t
 #  define RE_ZERO_TERMINATED                 PCRE2_ZERO_TERMINATED
 #  define RE_UNSET                           PCRE2_UNSET
+#  define RE_ERROR_NOMATCH                   PCRE2_ERROR_NOMATCH
 #  define RE_CASELESS                        PCRE2_CASELESS
 #  define re_compile                         pcre2_compile
 #  define re_code_free                       pcre2_code_free
 #  define re_match_data_create_from_pattern  pcre2_match_data_create_from_pattern
 #  define re_match_data_free                 pcre2_match_data_free
 #  define re_match                           pcre2_match
+#  define re_dfa_match                       pcre2_dfa_match
 #  define re_get_ovector_pointer             pcre2_get_ovector_pointer
 #  define re_get_error_message               pcre2_get_error_message
 #else
 #  include "regexp.h"
-#  define RE_ENGINE_NAME                     "libdglib dg_regexp"
+#  define RE_ENGINE_NAME                     "libdglib dg_regexp (VM + Lazy DFA)"
 #  define RE_CODE                            dg_pcre2_code
 #  define RE_MATCH_DATA                      dg_pcre2_match_data
 #  define RE_SPTR                            dg_pcre2_sptr
@@ -87,12 +89,14 @@
 #  define RE_UINT32                          dg_pcre2_uint32
 #  define RE_ZERO_TERMINATED                 DG_PCRE2_ZERO_TERMINATED
 #  define RE_UNSET                           DG_PCRE2_UNSET
+#  define RE_ERROR_NOMATCH                   DG_PCRE2_ERROR_NOMATCH
 #  define RE_CASELESS                        DG_PCRE2_CASELESS
 #  define re_compile                         dg_pcre2_compile
 #  define re_code_free                       dg_pcre2_code_free
 #  define re_match_data_create_from_pattern  dg_pcre2_match_data_create_from_pattern
 #  define re_match_data_free                 dg_pcre2_match_data_free
 #  define re_match                           dg_pcre2_match
+#  define re_dfa_match                       dg_pcre2_dfa_match
 #  define re_get_ovector_pointer             dg_pcre2_get_ovector_pointer
 #  define re_get_error_message               dg_pcre2_get_error_message
 #endif
@@ -493,9 +497,12 @@ int regexp_test(int argc, char *argv[])
 
     dg_dt_u64 t0_ms, t0_us, dt_ms, dt_us;
     dg_dt_u64 b_t0_us;
-    double ms_latlon = 0.0;
-    double ms_email  = 0.0;
-    double ms_html   = 0.0;
+    double ms_latlon   = 0.0;
+    double ms_email    = 0.0;
+    double ms_html     = 0.0;
+    double ms_dfa_scan = 0.0;
+    double ms_vm_scan  = 0.0;
+    double ms_redos    = 0.0;
     int rc = 0;
 
     (void)argc;
@@ -754,12 +761,156 @@ int regexp_test(int argc, char *argv[])
     queue_kill(re_list, free_re_rule_cb);
 
     /* ======================================================================
-     * PART 4: BENCHMARK SUMMARY (Directly comparable with -DUSE_SYSTEM_PCRE2)
+     * PART 4: LAZY DFA ENGINE SHOWCASE (64 KB Multi-Alt Scan + ReDoS Proof)
      * ====================================================================== */
-    printf("=== Part 4: Benchmark Summary (%s) ===\n", RE_ENGINE_NAME);
-    printf("  1. Unified Lat/Lon (%d matches) : %8.3f ms\n", BENCH_LATLON_N, ms_latlon);
-    printf("  2. Email validator (%d matches) : %8.3f ms\n", BENCH_EMAIL_N,  ms_email);
-    printf("  3. HTML link + URI (%d pairs)   : %8.3f ms\n", BENCH_HTML_N,   ms_html);
+    if (rc == 0) {
+        static const char *pat_log = "(?:ERROR|WARN|FATAL|CRITICAL)\\s*\\[[A-Z0-9_-]+\\]:\\s+\\d{3,5}";
+        static const char *pat_redos1 = "^(a+)+b$";
+        static const char *pat_redos2 =
+            "a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?a?"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        int ec = 0;
+        RE_SIZE eo = 0;
+        RE_CODE *c_log;
+        RE_CODE *c_r1;
+        RE_CODE *c_r2;
+        RE_MATCH_DATA *md_log;
+        RE_MATCH_DATA *md_r1;
+        RE_MATCH_DATA *md_r2;
+        int ws[128];
+
+        printf("=== Part 4: Lazy DFA State Engine (Large Scan & ReDoS Immunity) ===\n");
+        c_log = re_compile((RE_SPTR)pat_log, RE_ZERO_TERMINATED, 0, &ec, &eo, NULL);
+        c_r1  = re_compile((RE_SPTR)pat_redos1, RE_ZERO_TERMINATED, 0, &ec, &eo, NULL);
+        c_r2  = re_compile((RE_SPTR)pat_redos2, RE_ZERO_TERMINATED, 0, &ec, &eo, NULL);
+        if (c_log != NULL && c_r1 != NULL && c_r2 != NULL) {
+            const size_t log_sz = 65536;
+            char *logbuf = (char *)malloc(log_sz + 64);
+            md_log = re_match_data_create_from_pattern(c_log, NULL);
+            md_r1  = re_match_data_create_from_pattern(c_r1, NULL);
+            md_r2  = re_match_data_create_from_pattern(c_r2, NULL);
+
+            if (logbuf != NULL && md_log != NULL && md_r1 != NULL && md_r2 != NULL) {
+                const char *needle = "CRITICAL [NAV-E6B]: 40412";
+                size_t nlen = strlen(needle);
+                size_t k;
+                int iters = 200;
+                int hits_dfa = 0;
+                int hits_vm = 0;
+                int r1_rc, r2_rc;
+                char evil1[64];
+                char evil2[40];
+
+                /* Fill 64 KB buffer with realistic log lines (near-misses) and match near end */
+                {
+                    static const char *log_lines[] = {
+                        "INFO [SYS-01]: ok\n",
+                        "WARN [NET-02]: retry\n",
+                        "ERROR [DISK-3]: busy\n",
+                        "FATAL [MEM-04]: none\n",
+                        "CRITICAL [CPU]: idle\n"
+                    };
+                    size_t off = 0;
+                    size_t li = 0;
+                    while (off < log_sz) {
+                        const char *line = log_lines[li++ % 5];
+                        size_t ll = strlen(line);
+                        if (off + ll > log_sz) {
+                            ll = log_sz - off;
+                        }
+                        memcpy(logbuf + off, line, ll);
+                        off += ll;
+                    }
+                    memcpy(logbuf + (log_sz - 128), needle, nlen);
+                    logbuf[log_sz] = '\0';
+                }
+
+                /* Warm up Lazy DFA states, then benchmark 200 x 64 KB = 12.8 MB scan */
+                re_dfa_match(c_log, (RE_SPTR)logbuf, (RE_SIZE)log_sz, 0, 0, md_log, NULL, ws, 128);
+                b_t0_us = dg_dt_tick_us64();
+                for (k = 0; k < (size_t)iters; k++) {
+                    if (re_dfa_match(c_log, (RE_SPTR)logbuf, (RE_SIZE)log_sz, 0, 0,
+                                     md_log, NULL, ws, 128) >= 0) {
+                        hits_dfa++;
+                    }
+                }
+                ms_dfa_scan = (double)(dg_dt_tick_us64() - b_t0_us) / 1000.0;
+
+                /* Compare against pure backtracking VM on the exact same 12.8 MB scan */
+                b_t0_us = dg_dt_tick_us64();
+                for (k = 0; k < (size_t)iters; k++) {
+#ifdef USE_SYSTEM_PCRE2
+                    if (re_match(c_log, (RE_SPTR)logbuf, (RE_SIZE)log_sz, 0, 0, md_log, NULL) >= 0) {
+                        hits_vm++;
+                    }
+#else
+                    if (re_match(c_log, (RE_SPTR)logbuf, (RE_SIZE)log_sz, 0,
+                                 DG_PCRE2_NO_DFA, md_log, NULL) >= 0) {
+                        hits_vm++;
+                    }
+#endif
+                }
+                ms_vm_scan = (double)(dg_dt_tick_us64() - b_t0_us) / 1000.0;
+
+#ifndef USE_SYSTEM_PCRE2
+                {
+                    dg_pcre2_uint32 dfa_ok = 0, dfa_states = 0;
+                    dg_pcre2_pattern_info(c_log, DG_PCRE2_INFO_DFA_ELIGIBLE, &dfa_ok);
+                    dg_pcre2_pattern_info(c_log, DG_PCRE2_INFO_DFA_STATES, &dfa_states);
+                    printf("  64 KB x %d multi-alt log scan (12.8 MB) | DFA eligible=%u, cached states=%u\n",
+                           iters, (unsigned)dfa_ok, (unsigned)dfa_states);
+                }
+#endif
+                printf("    Lazy DFA (%d/%d hits): %8.3f ms (%.1f MB/s)\n",
+                       hits_dfa, iters, ms_dfa_scan,
+                       ms_dfa_scan > 0.0 ? (((double)log_sz * iters / (1024.0 * 1024.0)) / (ms_dfa_scan / 1000.0)) : 0.0);
+                printf("    VM only  (%d/%d hits): %8.3f ms (%.1f MB/s) | Speedup: %.2fx\n",
+                       hits_vm, iters, ms_vm_scan,
+                       ms_vm_scan > 0.0 ? (((double)log_sz * iters / (1024.0 * 1024.0)) / (ms_vm_scan / 1000.0)) : 0.0,
+                       ms_dfa_scan > 0.0 ? (ms_vm_scan / ms_dfa_scan) : 0.0);
+
+                /* ReDoS Torture 1: ^(a+)+b$ against 40 'a's + 'c' (would take 2^40 in naive VM!) */
+                memset(evil1, 'a', 40);
+                evil1[40] = 'c';
+                evil1[41] = '\0';
+
+                /* ReDoS Torture 2: a?^28 a^28 against 28 'a's (classic Cox/RE2 benchmark) */
+                memset(evil2, 'a', 28);
+                evil2[28] = '\0';
+
+                b_t0_us = dg_dt_tick_us64();
+                r1_rc = re_match(c_r1, (RE_SPTR)evil1, 41, 0, 0, md_r1, NULL);
+                r2_rc = re_match(c_r2, (RE_SPTR)evil2, 28, 0, 0, md_r2, NULL);
+                ms_redos = (double)(dg_dt_tick_us64() - b_t0_us) / 1000.0;
+
+                printf("  ReDoS 1: ^(a+)+b$ on 'a'*40+'c' -> rc=%d (expected NOMATCH=%d) %s\n",
+                       r1_rc, (int)RE_ERROR_NOMATCH,
+                       (r1_rc == (int)RE_ERROR_NOMATCH) ? "OK" : "FAIL");
+                printf("  ReDoS 2: a?^28 a^28 on 'a'*28   -> rc=%d (expected MATCH>=1)   %s | total=%.3f ms\n\n",
+                       r2_rc, (r2_rc >= 1) ? "OK" : "FAIL", ms_redos);
+                if (r1_rc != (int)RE_ERROR_NOMATCH || r2_rc < 1) {
+                    rc = -1;
+                }
+            }
+            free(logbuf);
+            re_match_data_free(md_log);
+            re_match_data_free(md_r1);
+            re_match_data_free(md_r2);
+        }
+        re_code_free(c_log);
+        re_code_free(c_r1);
+        re_code_free(c_r2);
+    }
+
+    /* ======================================================================
+     * PART 5: BENCHMARK SUMMARY (Directly comparable with -DUSE_SYSTEM_PCRE2)
+     * ====================================================================== */
+    printf("=== Part 5: Benchmark Summary (%s) ===\n", RE_ENGINE_NAME);
+    printf("  1. Unified Lat/Lon (%d matches)  : %8.3f ms\n", BENCH_LATLON_N, ms_latlon);
+    printf("  2. Email validator (%d matches)  : %8.3f ms\n", BENCH_EMAIL_N,  ms_email);
+    printf("  3. HTML link + URI (%d pairs)    : %8.3f ms\n", BENCH_HTML_N,   ms_html);
+    printf("  4. 12.8 MB Log Scan (Lazy DFA)      : %8.3f ms (vs VM %.3f ms)\n", ms_dfa_scan, ms_vm_scan);
+    printf("  5. ReDoS Torture (a+)+b & a?^28a^28 : %8.3f ms\n", ms_redos);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;
     dt_us = dg_dt_tick_us64() - t0_us;

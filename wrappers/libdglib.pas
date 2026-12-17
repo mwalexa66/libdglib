@@ -264,6 +264,80 @@ const
   DG_SCAN_FLAG_ONLY_ALIVE = $0001;
   DG_SCAN_FLAG_RESOLVE_DNS = $0002;
   DG_SCAN_FLAG_RST_IS_ALIVE = $0004;
+  { --- e6b.h --- }
+  E6B_PI = 3.1415926535897932384626433832795;
+  E6B_HALF_PI = 1.5707963267948966192313216916398;
+  E6B_TWO_PI = 6.2831853071795864769252867665590;
+  E6B_RADIANS = 0.017453292519943295769236907684886;
+  E6B_DEGREES = 57.295779513082320876798154814105;
+  E6B_MS_PER_SECOND = 1000.0;
+  E6B_MS_PER_MINUTE = 60000.0;
+  E6B_MS_PER_HOUR = 3600000.0;
+  E6B_MS_PER_DAY = 86400000.0;
+  E6B_INVALID_TEMP = (-1.7976931348623157e+308);
+  E6B_INVALID_ANGLE = (-1.7976931348623157e+308);
+  E6B_INVALID_ALT = (-1.7976931348623157e+308);
+  E6B_KELVIN_OFFSET = 273.15;
+  E6B_RANKINE_OFFSET = 459.67;
+  E6B_RANKINE_FREEZE = 491.67;
+  E6B_M_PER_NM = 1852.0;
+  E6B_MM_PER_NM = 1852000.0;
+  E6B_M_PER_SM = 1609.344;
+  E6B_M_PER_KM = 1000.0;
+  E6B_M_PER_YD = 0.9144;
+  E6B_M_PER_FT = 0.3048;
+  E6B_M_PER_IN = 0.0254;
+  E6B_FT_PER_SM = 5280.0;
+  E6B_YD_PER_SM = 1760.0;
+  E6B_IN_PER_SM = 63360.0;
+  E6B_FT_PER_YD = 3.0;
+  E6B_IN_PER_YD = 36.0;
+  E6B_IN_PER_FT = 12.0;
+  E6B_FT_PER_FL = 100.0;
+  E6B_M_PER_FL = 30.48;
+  E6B_EARTH_CIRCUMFERENCE = 40007000.0;
+  E6B_DEGTOMETRES = (10001750.0 / 90.0);
+  E6B_EARTH_RADIUS = (0.5 * E6B_EARTH_CIRCUMFERENCE / E6B_PI);
+  E6B_SQM_PER_SQMI = 2589988.110336;
+  E6B_SQM_PER_ACRE = 4046.8564224;
+  E6B_SQM_PER_SQFT = 0.09290304;
+  E6B_SQM_PER_SQIN = 0.00064516;
+  E6B_SQM_PER_SQKM = 1000000.0;
+  E6B_SQM_PER_HA = 10000.0;
+  E6B_SQCM_PER_SQM = 10000.0;
+  E6B_SQMM_PER_SQM = 1000000.0;
+  E6B_ACRE_PER_SQMI = 640.0;
+  E6B_SQFT_PER_SQMI = 27878400.0;
+  E6B_SQIN_PER_SQMI = 4014489600.0;
+  E6B_SQFT_PER_ACRE = 43560.0;
+  E6B_SQIN_PER_ACRE = 6272640.0;
+  E6B_SQIN_PER_SQFT = 144.0;
+  E6B_FUEL_DENSITY_AVGAS = 6.0;
+  E6B_FUEL_DENSITY_JETA1 = 6.7;
+  E6B_FUEL_DENSITY_JETB = 6.5;
+  E6B_KG_PER_LB = 0.45359237;
+  E6B_KG_PER_MT = 1000.0;
+  E6B_PA_PER_HPA = 100.0;
+  E6B_PA_PER_ATM = 101325.0;
+  E6B_PA_PER_MMHG = 133.322387415;
+  E6B_PA_PER_INHG = 3386.388640341;
+  E6B_PA_PER_PSI = 6894.7572931683613367;
+  E6B_MMHG_PER_INHG = 25.4;
+  E6B_ML_PER_L = 1000.0;
+  E6B_L_PER_USGAL = 3.785411784;
+  E6B_L_PER_IMPGAL = 4.54609;
+  E6B_L_PER_USQT = 0.946352946;
+  E6B_L_PER_IMPQT = 1.1365225;
+  E6B_QT_PER_GAL = 4.0;
+  E6B_MPS_PER_KTS = (1852.0 / 3600.0);
+  E6B_MPS_PER_MPH = (1609.344 / 3600.0);
+  E6B_MPS_PER_KMH = (1000.0 / 3600.0);
+  E6B_MPS_PER_FPM = (0.3048 / 60.0);
+  E6B_METAR_MAX_CLOUDS = 8;
+  E6B_METAR_MAX_CHANGES = 16;
+  E6B_PERF_MAX_STEPS = 16;
+  E6B_DEFAULT_COST_INDEX = 80.0;
+  E6B_COST_INDEX_DEFAULT = (-1.0);
   { --- regexp.h --- }
   DG_PCRE2_ZERO_TERMINATED = High(NativeUInt);
   DG_PCRE2_UNSET = High(NativeUInt);
@@ -286,7 +360,9 @@ const
   DG_PCRE2_NOTEOL = $00000002;
   DG_PCRE2_NOTEMPTY = $00000004;
   DG_PCRE2_NOTEMPTY_ATSTART = $00000008;
+  DG_PCRE2_DFA_SHORTEST = $00000040;
   DG_PCRE2_COPY_MATCHED_SUBJECT = $00004000;
+  DG_PCRE2_NO_DFA = $00008000;
   DG_PCRE2_SUBSTITUTE_GLOBAL = $00000100;
   DG_PCRE2_SUBSTITUTE_EXTENDED = $00000200;
   DG_PCRE2_SUBSTITUTE_UNSET_EMPTY = $00000400;
@@ -304,6 +380,8 @@ const
   DG_PCRE2_INFO_NAMEENTRYSIZE = 14;
   DG_PCRE2_INFO_NAMETABLE = 15;
   DG_PCRE2_INFO_SIZE = 18;
+  DG_PCRE2_INFO_DFA_ELIGIBLE = 20;
+  DG_PCRE2_INFO_DFA_STATES = 21;
   DG_PCRE2_CONFIG_BSR = 0;
   DG_PCRE2_CONFIG_JIT = 1;
   DG_PCRE2_CONFIG_NEWLINE = 4;
@@ -312,6 +390,7 @@ const
   DG_PCRE2_CONFIG_DEPTHLIMIT = 8;
   DG_PCRE2_CONFIG_UNICODE = 9;
   DG_PCRE2_CONFIG_VERSION = 11;
+  DG_PCRE2_CONFIG_DFA = 12;
   DG_UTF_STRICT = $0000;
   DG_UTF_REPLACE_INVALID = $0001;
   DG_UTF_SWAP_ENDIAN = $0002;
@@ -381,6 +460,7 @@ const
   PCRE2_NOTEOL = DG_PCRE2_NOTEOL;
   PCRE2_NOTEMPTY = DG_PCRE2_NOTEMPTY;
   PCRE2_NOTEMPTY_ATSTART = DG_PCRE2_NOTEMPTY_ATSTART;
+  PCRE2_DFA_SHORTEST = DG_PCRE2_DFA_SHORTEST;
   PCRE2_COPY_MATCHED_SUBJECT = DG_PCRE2_COPY_MATCHED_SUBJECT;
   PCRE2_SUBSTITUTE_GLOBAL = DG_PCRE2_SUBSTITUTE_GLOBAL;
   PCRE2_SUBSTITUTE_EXTENDED = DG_PCRE2_SUBSTITUTE_EXTENDED;
@@ -646,6 +726,8 @@ type
   dg_datetime      = Double;
   dg_dt_i64        = Int64;
   dg_dt_u64        = UInt64;
+  e6b_i64          = Int64;
+  e6b_u64          = UInt64;
   dg_hash_u32      = LongWord;
   dg_hash_u64      = UInt64;
   dg_cconv_u16     = Word;
@@ -680,6 +762,7 @@ type
   Pdg_u32 = ^dg_u32;
   Pdg_u64 = ^dg_u64;
   Pdg_u8 = ^dg_u8;
+  Pe6b_i64 = ^e6b_i64;
 
   { ============================================================================
     Enumerations (32-bit C ABI via MINENUMSIZE 4)
@@ -759,6 +842,33 @@ type
     DG_LOG_DEBUG_ENUM = 2, { C enum DG_LOG_DEBUG; renamed to avoid Pascal case-insensitive clash with DG_LOG_DEBUG() }
     DG_LOG_WARNING_ENUM = 3, { C enum DG_LOG_WARNING; renamed to avoid Pascal case-insensitive clash with DG_LOG_WARNING() }
     DG_LOG_ERROR_ENUM = 4 { C enum DG_LOG_ERROR; renamed to avoid Pascal case-insensitive clash with DG_LOG_ERROR() }
+  );
+
+  { e6b.h }
+  e6b_metar_report_type = (
+    E6B_REPORT_UNKNOWN = 0,
+    E6B_REPORT_METAR = 1,
+    E6B_REPORT_SPECI = 2,
+    E6B_REPORT_TAF = 3
+  );
+
+  { e6b.h }
+  e6b_cloud_cover = (
+    E6B_CLOUD_NONE = 0,
+    E6B_CLOUD_SKC = 1,
+    E6B_CLOUD_FEW = 2,
+    E6B_CLOUD_SCT = 3,
+    E6B_CLOUD_BKN = 4,
+    E6B_CLOUD_OVC = 5,
+    E6B_CLOUD_VV = 6
+  );
+
+  { e6b.h }
+  e6b_wmm_model = (
+    E6B_WMM_AUTO = 0,
+    E6B_WMM_2005 = 1,
+    E6B_WMM_2020 = 2,
+    E6B_WMM_2025 = 3
   );
 
   { json.h }
@@ -1016,6 +1126,24 @@ type
   PPdg_scan_stats = ^Pdg_scan_stats;
   Pdg_scan_config = ^dg_scan_config;
   PPdg_scan_config = ^Pdg_scan_config;
+  Pe6b_cloud_layer = ^e6b_cloud_layer;
+  PPe6b_cloud_layer = ^Pe6b_cloud_layer;
+  Pe6b_metar_change = ^e6b_metar_change;
+  PPe6b_metar_change = ^Pe6b_metar_change;
+  Pe6b_metar = ^e6b_metar;
+  PPe6b_metar = ^Pe6b_metar;
+  Pe6b_perf_key = ^e6b_perf_key;
+  PPe6b_perf_key = ^Pe6b_perf_key;
+  Pe6b_perf_point = ^e6b_perf_point;
+  PPe6b_perf_point = ^Pe6b_perf_point;
+  Pe6b_aircraft = ^e6b_aircraft;
+  PPe6b_aircraft = ^Pe6b_aircraft;
+  Pe6b_perf_step = ^e6b_perf_step;
+  PPe6b_perf_step = ^Pe6b_perf_step;
+  Pe6b_range_result = ^e6b_range_result;
+  PPe6b_range_result = ^Pe6b_range_result;
+  Pe6b_magvar_result = ^e6b_magvar_result;
+  PPe6b_magvar_result = ^Pe6b_magvar_result;
   Pdg_regexp_error = ^dg_regexp_error;
   PPdg_regexp_error = ^Pdg_regexp_error;
   Pdg_regexp_match = ^dg_regexp_match;
@@ -2000,6 +2128,157 @@ type
     on_progress: dg_scan_progress_fn;
     on_complete: dg_scan_complete_fn;
     user_ctx: Pointer;
+  end;
+
+  { --- e6b.h --- }
+  e6b_cloud_layer = record
+    cover: e6b_cloud_cover;
+    height_ft: cdouble;
+    is_cb: cint;
+    is_tcu: cint;
+  end;
+
+  e6b_metar_change = record
+    type_: array[0..11] of cchar;
+    period: array[0..11] of cchar;
+    has_wind: cint;
+    wind_variable: cint;
+    wind_dir_rad: cdouble;
+    wind_speed_kts: cdouble;
+    wind_gust_kts: cdouble;
+    has_visibility: cint;
+    visibility_m: cdouble;
+    cavok: cint;
+    has_ceiling: cint;
+    ceiling_ft: cdouble;
+    lowest_cloud_ft: cdouble;
+    cloud_count: cint;
+    clouds: array[0..E6B_METAR_MAX_CLOUDS - 1] of e6b_cloud_layer;
+  end;
+
+  e6b_metar = record
+    report_type: e6b_metar_report_type;
+    station: array[0..7] of cchar;
+    issue_time: array[0..9] of cchar;
+    valid_period: array[0..11] of cchar;
+    is_auto: cint;
+    is_amended: cint;
+    is_corrected: cint;
+    cavok: cint;
+    has_wind: cint;
+    wind_variable: cint;
+    wind_dir_rad: cdouble;
+    wind_speed_kts: cdouble;
+    wind_gust_kts: cdouble;
+    has_wind_var_sector: cint;
+    wind_var_from_rad: cdouble;
+    wind_var_to_rad: cdouble;
+    has_visibility: cint;
+    visibility_m: cdouble;
+    has_ceiling: cint;
+    ceiling_ft: cdouble;
+    lowest_cloud_ft: cdouble;
+    cloud_count: cint;
+    clouds: array[0..E6B_METAR_MAX_CLOUDS - 1] of e6b_cloud_layer;
+    has_temperature: cint;
+    temperature_c: cdouble;
+    has_dewpoint: cint;
+    dewpoint_c: cdouble;
+    has_altimeter: cint;
+    altimeter_hpa: cdouble;
+    change_count: cint;
+    changes: array[0..E6B_METAR_MAX_CHANGES - 1] of e6b_metar_change;
+  end;
+
+  e6b_perf_key = record
+    flight_level: cdouble;
+    weight_limit_kg: cdouble;
+  end;
+
+  e6b_perf_point = record
+    gross_weight_kg: cdouble;
+    mach: cdouble;
+    tas_kts: cdouble;
+    fuel_flow_kgh: cdouble;
+    gs_kts: cdouble;
+    vs_fpm: cdouble;
+    isa_dev_c: cdouble;
+  end;
+
+  e6b_aircraft = record
+    icao_type: array[0..15] of cchar;
+    empty_weight_kg: cdouble;
+    max_tow_kg: cdouble;
+    max_zfw_kg: cdouble;
+    max_fuel_kg: cdouble;
+    max_payload_kg: cdouble;
+    payload_kg: cdouble;
+    fuel_kg: cdouble;
+    reserve_fuel_kg: cdouble;
+    contingency_pct: cdouble;
+    contingency_fuel_kg: cdouble;
+    cruise_mach: cdouble;
+    max_mach: cdouble;
+    cost_index: cdouble;
+    dep_elev_m: cdouble;
+    dest_elev_m: cdouble;
+    step_climb_fuel_kg: cdouble;
+    step_climb_dist_m: cdouble;
+    wind_component_kts: cdouble;
+    isa_dev_c: cdouble;
+  end;
+
+  e6b_perf_step = record
+    flight_level: cdouble;
+    start_weight_kg: cdouble;
+    end_weight_kg: cdouble;
+    fuel_burned_kg: cdouble;
+    avg_tas_kts: cdouble;
+    avg_gs_kts: cdouble;
+    avg_ff_kgh: cdouble;
+    distance_m: cdouble;
+    time_ms: cdouble;
+  end;
+
+  e6b_range_result = record
+    total_range_m: cdouble;
+    total_time_ms: cdouble;
+    takeoff_weight_kg: cdouble;
+    landing_weight_kg: cdouble;
+    loaded_fuel_kg: cdouble;
+    reserve_fuel_kg: cdouble;
+    contingency_fuel_kg: cdouble;
+    usable_fuel_kg: cdouble;
+    effective_cost_index: cdouble;
+    effective_mach: cdouble;
+    climb_dist_m: cdouble;
+    climb_fuel_kg: cdouble;
+    climb_time_ms: cdouble;
+    cruise_dist_m: cdouble;
+    cruise_fuel_kg: cdouble;
+    cruise_time_ms: cdouble;
+    step_climb_count: cint;
+    step_climb_dist_m: cdouble;
+    step_climb_fuel_kg: cdouble;
+    step_climb_time_ms: cdouble;
+    descent_dist_m: cdouble;
+    descent_fuel_kg: cdouble;
+    descent_time_ms: cdouble;
+    avg_tas_kts: cdouble;
+    avg_gs_kts: cdouble;
+    avg_ff_kgh: cdouble;
+    step_count: cint;
+    steps: array[0..E6B_PERF_MAX_STEPS - 1] of e6b_perf_step;
+  end;
+
+  e6b_magvar_result = record
+    magvar_rad: cdouble;
+    mag_dip_rad: cdouble;
+    field: array[0..5] of cdouble;
+    horizontal_nt: cdouble;
+    total_nt: cdouble;
+    decimal_year: cdouble;
+    model_used: e6b_wmm_model;
   end;
 
   { --- regexp.h --- }
@@ -3663,6 +3942,81 @@ function dg_scan_get_stats(scanner: Pdg_scanner; out_: Pdg_scan_stats): cint; cd
 procedure dg_scan_set_user_ctx(scanner: Pdg_scanner; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_scan_set_user_ctx';
 function dg_scan_get_user_ctx(scanner: Pdg_scanner): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_scan_get_user_ctx';
 
+{ --- e6b.h --- }
+function e6b_ground_speed(distance_in_nm: cdouble; flight_time_in_ms: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_ground_speed';
+function e6b_distance(speed_in_kts: cdouble; flight_time_in_ms: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_distance';
+function e6b_endurance_and_range(fuel_on_board_in_pounds: cdouble; fuel_flow_in_pounds_per_hour: cdouble; ground_speed_in_kts: cdouble; endurance_in_ms: pcdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_endurance_and_range';
+function e6b_fuel_consumption(flight_time_in_ms: cdouble; fuel_flow_in_pph: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_fuel_consumption';
+function e6b_magnetic_and_compass_heading(true_heading_in_radians: cdouble; variation_in_radians: cdouble; deviation_in_radians: cdouble; compass_heading_in_radians: pcdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_magnetic_and_compass_heading';
+function e6b_true_airspeed(pressure_altitude_ft: cdouble; outside_air_temp_degc: cdouble; indicated_airspeed: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_true_airspeed';
+function e6b_indicated_airspeed(pressure_altitude_ft: cdouble; outside_air_temp_degc: cdouble; true_airspeed: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_indicated_airspeed';
+function e6b_dewpoint(air_temp: cdouble; is_celsius: cint; relative_humidity_pct: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_dewpoint';
+function e6b_relative_humidity(air_temp: cdouble; is_celsius: cint; dewpoint: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_relative_humidity';
+function e6b_gcdist(lat1: cdouble; lon1: cdouble; lat2: cdouble; lon2: cdouble; bearing: pcdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_gcdist';
+function e6b_gcoffset(lat2: pcdouble; lon2: pcdouble; lat1: cdouble; lon1: cdouble; heading: cdouble; dist: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_gcoffset';
+function e6b_fuel_weight(val_in_pounds: cdouble; density: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_fuel_weight';
+function e6b_wind_correction_angle(true_course_radians: cdouble; true_air_speed_knots: cdouble; wind_direction_radians: cdouble; wind_speed_knots: cdouble; heading_radians: pcdouble; ground_speed_knots: pcdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_wind_correction_angle';
+function e6b_wind_direction(heading_radians: cdouble; course_radians: cdouble; true_airspeed_knots: cdouble; ground_speed_knots: cdouble; wind_speed_knots: pcdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_wind_direction';
+function e6b_format_elapsed_time(elapsed_time_milliseconds: cdouble; centuries: Pe6b_i64; years: pcint; months: pcint; days: pcint; hours: pcint; minutes: pcint; seconds: pcint; milliseconds: pcint): cint; cdecl; external LIBDGLIB_DLL name 'e6b_format_elapsed_time';
+function e6b_format_elapsed_time_u64(elapsed_time_milliseconds: e6b_u64; centuries: Pe6b_i64; years: pcint; months: pcint; days: pcint; hours: pcint; minutes: pcint; seconds: pcint; milliseconds: pcint): cint; cdecl; external LIBDGLIB_DLL name 'e6b_format_elapsed_time_u64';
+function e6b_decode_metar(buffer: PAnsiChar; out_: Pe6b_metar): cint; cdecl; external LIBDGLIB_DLL name 'e6b_decode_metar';
+function e6b_ctos(x: cdouble; y: cdouble; z: cdouble; lat: pcdouble; lon: pcdouble; r: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_ctos';
+function e6b_stoc(x: pcdouble; y: pcdouble; z: pcdouble; lat: cdouble; lon: cdouble; r: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_stoc';
+function e6b_stoce(x: pcdouble; y: pcdouble; z: pcdouble; lat: cdouble; lon: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_stoce';
+function e6b_gcdist_interpolate(lat1: cdouble; lon1: cdouble; lat2: cdouble; lon2: cdouble; percent: cdouble; lat3: pcdouble; lon3: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_gcdist_interpolate';
+function e6b_midpoint(slat: cdouble; slon: cdouble; elat: cdouble; elon: cdouble; mlat: pcdouble; mlon: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_midpoint';
+function e6b_normalize_angle(value: cdouble; minval: cdouble; maxval: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_normalize_angle';
+function e6b_get_wind_correction_angle(tas: cdouble; crs: cdouble; winddir: cdouble; windspeed: cdouble; wca: pcdouble; gs: pcdouble; hdg: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_get_wind_correction_angle';
+function e6b_ang(dx: cdouble; dy: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_ang';
+function e6b_c2p(dx: cdouble; dy: cdouble; dz: cdouble; daz: pcdouble; del: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_c2p';
+function e6b_p2c(daz: cdouble; del: cdouble; dx: pcdouble; dy: pcdouble; dz: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_p2c';
+function e6b_get_sun_data(lat: cdouble; lon: cdouble; tzn: cint; month: cint; day: cint; hour: cint; min: cint; azimuth: pcdouble; elevation: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_get_sun_data';
+function e6b_gcbearing(lat1: cdouble; lon1: cdouble; lat2: cdouble; lon2: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_gcbearing';
+function e6b_pcorr_from_alt(alt_m: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_pcorr_from_alt';
+function e6b_mach_from_tas_oat(oat_c: cdouble; tas_kts: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_mach_from_tas_oat';
+function e6b_tas_from_mach_oat(oat_c: cdouble; mach: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_tas_from_mach_oat';
+function e6b_ias_from_mach(alt_m: cdouble; mach: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_ias_from_mach';
+function e6b_mach_from_ias(alt_m: cdouble; ias_kts: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_mach_from_ias';
+function e6b_tas_to_gs(tas_kts: cdouble; mag_var_rad: cdouble; course_rad: cdouble; wind_speed_kts: cdouble; wind_dir_rad: cdouble; wca_rad: pcdouble; gs_kts: pcdouble; mag_hdg_rad: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_tas_to_gs';
+function e6b_isa_temp(alt_m: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_isa_temp';
+function e6b_isa_deviation(alt_m: cdouble; oat_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_isa_deviation';
+function e6b_pressure_altitude(field_elev_m: cdouble; qnh_hpa: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_pressure_altitude';
+function e6b_density_altitude(pa_m: cdouble; oat_c: cdouble; dewpoint_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_density_altitude';
+function e6b_true_altitude(ind_alt_m: cdouble; station_elev_m: cdouble; oat_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_true_altitude';
+function e6b_cloud_base(oat_c: cdouble; dewpoint_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_cloud_base';
+function e6b_freezing_level(alt_m: cdouble; oat_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_freezing_level';
+function e6b_tat_from_sat_mach(sat_c: cdouble; mach: cdouble; recovery: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_tat_from_sat_mach';
+function e6b_sat_from_tat_mach(tat_c: cdouble; mach: cdouble; recovery: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_sat_from_tat_mach';
+function e6b_qfe_from_qnh(qnh_hpa: cdouble; field_elev_m: cdouble; oat_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_qfe_from_qnh';
+function e6b_qnh_from_qfe(qfe_hpa: cdouble; field_elev_m: cdouble; oat_c: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_qnh_from_qfe';
+function e6b_wind_components(runway_hdg_rad: cdouble; wind_dir_rad: cdouble; wind_speed_kts: cdouble; headwind_kts: pcdouble; crosswind_kts: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_wind_components';
+function e6b_flight_time(distance_in_nm: cdouble; ground_speed_in_kts: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_flight_time';
+function e6b_top_of_descent(start_alt_m: cdouble; target_alt_m: cdouble; gs_kts: cdouble; descent_angle_rad: cdouble; dist_nm: pcdouble; vs_mps: pcdouble; time_ms: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_top_of_descent';
+function e6b_climb_gradient_to_roc(gradient_pct: cdouble; gs_kts: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_climb_gradient_to_roc';
+function e6b_turn_performance(tas_kts: cdouble; bank_rad: cdouble; radius_m: pcdouble; rate_rad_s: pcdouble; load_factor: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_turn_performance';
+function e6b_standard_rate_bank(tas_kts: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_standard_rate_bank';
+function e6b_weight_and_balance(weights: pcdouble; arms: pcdouble; count: size_t; total_weight: pcdouble; cg_arm: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_weight_and_balance';
+function e6b_cross_track_error(lat1: cdouble; lon1: cdouble; lat2: cdouble; lon2: cdouble; cur_lat: cdouble; cur_lon: cdouble; xte_m: pcdouble; atd_m: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_cross_track_error';
+function e6b_gc_intersection(lat1: cdouble; lon1: cdouble; brg1_rad: cdouble; lat2: cdouble; lon2: cdouble; brg2_rad: cdouble; ilat: pcdouble; ilon: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_gc_intersection';
+function e6b_equal_time_point(total_dist_nm: cdouble; gs_out_kts: cdouble; gs_back_kts: cdouble; etp_dist_nm: pcdouble; etp_time_ms: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_equal_time_point';
+function e6b_point_of_no_return(endurance_ms: cdouble; gs_out_kts: cdouble; gs_home_kts: cdouble; pnr_dist_nm: pcdouble; pnr_time_ms: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_point_of_no_return';
+function e6b_radio_horizon(tx_alt_m: cdouble; rx_alt_m: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_radio_horizon';
+function e6b_slant_to_ground_dist(slant_dist_m: cdouble; alt_diff_m: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_slant_to_ground_dist';
+function e6b_sunrise_sunset(lat: cdouble; lon: cdouble; tzn: cint; month: cint; day: cint; sunrise_hr: pcdouble; sunset_hr: pcdouble; civil_dawn_hr: pcdouble; civil_dusk_hr: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_sunrise_sunset';
+procedure e6b_aircraft_init(aircraft: Pe6b_aircraft); cdecl; external LIBDGLIB_DLL name 'e6b_aircraft_init';
+function e6b_perf_cost_index_adjust(cost_index: cdouble; base_mach: cdouble; max_mach: cdouble; eff_mach: pcdouble; ff_scale: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_perf_cost_index_adjust';
+function e6b_perf_key_cmp(a: Pointer; b: Pointer; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'e6b_perf_key_cmp';
+function e6b_perf_table_create: Pmultimap; cdecl; external LIBDGLIB_DLL name 'e6b_perf_table_create';
+function e6b_perf_table_add(table: Pmultimap; key: Pe6b_perf_key; point: Pe6b_perf_point): cint; cdecl; external LIBDGLIB_DLL name 'e6b_perf_table_add';
+function e6b_perf_interpolate(table: Pmultimap; flight_level: cdouble; gross_weight_kg: cdouble; cruise_mach: cdouble; cost_index: cdouble; wind_component_kts: cdouble; isa_dev_c: cdouble; tas_kts: pcdouble; gs_kts: pcdouble; fuel_flow_kgh: pcdouble; vs_fpm: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'e6b_perf_interpolate';
+function e6b_calc_flight_range(aircraft: Pe6b_aircraft; climb_table: Pmultimap; cruise_table: Pmultimap; descent_table: Pmultimap; out_result: Pe6b_range_result): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_calc_flight_range';
+function e6b_ymd_to_julian_day(year: cint; month: cint; day: cint): culong; cdecl; external LIBDGLIB_DLL name 'e6b_ymd_to_julian_day';
+function e6b_calc_magvar(lat_deg: cdouble; lon_deg: cdouble; alt_m: cdouble; decimal_year: cdouble; model: e6b_wmm_model; out_result: Pe6b_magvar_result): cint; cdecl; external LIBDGLIB_DLL name 'e6b_calc_magvar';
+function e6b_calc_magvar_ymd(lat_deg: cdouble; lon_deg: cdouble; alt_m: cdouble; year: cint; month: cint; day: cint; model: e6b_wmm_model; out_result: Pe6b_magvar_result): cint; cdecl; external LIBDGLIB_DLL name 'e6b_calc_magvar_ymd';
+function e6b_calc_magvar_jd(lat_deg: cdouble; lon_deg: cdouble; alt_m: cdouble; julian_day: culong; model: e6b_wmm_model; out_result: Pe6b_magvar_result): cint; cdecl; external LIBDGLIB_DLL name 'e6b_calc_magvar_jd';
+function e6b_get_magvar(lat_deg: cdouble; lon_deg: cdouble; alt_m: cdouble; year: cint; month: cint; day: cint; model: e6b_wmm_model): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_get_magvar';
+function e6b_get_magvar_now(lat_deg: cdouble; lon_deg: cdouble; alt_m: cdouble; model: e6b_wmm_model): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_get_magvar_now';
+
 { --- regexp.h --- }
 function dg_pcre2_general_context_create(private_malloc: dg_pcre2_malloc_fn; private_free: dg_pcre2_free_fn; memory_data: Pointer): Pdg_pcre2_general_context; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_general_context_create';
 function dg_pcre2_general_context_copy(gcontext: Pdg_pcre2_general_context): Pdg_pcre2_general_context; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_general_context_copy';
@@ -3688,6 +4042,7 @@ function dg_pcre2_get_ovector_pointer(match_data: Pdg_pcre2_match_data): Pdg_pcr
 function dg_pcre2_get_ovector_count(match_data: Pdg_pcre2_match_data): dg_pcre2_uint32; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_get_ovector_count';
 function dg_pcre2_get_startchar(match_data: Pdg_pcre2_match_data): dg_pcre2_size; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_get_startchar';
 function dg_pcre2_match(code: Pdg_pcre2_code; subject: dg_pcre2_sptr; length: dg_pcre2_size; startoffset: dg_pcre2_size; options: dg_pcre2_uint32; match_data: Pdg_pcre2_match_data; mcontext: Pdg_pcre2_match_context): cint; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_match';
+function dg_pcre2_dfa_match(code: Pdg_pcre2_code; subject: dg_pcre2_sptr; length: dg_pcre2_size; startoffset: dg_pcre2_size; options: dg_pcre2_uint32; match_data: Pdg_pcre2_match_data; mcontext: Pdg_pcre2_match_context; workspace: pcint; wscount: dg_pcre2_size): cint; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_dfa_match';
 function dg_pcre2_substring_number_from_name(code: Pdg_pcre2_code; name_: dg_pcre2_sptr): cint; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_substring_number_from_name';
 function dg_pcre2_substring_length_bynumber(match_data: Pdg_pcre2_match_data; number: dg_pcre2_uint32; length: Pdg_pcre2_size): cint; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_substring_length_bynumber';
 function dg_pcre2_substring_length_byname(match_data: Pdg_pcre2_match_data; name_: dg_pcre2_sptr; length: Pdg_pcre2_size): cint; cdecl; external LIBDGLIB_DLL name 'dg_pcre2_substring_length_byname';
@@ -3704,6 +4059,8 @@ procedure dg_regfree(re: Pdg_pcre2_code); cdecl; external LIBDGLIB_DLL name 'dg_
 function dg_regcapture_count(re: Pdg_pcre2_code): cint; cdecl; external LIBDGLIB_DLL name 'dg_regcapture_count';
 function dg_regnamed_group(re: Pdg_pcre2_code; name_: PAnsiChar): cint; cdecl; external LIBDGLIB_DLL name 'dg_regnamed_group';
 procedure dg_regset_match_limit(re: Pdg_pcre2_code; max_steps: culong); cdecl; external LIBDGLIB_DLL name 'dg_regset_match_limit';
+procedure dg_regset_dfa_cache_limit(re: Pdg_pcre2_code; max_states: culong); cdecl; external LIBDGLIB_DLL name 'dg_regset_dfa_cache_limit';
+function dg_regmatch_dfa(re: Pdg_pcre2_code; subject: PAnsiChar; len: size_t; start_offset: size_t; exec_opts: dg_pcre2_uint32; out_start: psize_t; out_end: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_regmatch_dfa';
 function dg_regsearch(re: Pdg_pcre2_code; subject: PAnsiChar; len: size_t; start_offset: size_t; exec_opts: dg_pcre2_uint32; match: Pdg_regexp_match): cint; cdecl; external LIBDGLIB_DLL name 'dg_regsearch';
 function dg_regsearch_cstr(re: Pdg_pcre2_code; subject: PAnsiChar; match: Pdg_regexp_match): cint; cdecl; external LIBDGLIB_DLL name 'dg_regsearch_cstr';
 function dg_regmatch_start(re: Pdg_pcre2_code; subject: PAnsiChar; len: size_t; exec_opts: dg_pcre2_uint32; match: Pdg_regexp_match): cint; cdecl; external LIBDGLIB_DLL name 'dg_regmatch_start';

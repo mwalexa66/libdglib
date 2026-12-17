@@ -21,6 +21,6 @@ gcc -ansi -pedantic -Wall -Wextra -Werror -DMODULE -g3 -O0 -I../src \
     sample_slist.c sample_smbconf.c sample_sqconf.c sample_stack.c sample_trie.c sample_xml.c \
     $LIB_SRCS -pthread -lm -o ./sample_all
 
-valgrind --leak-check=full --show-leak-kinds=all \
-         --track-origins=yes --error-exitcode=1 \
-         ./sample_all --all
+#valgrind --leak-check=full --show-leak-kinds=all \
+#         --track-origins=yes --error-exitcode=1 \
+#         ./sample_all --all

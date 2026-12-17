@@ -13,8 +13,8 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 
 ### Design Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 51 core modules.
-- **Zero third-party dependencies** — builds as a single Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`) or static archive (`libdglib_static.a`).
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 52 core modules.
+- **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
 - **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
 - **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20 header-only RAII) and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
 - **Cross-platform OS wrappers** — transparent Win32/Win64 and POSIX (Linux/macOS/BSD) support for memory-mapped I/O, extended-length UNC paths, physical RAM queries, high-resolution 64-bit ticks, and multithreading.
@@ -100,6 +100,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 | **Date & Time** | dgdatetime.h | @ref sample_dgdatetime.c | Delphi `TDateTime` toolkit, C `<time.h>` interop, Julian/Easter/Moon & 64-bit ticks |
 | **Path & Filesystem** | dgpath.h | @ref sample_dgpath.c | Delphi `TPath`-style user dirs, Win32 32K UNC paths, `mkdir_p` & recursive `rmdir_r` |
 | **Fast Fourier Transform** | dgfft.h | @ref sample_dgfft.c | O(N log N) Radix-2 & arbitrary prime Bluestein FFT, windows & fast convolution |
+| **E6B Flight Computer** | e6b.h | @ref teste6b.c | Aviation E6B math engine (compressible TAS/IAS/Mach, ISA/PA/DA/TAT/QFE, wind triangle, great-circle geodesy/SLERP/XTE/intersection, ETP/PNR, solar/twilight, METAR/TAF decoder, 282 unit macros; also compiles standalone) |
 | **Hashes, CRC & GUIDs** | dghash.h | @ref sample_dghash.c | CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs |
 | **Multithreading** | dgthread.h | @ref sample_dgthread.c | Win32/POSIX threads, mutex, events, drift-free periodic/event timer & perf counters |
 | **TCP/IP & UDP Networking** | dgnet.h | @ref sample_dgnet.c | Multithreaded TCP & UDP servers (worker pools on `dgthread`) and TCP/UDP clients |
@@ -124,9 +125,19 @@ int main(void)
 }
 ```
 
-### Building
+### Building & Linking
 - **Windows DLL**: `mingw32-make -f Makefile.dll BUILD=release` → `lib/libdglib.dll`, `lib/libdglib_def.def`, `lib/libdglib.dll.a`
-- **Static Archive**: `mingw32-make -f Makefile.static BUILD=release` → `lib/libdglib_static.a`
+- **Linux / POSIX Shared Library (`.so`)**: `make -f Makefile.so BUILD=release` → `lib/libdglib.so.1.1.0.1` (`lib/libdglib.so.1`, `lib/libdglib.so`)
+- **Static Archive**: `mingw32-make -f Makefile.static BUILD=release` (or `make -f Makefile.static`) → `lib/libdglib_static.a`
+- **Top-Level Convenience**: `mingw32-make` (Windows: DLL + static) or `make` (Linux/POSIX: `.so` + static)
+- **Standalone E6B Test App**: `samples/makee6b.bat` (Windows) or `samples/makee6b.sh` (Linux + Valgrind) compiles `e6b.c` standalone without requiring the full library (`teste6b --help`, `teste6b -t`, `teste6b --all`)
 - **All-in-One Sample Runner**: `samples/makeall.bat` (Windows) or `samples/makeall.sh` (Linux + Valgrind), then `sample_all --help` or `sample_all --all`
-- **C++ Header-Only Wrapper**: `#include "wrappers/libdgcpp.h"` for `namespace dg` RAII classes wrapping all 1,564 routines inline.
+- **C++ Header-Only Wrapper**: `#include "wrappers/libdgcpp.h"` for `namespace dg` RAII classes wrapping all exported routines inline.
 - **Delphi / Free Pascal**: add `wrappers/libdglib.pas` to your project `uses` clause and deploy `libdglib.dll` alongside your executable (includes native `TStream` counterparts for all dump/stream routines).
+
+> **Important Note on Static Library Linking (`libdglib_static.a`):**
+> Static archives (`.a`) do not carry linked system library dependencies. When linking your application against `libdglib_static.a`, **you must also explicitly link the required standard C, math, threading, and networking/internet system libraries** on your linker command line:
+> - **Windows (MinGW / TDM-GCC)**: `lib/libdglib_static.a -lm -lws2_32` (MSVC: `ws2_32.lib`)
+> - **Linux / POSIX**: `lib/libdglib_static.a -lm -lpthread`
+>
+> If you prefer not to manage those transitive system libraries in your application's linker flags, link against the shared **`libdglib.dll`** (Windows) or **`libdglib.so`** (Linux/POSIX) instead — the shared libraries already resolve the math, threading, and socket/internet libraries internally.

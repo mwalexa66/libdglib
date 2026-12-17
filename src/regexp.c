@@ -46,6 +46,28 @@
 #define VM_INLINE_BT                64
 #define VM_INLINE_STATE             256
 
+/* Lazy DFA & Thompson NFA / PikeVM constants */
+#define RE_NFA_MAX_STATES           1024
+#define RE_DFA_DEFAULT_MAX_STATES   4096UL
+#define RE_VM_PIKE_THRESHOLD        4096UL
+#define RE_VM_FALLBACK_DFA          (-999)
+#define RE_DFA_WORD_BITS            (sizeof(unsigned long) * CHAR_BIT)
+#define RE_NFA_MAX_WORDS            ((RE_NFA_MAX_STATES + 31) / 32)
+#define RE_DFA_SYM_EOF              256
+#define RE_DFA_SYM_FINAL_NL         257
+#define RE_DFA_SYM_COUNT            258
+#define RE_DFA_DEAD_ID              1UL
+#define RE_DFA_STATE_MASK           0x0FFFFFFFUL
+#define RE_DFA_FLAG_MATCH_BEFORE    0x40000000UL
+
+#define RE_DFA_PREV_BOT             0x01U
+#define RE_DFA_PREV_BOL             0x02U
+#define RE_DFA_PREV_WORD            0x04U
+#define RE_DFA_PREV_UNANCHORED      0x08U
+#define RE_DFA_PREV_NOTBOL          0x10U
+#define RE_DFA_PREV_NOTEOL          0x20U
+#define RE_DFA_PREV_ENDANCHORED     0x40U
+
 /****************************************************************************
  * Precomputed static ASCII lookup tables (locale-independent, branch-free)
  ****************************************************************************/
@@ -412,6 +434,9 @@ struct dg_pcre2_code {
     dg_pcre2_uint32 compile_opts;
     dg_pcre2_uint32 newline_mode;
     unsigned long max_steps;
+
+    /* Compiled Thompson NFA & lazy on-the-fly DFA state cache (NULL if VM-only) */
+    struct re_dfa_engine *dfa;
 };
 
 struct dg_pcre2_match_data {
@@ -4136,6 +4161,1682 @@ static int re_emit_ast(re_compiler *c, int idx, int depth)
 }
 
 /****************************************************************************
+ * Thompson NFA Compiler, Bounded Lazy DFA State Engine & PikeVM Fallback
+ ****************************************************************************/
+typedef enum re_nfa_op {
+    NFA_MATCH = 0,
+    NFA_BYTE,
+    NFA_CLASS,
+    NFA_ANY,
+    NFA_ANCHOR,
+    NFA_SPLIT,
+    NFA_JMP,
+    NFA_SAVE
+} re_nfa_op;
+
+typedef struct re_nfa_inst {
+    int op;
+    int a1;
+    int a2;
+    int out1;
+    int out2;
+} re_nfa_inst;
+
+typedef struct re_nfa_prog {
+    re_nfa_inst *insts;
+    int len;
+    int cap;
+    int nwords;
+    int start_pc;
+} re_nfa_prog;
+
+typedef struct re_dfa_state {
+    dg_pcre2_uint32 trans[RE_DFA_SYM_COUNT];
+    unsigned char prev_flags;
+    unsigned int bitset_off;
+    unsigned long hash;
+    int ht_next;
+} re_dfa_state;
+
+typedef struct re_dfa_cache {
+    re_dfa_state *states;
+    unsigned long state_len;
+    unsigned long state_cap;
+    unsigned long *bitsets;
+    size_t bitset_cap;
+    int *ht;
+    size_t ht_cap;
+    int nwords;
+    unsigned long max_states;
+
+    /* Fast cached start state IDs for common initial flags (0 = uncached) */
+    dg_pcre2_uint32 st_anc_bot;
+    dg_pcre2_uint32 st_anc_mid;
+    dg_pcre2_uint32 st_unanc_bot;
+    dg_pcre2_uint32 st_unanc_mid;
+} re_dfa_cache;
+
+typedef struct re_dfa_engine {
+    re_nfa_prog fwd;
+    int exact_end;
+    int has_anchors;
+    unsigned long max_states;
+    re_dfa_cache *cache;
+} re_dfa_engine;
+
+typedef struct re_nfa_meta {
+    int eligible;
+    int est_states;
+    int has_lazy;
+    int has_alt;
+    int has_anchors;
+} re_nfa_meta;
+
+static int re_nfa_check_end_anchored(const re_compiler *c, int node_idx, int depth)
+{
+    const ast_node *n;
+
+    if (node_idx < 0 || depth > 256) {
+        return 0;
+    }
+    n = &c->nodes[node_idx];
+    switch (n->kind) {
+        case AST_ANCHOR:
+            return (n->val == ANC_DOLLAR || n->val == ANC_STR_END ||
+                    n->val == ANC_STR_END_NL) ? 1 : 0;
+        case AST_CONCAT: {
+            int child = n->first_child;
+            int last = -1;
+            while (child >= 0) {
+                if (c->nodes[child].kind != AST_EMPTY) {
+                    last = child;
+                }
+                child = c->nodes[child].next_sibling;
+            }
+            return (last >= 0) ? re_nfa_check_end_anchored(c, last, depth + 1) : 0;
+        }
+        case AST_ALT: {
+            int child = n->first_child;
+            if (child < 0) {
+                return 0;
+            }
+            while (child >= 0) {
+                if (!re_nfa_check_end_anchored(c, child, depth + 1)) {
+                    return 0;
+                }
+                child = c->nodes[child].next_sibling;
+            }
+            return 1;
+        }
+        case AST_GROUP:
+            if (n->val == GRP_CAPTURE || n->val == GRP_NONCAP) {
+                return re_nfa_check_end_anchored(c, n->first_child, depth + 1);
+            }
+            return 0;
+        default:
+            return 0;
+    }
+}
+
+static void re_nfa_check_ast(const re_compiler *c, int node_idx,
+                             re_nfa_meta *meta, int depth)
+{
+    const ast_node *n;
+
+    if (!meta->eligible || node_idx < 0 || depth > 256) {
+        meta->eligible = 0;
+        return;
+    }
+    if (meta->est_states > RE_NFA_MAX_STATES) {
+        meta->eligible = 0;
+        return;
+    }
+
+    n = &c->nodes[node_idx];
+    switch (n->kind) {
+        case AST_EMPTY:
+            return;
+        case AST_LITERAL:
+            if (n->val < 0 || n->val > 255) {
+                meta->eligible = 0;
+                return;
+            }
+            meta->est_states += 1;
+            return;
+        case AST_ANY:
+            meta->est_states += 1;
+            return;
+        case AST_CLASS:
+            if (n->val < 0 || (size_t)n->val >= c->re->class_len ||
+                c->re->classes[(size_t)n->val].range_len > 0) {
+                meta->eligible = 0;
+                return;
+            }
+            meta->est_states += 1;
+            return;
+        case AST_GENERIC_NL:
+            meta->est_states += 5;
+            return;
+        case AST_ANCHOR:
+            if (n->val == ANC_FIRST_POS) {
+                meta->eligible = 0;
+                return;
+            }
+            meta->has_anchors = 1;
+            meta->est_states += 1;
+            return;
+        case AST_RESET_START:
+        case AST_BACKREF:
+            meta->eligible = 0;
+            return;
+        case AST_CONCAT: {
+            int child = n->first_child;
+            while (child >= 0 && meta->eligible) {
+                re_nfa_check_ast(c, child, meta, depth + 1);
+                child = c->nodes[child].next_sibling;
+            }
+            return;
+        }
+        case AST_ALT: {
+            int child = n->first_child;
+            int branches = 0;
+            meta->has_alt = 1;
+            while (child >= 0 && meta->eligible) {
+                re_nfa_check_ast(c, child, meta, depth + 1);
+                branches++;
+                child = c->nodes[child].next_sibling;
+            }
+            if (branches > 1) {
+                meta->est_states += (branches - 1) * 2;
+            }
+            return;
+        }
+        case AST_QUANT: {
+            re_nfa_meta sub;
+            int copies;
+
+            if (n->quant_mode == QUANT_POSSESSIVE) {
+                meta->eligible = 0;
+                return;
+            }
+            if (n->quant_mode == QUANT_LAZY) {
+                meta->has_lazy = 1;
+            }
+            if (n->max_rep == 0) {
+                return;
+            }
+            memset(&sub, 0, sizeof(sub));
+            sub.eligible = 1;
+            re_nfa_check_ast(c, n->first_child, &sub, depth + 1);
+            if (!sub.eligible) {
+                meta->eligible = 0;
+                return;
+            }
+            if (sub.has_lazy) meta->has_lazy = 1;
+            if (sub.has_alt) meta->has_alt = 1;
+            if (sub.has_anchors) meta->has_anchors = 1;
+
+            if (n->max_rep < 0) {
+                copies = n->min_rep + 1;
+                if (copies > 64 || (long)copies * (long)(sub.est_states + 2) > RE_NFA_MAX_STATES) {
+                    meta->eligible = 0;
+                    return;
+                }
+                meta->est_states += copies * (sub.est_states + 2) + 2;
+            } else {
+                copies = n->max_rep;
+                if (copies > 64 || (long)copies * (long)(sub.est_states + 1) > RE_NFA_MAX_STATES) {
+                    meta->eligible = 0;
+                    return;
+                }
+                meta->est_states += copies * (sub.est_states + 1);
+            }
+            return;
+        }
+        case AST_GROUP:
+            if (n->val == GRP_CAPTURE) {
+                meta->est_states += 2;
+                re_nfa_check_ast(c, n->first_child, meta, depth + 1);
+                return;
+            }
+            if (n->val == GRP_NONCAP) {
+                re_nfa_check_ast(c, n->first_child, meta, depth + 1);
+                return;
+            }
+            meta->eligible = 0;
+            return;
+    }
+}
+
+static int re_nfa_emit(re_nfa_prog *nfa, int op, int a1, int a2, int out1, int out2)
+{
+    if (nfa->len >= RE_NFA_MAX_STATES) {
+        return -1;
+    }
+    if (nfa->len + 1 > nfa->cap) {
+        size_t cap = (size_t)nfa->cap;
+        re_nfa_inst *arr = (re_nfa_inst *)re_grow_array(nfa->insts, sizeof(re_nfa_inst),
+                                                        &cap, (size_t)(nfa->len + 1));
+        if (arr == NULL) {
+            return -1;
+        }
+        nfa->insts = arr;
+        nfa->cap = (int)cap;
+    }
+    {
+        int idx = nfa->len++;
+        nfa->insts[idx].op = op;
+        nfa->insts[idx].a1 = a1;
+        nfa->insts[idx].a2 = a2;
+        nfa->insts[idx].out1 = out1;
+        nfa->insts[idx].out2 = out2;
+        return idx;
+    }
+}
+
+static int re_nfa_emit_ast(const re_compiler *c, re_nfa_prog *nfa, int node_idx, int depth)
+{
+    const ast_node *n;
+
+    if (node_idx < 0 || depth > 256 || nfa->len >= RE_NFA_MAX_STATES) {
+        return -1;
+    }
+    n = &c->nodes[node_idx];
+
+    switch (n->kind) {
+        case AST_EMPTY:
+            return 0;
+
+        case AST_LITERAL: {
+            int pc = re_nfa_emit(nfa, NFA_BYTE, (int)(n->val & 0xFF),
+                                 (n->flags & DG_PCRE2_CASELESS) ? 1 : 0, 0, -1);
+            if (pc < 0) return -1;
+            nfa->insts[pc].out1 = pc + 1;
+            return 0;
+        }
+
+        case AST_ANY: {
+            int pc = re_nfa_emit(nfa, NFA_ANY, 0,
+                                 (n->flags & DG_PCRE2_DOTALL) ? 1 : 0, 0, -1);
+            if (pc < 0) return -1;
+            nfa->insts[pc].out1 = pc + 1;
+            return 0;
+        }
+
+        case AST_CLASS: {
+            int pc = re_nfa_emit(nfa, NFA_CLASS, (int)n->val, 0, 0, -1);
+            if (pc < 0) return -1;
+            nfa->insts[pc].out1 = pc + 1;
+            return 0;
+        }
+
+        case AST_GENERIC_NL: {
+            /* \r\n | \n | \r | \v | \f */
+            int s0 = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+            int cr1, lf1, j1;
+            int s1, b_lf, j2, s2, b_cr, j3, s3, b_vt, j4, b_ff, end_pc;
+            if (s0 < 0) return -1;
+            cr1 = re_nfa_emit(nfa, NFA_BYTE, '\r', 0, 0, -1);
+            lf1 = re_nfa_emit(nfa, NFA_BYTE, '\n', 0, 0, -1);
+            j1  = re_nfa_emit(nfa, NFA_JMP, 0, 0, 0, -1);
+            s1  = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+            b_lf = re_nfa_emit(nfa, NFA_BYTE, '\n', 0, 0, -1);
+            j2  = re_nfa_emit(nfa, NFA_JMP, 0, 0, 0, -1);
+            s2  = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+            b_cr = re_nfa_emit(nfa, NFA_BYTE, '\r', 0, 0, -1);
+            j3  = re_nfa_emit(nfa, NFA_JMP, 0, 0, 0, -1);
+            s3  = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+            b_vt = re_nfa_emit(nfa, NFA_BYTE, '\v', 0, 0, -1);
+            j4  = re_nfa_emit(nfa, NFA_JMP, 0, 0, 0, -1);
+            b_ff = re_nfa_emit(nfa, NFA_BYTE, '\f', 0, 0, -1);
+            if (b_ff < 0) return -1;
+            end_pc = nfa->len;
+            nfa->insts[s0].out1 = cr1; nfa->insts[s0].out2 = s1;
+            nfa->insts[cr1].out1 = lf1; nfa->insts[lf1].out1 = j1; nfa->insts[j1].out1 = end_pc;
+            nfa->insts[s1].out1 = b_lf; nfa->insts[s1].out2 = s2;
+            nfa->insts[b_lf].out1 = j2; nfa->insts[j2].out1 = end_pc;
+            nfa->insts[s2].out1 = b_cr; nfa->insts[s2].out2 = s3;
+            nfa->insts[b_cr].out1 = j3; nfa->insts[j3].out1 = end_pc;
+            nfa->insts[s3].out1 = b_vt; nfa->insts[s3].out2 = b_ff;
+            nfa->insts[b_vt].out1 = j4; nfa->insts[j4].out1 = end_pc;
+            nfa->insts[b_ff].out1 = end_pc;
+            return 0;
+        }
+
+        case AST_ANCHOR: {
+            int pc = re_nfa_emit(nfa, NFA_ANCHOR, (int)n->val, (int)n->flags, 0, -1);
+            if (pc < 0) return -1;
+            nfa->insts[pc].out1 = pc + 1;
+            return 0;
+        }
+
+        case AST_CONCAT: {
+            int child = n->first_child;
+            while (child >= 0) {
+                if (re_nfa_emit_ast(c, nfa, child, depth + 1) != 0) {
+                    return -1;
+                }
+                child = c->nodes[child].next_sibling;
+            }
+            return 0;
+        }
+
+        case AST_ALT: {
+            int child = n->first_child;
+            int jmp_stack[64];
+            int *jmps = jmp_stack;
+            size_t jmp_cnt = 0;
+            size_t jmp_cap = 64;
+            int end_pc;
+
+            while (child >= 0) {
+                int next_sib = c->nodes[child].next_sibling;
+                if (next_sib >= 0) {
+                    int spc = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+                    int jpc;
+                    if (spc < 0) {
+                        if (jmps != jmp_stack) free(jmps);
+                        return -1;
+                    }
+                    nfa->insts[spc].out1 = nfa->len;
+                    if (re_nfa_emit_ast(c, nfa, child, depth + 1) != 0) {
+                        if (jmps != jmp_stack) free(jmps);
+                        return -1;
+                    }
+                    jpc = re_nfa_emit(nfa, NFA_JMP, 0, 0, 0, -1);
+                    if (jpc < 0) {
+                        if (jmps != jmp_stack) free(jmps);
+                        return -1;
+                    }
+                    if (jmp_cnt >= jmp_cap) {
+                        size_t new_cap = jmp_cap * 2;
+                        int *nj = (int *)malloc(new_cap * sizeof(int));
+                        if (nj == NULL) {
+                            if (jmps != jmp_stack) free(jmps);
+                            return -1;
+                        }
+                        memcpy(nj, jmps, jmp_cnt * sizeof(int));
+                        if (jmps != jmp_stack) free(jmps);
+                        jmps = nj;
+                        jmp_cap = new_cap;
+                    }
+                    jmps[jmp_cnt++] = jpc;
+                    nfa->insts[spc].out2 = nfa->len;
+                } else {
+                    if (re_nfa_emit_ast(c, nfa, child, depth + 1) != 0) {
+                        if (jmps != jmp_stack) free(jmps);
+                        return -1;
+                    }
+                }
+                child = next_sib;
+            }
+            end_pc = nfa->len;
+            while (jmp_cnt > 0) {
+                nfa->insts[jmps[--jmp_cnt]].out1 = end_pc;
+            }
+            if (jmps != jmp_stack) {
+                free(jmps);
+            }
+            return 0;
+        }
+
+        case AST_QUANT: {
+            int i;
+            if (n->max_rep == 0) {
+                return 0;
+            }
+            for (i = 0; i < n->min_rep; i++) {
+                if (re_nfa_emit_ast(c, nfa, n->first_child, depth + 1) != 0) {
+                    return -1;
+                }
+            }
+            if (n->max_rep < 0) {
+                int spc = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+                int body_pc;
+                int jpc;
+                int exit_pc;
+                if (spc < 0) return -1;
+                body_pc = nfa->len;
+                if (re_nfa_emit_ast(c, nfa, n->first_child, depth + 1) != 0) {
+                    return -1;
+                }
+                jpc = re_nfa_emit(nfa, NFA_JMP, 0, 0, spc, -1);
+                if (jpc < 0) return -1;
+                exit_pc = nfa->len;
+                if (n->quant_mode == QUANT_LAZY) {
+                    nfa->insts[spc].out1 = exit_pc;
+                    nfa->insts[spc].out2 = body_pc;
+                } else {
+                    nfa->insts[spc].out1 = body_pc;
+                    nfa->insts[spc].out2 = exit_pc;
+                }
+            } else {
+                int opt_cnt = n->max_rep - n->min_rep;
+                for (i = 0; i < opt_cnt; i++) {
+                    int spc = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
+                    int body_pc;
+                    int exit_pc;
+                    if (spc < 0) return -1;
+                    body_pc = nfa->len;
+                    if (re_nfa_emit_ast(c, nfa, n->first_child, depth + 1) != 0) {
+                        return -1;
+                    }
+                    exit_pc = nfa->len;
+                    if (n->quant_mode == QUANT_LAZY) {
+                        nfa->insts[spc].out1 = exit_pc;
+                        nfa->insts[spc].out2 = body_pc;
+                    } else {
+                        nfa->insts[spc].out1 = body_pc;
+                        nfa->insts[spc].out2 = exit_pc;
+                    }
+                }
+            }
+            return 0;
+        }
+
+        case AST_GROUP: {
+            if (n->val == GRP_CAPTURE) {
+                int g = n->min_rep;
+                int s1 = re_nfa_emit(nfa, NFA_SAVE, g * 2, 0, 0, -1);
+                int s2;
+                if (s1 < 0) return -1;
+                nfa->insts[s1].out1 = s1 + 1;
+                if (re_nfa_emit_ast(c, nfa, n->first_child, depth + 1) != 0) {
+                    return -1;
+                }
+                s2 = re_nfa_emit(nfa, NFA_SAVE, g * 2 + 1, 0, 0, -1);
+                if (s2 < 0) return -1;
+                nfa->insts[s2].out1 = s2 + 1;
+                return 0;
+            }
+            if (n->val == GRP_NONCAP) {
+                return re_nfa_emit_ast(c, nfa, n->first_child, depth + 1);
+            }
+            return -1;
+        }
+
+        default:
+            return -1;
+    }
+}
+
+static void re_dfa_cache_free(re_dfa_cache *cache)
+{
+    if (cache == NULL) {
+        return;
+    }
+    free(cache->states);
+    free(cache->bitsets);
+    free(cache->ht);
+    free(cache);
+}
+
+static void re_dfa_free(re_dfa_engine *dfa)
+{
+    if (dfa == NULL) {
+        return;
+    }
+    free(dfa->fwd.insts);
+    re_dfa_cache_free(dfa->cache);
+    free(dfa);
+}
+
+static re_dfa_engine *re_dfa_copy(const re_dfa_engine *src)
+{
+    re_dfa_engine *dst;
+
+    if (src == NULL) {
+        return NULL;
+    }
+    dst = (re_dfa_engine *)calloc(1, sizeof(re_dfa_engine));
+    if (dst == NULL) {
+        return NULL;
+    }
+    dst->exact_end = src->exact_end;
+    dst->has_anchors = src->has_anchors;
+    dst->max_states = src->max_states;
+    dst->fwd.len = src->fwd.len;
+    dst->fwd.cap = src->fwd.len;
+    dst->fwd.nwords = src->fwd.nwords;
+    dst->fwd.start_pc = src->fwd.start_pc;
+    if (src->fwd.len > 0 && src->fwd.insts != NULL) {
+        size_t bytes = (size_t)src->fwd.len * sizeof(re_nfa_inst);
+        dst->fwd.insts = (re_nfa_inst *)malloc(bytes);
+        if (dst->fwd.insts == NULL) {
+            free(dst);
+            return NULL;
+        }
+        memcpy(dst->fwd.insts, src->fwd.insts, bytes);
+    }
+    dst->cache = NULL;
+    return dst;
+}
+
+static void re_dfa_build(const re_compiler *c, int root_ast, dg_pcre2_code *re)
+{
+    re_nfa_meta meta;
+    re_dfa_engine *dfa;
+    int s0, s1, mpc;
+
+    if ((re->compile_opts & DG_PCRE2_UTF) ||
+        re->newline_mode != DG_PCRE2_NEWLINE_LF) {
+        return;
+    }
+
+    memset(&meta, 0, sizeof(meta));
+    meta.eligible = 1;
+    meta.est_states = 4; /* SAVE(0), SAVE(1), MATCH */
+    re_nfa_check_ast(c, root_ast, &meta, 0);
+    if (!meta.eligible || meta.est_states > RE_NFA_MAX_STATES) {
+        return;
+    }
+
+    dfa = (re_dfa_engine *)calloc(1, sizeof(re_dfa_engine));
+    if (dfa == NULL) {
+        return;
+    }
+
+    s0 = re_nfa_emit(&dfa->fwd, NFA_SAVE, 0, 0, 0, -1);
+    if (s0 < 0) {
+        re_dfa_free(dfa);
+        return;
+    }
+    dfa->fwd.insts[s0].out1 = s0 + 1;
+
+    if (re_nfa_emit_ast(c, &dfa->fwd, root_ast, 0) != 0) {
+        re_dfa_free(dfa);
+        return;
+    }
+
+    s1 = re_nfa_emit(&dfa->fwd, NFA_SAVE, 1, 0, 0, -1);
+    mpc = re_nfa_emit(&dfa->fwd, NFA_MATCH, 0, 0, -1, -1);
+    if (s1 < 0 || mpc < 0) {
+        re_dfa_free(dfa);
+        return;
+    }
+    dfa->fwd.insts[s1].out1 = mpc;
+
+    dfa->fwd.start_pc = 0;
+    dfa->fwd.nwords = (int)(((size_t)dfa->fwd.len + RE_DFA_WORD_BITS - 1) / RE_DFA_WORD_BITS);
+    if (dfa->fwd.nwords <= 0) {
+        dfa->fwd.nwords = 1;
+    }
+    dfa->has_anchors = meta.has_anchors;
+    dfa->exact_end = (!meta.has_lazy &&
+                      (!meta.has_alt ||
+                       re_nfa_check_end_anchored(c, root_ast, 0) ||
+                       ((re->compile_opts & DG_PCRE2_ENDANCHORED) != 0))) ? 1 : 0;
+    dfa->max_states = RE_DFA_DEFAULT_MAX_STATES;
+    dfa->cache = NULL;
+    re->dfa = dfa;
+}
+
+static re_dfa_cache *re_dfa_cache_create(int nwords, unsigned long max_states)
+{
+    re_dfa_cache *cache;
+    size_t init_states = 32;
+    size_t init_ht = 64;
+    size_t i;
+
+    if (max_states == 0) {
+        return NULL;
+    }
+    cache = (re_dfa_cache *)calloc(1, sizeof(re_dfa_cache));
+    if (cache == NULL) {
+        return NULL;
+    }
+    if (init_states > (size_t)max_states + 2) {
+        init_states = (size_t)max_states + 2;
+    }
+    cache->states = (re_dfa_state *)calloc(init_states, sizeof(re_dfa_state));
+    cache->bitsets = (unsigned long *)calloc(init_states * (size_t)nwords, sizeof(unsigned long));
+    cache->ht = (int *)malloc(init_ht * sizeof(int));
+    if (cache->states == NULL || cache->bitsets == NULL || cache->ht == NULL) {
+        re_dfa_cache_free(cache);
+        return NULL;
+    }
+    for (i = 0; i < init_ht; i++) {
+        cache->ht[i] = -1;
+    }
+    cache->state_len = 2; /* 0 = uncomputed, 1 = dead */
+    cache->state_cap = (unsigned long)init_states;
+    cache->bitset_cap = init_states * (size_t)nwords;
+    cache->ht_cap = init_ht;
+    cache->nwords = nwords;
+    cache->max_states = max_states;
+    return cache;
+}
+
+static void re_dfa_cache_reset(re_dfa_cache *cache)
+{
+    size_t i;
+    if (cache == NULL) {
+        return;
+    }
+    cache->state_len = 2;
+    for (i = 0; i < cache->ht_cap; i++) {
+        cache->ht[i] = -1;
+    }
+    cache->st_anc_bot = 0;
+    cache->st_anc_mid = 0;
+    cache->st_unanc_bot = 0;
+    cache->st_unanc_mid = 0;
+}
+
+static int re_dfa_cache_rehash(re_dfa_cache *cache, size_t new_cap)
+{
+    int *nht = (int *)malloc(new_cap * sizeof(int));
+    size_t i;
+    size_t mask = new_cap - 1;
+
+    if (nht == NULL) {
+        return -1;
+    }
+    for (i = 0; i < new_cap; i++) {
+        nht[i] = -1;
+    }
+    for (i = 2; i < (size_t)cache->state_len; i++) {
+        size_t bucket = (size_t)cache->states[i].hash & mask;
+        cache->states[i].ht_next = nht[bucket];
+        nht[bucket] = (int)i;
+    }
+    free(cache->ht);
+    cache->ht = nht;
+    cache->ht_cap = new_cap;
+    return 0;
+}
+
+static dg_pcre2_uint32 re_dfa_cache_intern(re_dfa_cache *cache,
+                                           unsigned char prev_flags,
+                                           const unsigned long *bits)
+{
+    int nwords = cache->nwords;
+    unsigned long h = 2166136261UL ^ (unsigned long)prev_flags;
+    size_t bucket;
+    int idx;
+    int w;
+
+    h = (h * 16777619UL) & 0xFFFFFFFFUL;
+    for (w = 0; w < nwords; w++) {
+        unsigned long v = bits[w];
+        h ^= v & 0xFFUL; h = (h * 16777619UL) & 0xFFFFFFFFUL;
+        h ^= (v >> 8) & 0xFFUL; h = (h * 16777619UL) & 0xFFFFFFFFUL;
+        h ^= (v >> 16) & 0xFFUL; h = (h * 16777619UL) & 0xFFFFFFFFUL;
+        h ^= (v >> 24) & 0xFFUL; h = (h * 16777619UL) & 0xFFFFFFFFUL;
+    }
+
+    bucket = (size_t)h & (cache->ht_cap - 1);
+    for (idx = cache->ht[bucket]; idx >= 0; idx = cache->states[idx].ht_next) {
+        const re_dfa_state *st = &cache->states[idx];
+        if (st->hash == h && st->prev_flags == prev_flags &&
+            memcmp(cache->bitsets + st->bitset_off, bits,
+                   (size_t)nwords * sizeof(unsigned long)) == 0) {
+            return (dg_pcre2_uint32)idx;
+        }
+    }
+
+    if (cache->state_len >= cache->max_states + 2) {
+        return 0; /* cache full: caller will flush cleanly */
+    }
+
+    if (cache->state_len >= cache->state_cap) {
+        size_t sc = (size_t)cache->state_cap;
+        size_t need = (size_t)cache->state_len + 1;
+        size_t max_cap = (size_t)cache->max_states + 2;
+        size_t new_sc = sc * 2;
+        re_dfa_state *ns;
+        unsigned long *nb;
+
+        if (new_sc < need) new_sc = need;
+        if (new_sc > max_cap) new_sc = max_cap;
+        ns = (re_dfa_state *)realloc(cache->states, new_sc * sizeof(re_dfa_state));
+        if (ns == NULL) {
+            return 0;
+        }
+        cache->states = ns;
+        nb = (unsigned long *)realloc(cache->bitsets,
+                                      new_sc * (size_t)nwords * sizeof(unsigned long));
+        if (nb == NULL) {
+            return 0;
+        }
+        cache->bitsets = nb;
+        cache->state_cap = (unsigned long)new_sc;
+        cache->bitset_cap = new_sc * (size_t)nwords;
+    }
+
+    if ((size_t)cache->state_len * 2 > cache->ht_cap) {
+        if (re_dfa_cache_rehash(cache, cache->ht_cap * 2) != 0) {
+            return 0;
+        }
+        bucket = (size_t)h & (cache->ht_cap - 1);
+    }
+
+    {
+        dg_pcre2_uint32 new_id = (dg_pcre2_uint32)cache->state_len++;
+        re_dfa_state *st = &cache->states[new_id];
+        unsigned int boff = (unsigned int)((size_t)new_id * (size_t)nwords);
+
+        memset(st->trans, 0, sizeof(st->trans));
+        st->prev_flags = prev_flags;
+        st->bitset_off = boff;
+        st->hash = h;
+        st->ht_next = cache->ht[bucket];
+        cache->ht[bucket] = (int)new_id;
+        memcpy(cache->bitsets + boff, bits, (size_t)nwords * sizeof(unsigned long));
+        return new_id;
+    }
+}
+
+static int re_dfa_anchor_ok(int kind, int flags, unsigned char prev_flags, int sym)
+{
+    switch ((re_anchor_kind)kind) {
+        case ANC_CIRCUMFLEX:
+            if ((prev_flags & RE_DFA_PREV_BOT) && !(prev_flags & RE_DFA_PREV_NOTBOL)) {
+                return 1;
+            }
+            if ((flags & DG_PCRE2_MULTILINE) &&
+                !(prev_flags & RE_DFA_PREV_BOT) &&
+                (prev_flags & RE_DFA_PREV_BOL) &&
+                sym != RE_DFA_SYM_EOF) {
+                return 1;
+            }
+            return 0;
+
+        case ANC_DOLLAR:
+            if (sym == RE_DFA_SYM_EOF && !(prev_flags & RE_DFA_PREV_NOTEOL)) {
+                return 1;
+            }
+            if (!(flags & DG_PCRE2_DOLLAR_ENDONLY) &&
+                !(prev_flags & RE_DFA_PREV_NOTEOL) &&
+                sym == RE_DFA_SYM_FINAL_NL) {
+                return 1;
+            }
+            if ((flags & DG_PCRE2_MULTILINE) &&
+                (sym == '\n' || sym == RE_DFA_SYM_FINAL_NL)) {
+                return 1;
+            }
+            return 0;
+
+        case ANC_STR_START:
+            return (prev_flags & RE_DFA_PREV_BOT) ? 1 : 0;
+
+        case ANC_STR_END_NL:
+            return (sym == RE_DFA_SYM_EOF || sym == RE_DFA_SYM_FINAL_NL) ? 1 : 0;
+
+        case ANC_STR_END:
+            return (sym == RE_DFA_SYM_EOF) ? 1 : 0;
+
+        case ANC_WORD_BOUND:
+        case ANC_NON_WORD_BOUND: {
+            int prev_w = (prev_flags & RE_DFA_PREV_WORD) ? 1 : 0;
+            int curr_w = 0;
+            int is_b;
+            if (sym < RE_DFA_SYM_EOF) {
+                unsigned char ch = (sym == RE_DFA_SYM_FINAL_NL) ? (unsigned char)'\n' : (unsigned char)sym;
+                curr_w = RE_IS_WORD(ch) ? 1 : 0;
+            }
+            is_b = (prev_w != curr_w) ? 1 : 0;
+            return (kind == ANC_WORD_BOUND) ? is_b : !is_b;
+        }
+
+        default:
+            return 0;
+    }
+}
+
+static void re_dfa_closure_and_step(const dg_pcre2_code *re,
+                                    const re_nfa_prog *nfa,
+                                    const unsigned long *in_bits,
+                                    unsigned char prev_flags,
+                                    int sym,
+                                    unsigned long *out_bits,
+                                    int *out_match_before,
+                                    int *out_has_next)
+{
+    unsigned long seen[RE_NFA_MAX_WORDS];
+    int stack[RE_NFA_MAX_STATES];
+    int sp = 0;
+    int nwords = nfa->nwords;
+    int w;
+    int match_before = 0;
+    int has_next = 0;
+    unsigned char ch = 0;
+    int consume = (sym < RE_DFA_SYM_EOF) ? 1 : 0;
+
+    if (consume) {
+        ch = (sym == RE_DFA_SYM_FINAL_NL) ? (unsigned char)'\n' : (unsigned char)sym;
+    }
+
+    for (w = 0; w < nwords; w++) {
+        seen[w] = in_bits[w];
+        out_bits[w] = 0UL;
+    }
+
+    /* Seed workstack with all set bits in in_bits */
+    for (w = 0; w < nwords; w++) {
+        unsigned long word = in_bits[w];
+        int base = w * (int)RE_DFA_WORD_BITS;
+        while (word != 0UL) {
+            int bit = 0;
+            while (((word >> bit) & 1UL) == 0UL) {
+                bit++;
+            }
+            stack[sp++] = base + bit;
+            word &= ~(1UL << bit);
+        }
+    }
+
+    while (sp > 0) {
+        int pc = stack[--sp];
+        const re_nfa_inst *inst = &nfa->insts[pc];
+
+        switch (inst->op) {
+            case NFA_MATCH:
+                if (!(prev_flags & RE_DFA_PREV_ENDANCHORED) || sym == RE_DFA_SYM_EOF) {
+                    match_before = 1;
+                }
+                break;
+
+            case NFA_JMP:
+            case NFA_SAVE: {
+                int nx = inst->out1;
+                if (nx >= 0 && nx < nfa->len) {
+                    int nw = nx / (int)RE_DFA_WORD_BITS;
+                    unsigned long nb = 1UL << (nx % (int)RE_DFA_WORD_BITS);
+                    if ((seen[nw] & nb) == 0UL) {
+                        seen[nw] |= nb;
+                        stack[sp++] = nx;
+                    }
+                }
+                break;
+            }
+
+            case NFA_SPLIT: {
+                int n2 = inst->out2;
+                int n1 = inst->out1;
+                if (n2 >= 0 && n2 < nfa->len) {
+                    int nw = n2 / (int)RE_DFA_WORD_BITS;
+                    unsigned long nb = 1UL << (n2 % (int)RE_DFA_WORD_BITS);
+                    if ((seen[nw] & nb) == 0UL) {
+                        seen[nw] |= nb;
+                        stack[sp++] = n2;
+                    }
+                }
+                if (n1 >= 0 && n1 < nfa->len) {
+                    int nw = n1 / (int)RE_DFA_WORD_BITS;
+                    unsigned long nb = 1UL << (n1 % (int)RE_DFA_WORD_BITS);
+                    if ((seen[nw] & nb) == 0UL) {
+                        seen[nw] |= nb;
+                        stack[sp++] = n1;
+                    }
+                }
+                break;
+            }
+
+            case NFA_ANCHOR:
+                if (re_dfa_anchor_ok(inst->a1, inst->a2, prev_flags, sym)) {
+                    int nx = inst->out1;
+                    if (nx >= 0 && nx < nfa->len) {
+                        int nw = nx / (int)RE_DFA_WORD_BITS;
+                        unsigned long nb = 1UL << (nx % (int)RE_DFA_WORD_BITS);
+                        if ((seen[nw] & nb) == 0UL) {
+                            seen[nw] |= nb;
+                            stack[sp++] = nx;
+                        }
+                    }
+                }
+                break;
+
+            case NFA_BYTE:
+                if (consume) {
+                    int ok = inst->a2
+                             ? (re_lower_tbl[ch] == re_lower_tbl[(unsigned char)inst->a1])
+                             : (ch == (unsigned char)inst->a1);
+                    if (ok && inst->out1 >= 0 && inst->out1 < nfa->len) {
+                        int nx = inst->out1;
+                        out_bits[nx / (int)RE_DFA_WORD_BITS] |=
+                            (1UL << (nx % (int)RE_DFA_WORD_BITS));
+                        has_next = 1;
+                    }
+                }
+                break;
+
+            case NFA_ANY:
+                if (consume && (inst->a2 || ch != '\n')) {
+                    if (inst->out1 >= 0 && inst->out1 < nfa->len) {
+                        int nx = inst->out1;
+                        out_bits[nx / (int)RE_DFA_WORD_BITS] |=
+                            (1UL << (nx % (int)RE_DFA_WORD_BITS));
+                        has_next = 1;
+                    }
+                }
+                break;
+
+            case NFA_CLASS:
+                if (consume && cls_test(&re->classes[(size_t)inst->a1], ch)) {
+                    if (inst->out1 >= 0 && inst->out1 < nfa->len) {
+                        int nx = inst->out1;
+                        out_bits[nx / (int)RE_DFA_WORD_BITS] |=
+                            (1UL << (nx % (int)RE_DFA_WORD_BITS));
+                        has_next = 1;
+                    }
+                }
+                break;
+        }
+    }
+
+    if (consume && (prev_flags & RE_DFA_PREV_UNANCHORED)) {
+        int s = nfa->start_pc;
+        out_bits[s / (int)RE_DFA_WORD_BITS] |= (1UL << (s % (int)RE_DFA_WORD_BITS));
+        has_next = 1;
+    }
+
+    *out_match_before = match_before;
+    *out_has_next = has_next;
+}
+
+static dg_pcre2_uint32 re_dfa_get_start(re_dfa_engine *dfa, unsigned char prev_flags)
+{
+    re_dfa_cache *cache;
+    unsigned long bits[RE_NFA_MAX_WORDS];
+    int w;
+    dg_pcre2_uint32 sid;
+
+    if (dfa->cache == NULL) {
+        dfa->cache = re_dfa_cache_create(dfa->fwd.nwords, dfa->max_states);
+        if (dfa->cache == NULL) {
+            return 0;
+        }
+    }
+    cache = dfa->cache;
+
+    /* Fast path for the 4 most common start configurations */
+    if (prev_flags == (RE_DFA_PREV_BOT | RE_DFA_PREV_BOL) && cache->st_anc_bot != 0) {
+        return cache->st_anc_bot;
+    }
+    if (prev_flags == 0 && cache->st_anc_mid != 0) {
+        return cache->st_anc_mid;
+    }
+    if (prev_flags == (RE_DFA_PREV_BOT | RE_DFA_PREV_BOL | RE_DFA_PREV_UNANCHORED) &&
+        cache->st_unanc_bot != 0) {
+        return cache->st_unanc_bot;
+    }
+    if (prev_flags == RE_DFA_PREV_UNANCHORED && cache->st_unanc_mid != 0) {
+        return cache->st_unanc_mid;
+    }
+
+    for (w = 0; w < cache->nwords; w++) {
+        bits[w] = 0UL;
+    }
+    bits[dfa->fwd.start_pc / (int)RE_DFA_WORD_BITS] |=
+        (1UL << (dfa->fwd.start_pc % (int)RE_DFA_WORD_BITS));
+
+    sid = re_dfa_cache_intern(cache, prev_flags, bits);
+    if (sid == 0) {
+        re_dfa_cache_reset(cache);
+        sid = re_dfa_cache_intern(cache, prev_flags, bits);
+    }
+
+    if (prev_flags == (RE_DFA_PREV_BOT | RE_DFA_PREV_BOL)) {
+        cache->st_anc_bot = sid;
+    } else if (prev_flags == 0) {
+        cache->st_anc_mid = sid;
+    } else if (prev_flags == (RE_DFA_PREV_BOT | RE_DFA_PREV_BOL | RE_DFA_PREV_UNANCHORED)) {
+        cache->st_unanc_bot = sid;
+    } else if (prev_flags == RE_DFA_PREV_UNANCHORED) {
+        cache->st_unanc_mid = sid;
+    }
+    return sid;
+}
+
+static dg_pcre2_uint32 re_dfa_step(const dg_pcre2_code *re,
+                                   re_dfa_engine *dfa,
+                                   dg_pcre2_uint32 st_id,
+                                   int sym)
+{
+    re_dfa_cache *cache = dfa->cache;
+    re_dfa_state *st = &cache->states[st_id];
+    unsigned char prev_flags = st->prev_flags;
+    unsigned long next_bits[RE_NFA_MAX_WORDS];
+    int match_before = 0;
+    int has_next = 0;
+    dg_pcre2_uint32 next_id;
+    dg_pcre2_uint32 tr;
+    unsigned char next_flags;
+
+    re_dfa_closure_and_step(re, &dfa->fwd, cache->bitsets + st->bitset_off,
+                            prev_flags, sym, next_bits, &match_before, &has_next);
+
+    if (!has_next || sym == RE_DFA_SYM_EOF) {
+        next_id = RE_DFA_DEAD_ID;
+        tr = next_id | (match_before ? RE_DFA_FLAG_MATCH_BEFORE : 0UL);
+        cache->states[st_id].trans[sym] = tr;
+        return tr;
+    }
+
+    next_flags = (unsigned char)(prev_flags &
+        (RE_DFA_PREV_UNANCHORED | RE_DFA_PREV_NOTBOL |
+         RE_DFA_PREV_NOTEOL | RE_DFA_PREV_ENDANCHORED));
+    if (dfa->has_anchors) {
+        unsigned char ch = (sym == RE_DFA_SYM_FINAL_NL) ? (unsigned char)'\n' : (unsigned char)sym;
+        if (ch == '\n') {
+            next_flags |= RE_DFA_PREV_BOL;
+        }
+        if (RE_IS_WORD(ch)) {
+            next_flags |= RE_DFA_PREV_WORD;
+        }
+    }
+
+    next_id = re_dfa_cache_intern(cache, next_flags, next_bits);
+    if (next_id == 0) {
+        /* Cache full: flush and re-intern only the newly reached target state */
+        re_dfa_cache_reset(cache);
+        next_id = re_dfa_cache_intern(cache, next_flags, next_bits);
+        if (next_id == 0) {
+            return RE_DFA_DEAD_ID | (match_before ? RE_DFA_FLAG_MATCH_BEFORE : 0UL);
+        }
+        return next_id | (match_before ? RE_DFA_FLAG_MATCH_BEFORE : 0UL);
+    }
+
+    tr = next_id | (match_before ? RE_DFA_FLAG_MATCH_BEFORE : 0UL);
+    cache->states[st_id].trans[sym] = tr;
+    return tr;
+}
+
+static unsigned char re_dfa_init_flags(const dg_pcre2_code *re,
+                                       const unsigned char *subj,
+                                       size_t pos,
+                                       dg_pcre2_uint32 exec_opts,
+                                       int unanchored)
+{
+    unsigned char f = 0;
+
+    if (re->dfa == NULL || re->dfa->has_anchors) {
+        if (pos == 0) {
+            f |= RE_DFA_PREV_BOT | RE_DFA_PREV_BOL;
+        } else {
+            if (subj[pos - 1] == '\n') {
+                f |= RE_DFA_PREV_BOL;
+            }
+            if (RE_IS_WORD(subj[pos - 1])) {
+                f |= RE_DFA_PREV_WORD;
+            }
+        }
+        if (exec_opts & DG_PCRE2_NOTBOL) {
+            f |= RE_DFA_PREV_NOTBOL;
+        }
+        if (exec_opts & DG_PCRE2_NOTEOL) {
+            f |= RE_DFA_PREV_NOTEOL;
+        }
+    }
+    if (unanchored) {
+        f |= RE_DFA_PREV_UNANCHORED;
+    }
+    if ((exec_opts | re->compile_opts) & DG_PCRE2_ENDANCHORED) {
+        f |= RE_DFA_PREV_ENDANCHORED;
+    }
+    return f;
+}
+
+/* Anchored Forward Lazy DFA: returns 1 on match (*out_end set), 0 on nomatch, <0 on OOM */
+static int re_dfa_run_anchored(const dg_pcre2_code *re,
+                               const unsigned char *subj,
+                               size_t len,
+                               size_t start_pos,
+                               dg_pcre2_uint32 exec_opts,
+                               int shortest,
+                               size_t *out_end)
+{
+    re_dfa_engine *dfa = re->dfa;
+    unsigned char init_f = re_dfa_init_flags(re, subj, start_pos, exec_opts, 0);
+    dg_pcre2_uint32 st_id = re_dfa_get_start(dfa, init_f);
+    re_dfa_cache *cache;
+    const re_dfa_state *states;
+    const re_dfa_state *st;
+    size_t fast_end;
+    size_t pos;
+    size_t last_end = 0;
+    int matched = 0;
+
+    if (st_id == 0) {
+        return DG_PCRE2_ERROR_NOMEMORY;
+    }
+    cache = dfa->cache;
+    states = cache->states;
+    st = &states[st_id];
+    fast_end = (len > 0 && subj[len - 1] == '\n') ? (len - 1) : len;
+
+    for (pos = start_pos; pos < fast_end; pos++) {
+        unsigned char ch = subj[pos];
+        dg_pcre2_uint32 tr = st->trans[ch];
+        if (tr == 0) {
+            tr = re_dfa_step(re, dfa, st_id, (int)ch);
+            states = cache->states;
+        }
+        if (tr & RE_DFA_FLAG_MATCH_BEFORE) {
+            last_end = pos;
+            matched = 1;
+            if (shortest) {
+                if (out_end != NULL) *out_end = last_end;
+                return 1;
+            }
+        }
+        st_id = tr & RE_DFA_STATE_MASK;
+        if (st_id == RE_DFA_DEAD_ID) {
+            if (matched && out_end != NULL) *out_end = last_end;
+            return matched;
+        }
+        st = &states[st_id];
+    }
+
+    if (pos < len && st_id != RE_DFA_DEAD_ID) {
+        dg_pcre2_uint32 tr = st->trans[RE_DFA_SYM_FINAL_NL];
+        if (tr == 0) {
+            tr = re_dfa_step(re, dfa, st_id, RE_DFA_SYM_FINAL_NL);
+            states = cache->states;
+        }
+        if (tr & RE_DFA_FLAG_MATCH_BEFORE) {
+            last_end = pos;
+            matched = 1;
+            if (shortest) {
+                if (out_end != NULL) *out_end = last_end;
+                return 1;
+            }
+        }
+        st_id = tr & RE_DFA_STATE_MASK;
+        if (st_id != RE_DFA_DEAD_ID) {
+            st = &states[st_id];
+        }
+        pos++;
+    }
+
+    if (st_id != RE_DFA_DEAD_ID) {
+        dg_pcre2_uint32 tr = st->trans[RE_DFA_SYM_EOF];
+        if (tr == 0) {
+            tr = re_dfa_step(re, dfa, st_id, RE_DFA_SYM_EOF);
+        }
+        if (tr & RE_DFA_FLAG_MATCH_BEFORE) {
+            last_end = len;
+            matched = 1;
+        }
+    }
+
+    if (matched && out_end != NULL) {
+        *out_end = last_end;
+    }
+    return matched;
+}
+
+/*
+ * Unanchored Forward Lazy DFA scanner:
+ * Scans once in O(n) from start_pos to find whether any match exists.
+ * Tracks `last_reset_pos` (last offset where only the unanchored start state
+ * was active), guaranteeing no match can begin before `last_reset_pos`.
+ * Accelerates clean-state scanning with memchr / start_set bitmap jumps.
+ */
+static int re_dfa_run_unanchored_scan(const dg_pcre2_code *re,
+                                      const unsigned char *subj,
+                                      size_t len,
+                                      size_t start_pos,
+                                      dg_pcre2_uint32 exec_opts,
+                                      size_t *out_reset_pos,
+                                      size_t *out_first_end)
+{
+    re_dfa_engine *dfa = re->dfa;
+    unsigned char init_f = re_dfa_init_flags(re, subj, start_pos, exec_opts, 1);
+    dg_pcre2_uint32 st_id = re_dfa_get_start(dfa, init_f);
+    dg_pcre2_uint32 mid_clean_id;
+    re_dfa_cache *cache;
+    const re_dfa_state *states;
+    const re_dfa_state *st;
+    size_t fast_end;
+    size_t pos;
+    size_t last_reset = start_pos;
+    int can_skip_bmp = (!dfa->has_anchors && re->has_start_set) ? 1 : 0;
+    int can_skip_pref = (!dfa->has_anchors && re->prefix_len > 0 && !re->prefix_caseless) ? 1 : 0;
+    unsigned char pref0 = can_skip_pref ? re->literals[re->prefix_off] : 0;
+
+    if (st_id == 0) {
+        return DG_PCRE2_ERROR_NOMEMORY;
+    }
+    cache = dfa->cache;
+    {
+        unsigned char mf = (unsigned char)(init_f &
+            (RE_DFA_PREV_UNANCHORED | RE_DFA_PREV_NOTBOL |
+             RE_DFA_PREV_NOTEOL | RE_DFA_PREV_ENDANCHORED));
+        mid_clean_id = re_dfa_get_start(dfa, mf);
+    }
+
+    states = cache->states;
+    st = &states[st_id];
+    fast_end = (len > 0 && subj[len - 1] == '\n') ? (len - 1) : len;
+
+    for (pos = start_pos; pos < fast_end; pos++) {
+        unsigned char ch;
+        dg_pcre2_uint32 tr;
+
+        if (st_id == mid_clean_id) {
+            if (can_skip_pref) {
+                const unsigned char *hit = (const unsigned char *)memchr(
+                    subj + pos, (int)pref0, fast_end - pos);
+                if (hit == NULL) {
+                    pos = fast_end;
+                    last_reset = pos;
+                    break;
+                }
+                pos = (size_t)(hit - subj);
+            } else if (can_skip_bmp) {
+                while (pos < fast_end && !cls_bmp_test(&re->start_set, subj[pos])) {
+                    pos++;
+                }
+                if (pos >= fast_end) {
+                    last_reset = pos;
+                    break;
+                }
+            }
+            last_reset = pos;
+        }
+
+        ch = subj[pos];
+        tr = st->trans[ch];
+        if (tr == 0) {
+            unsigned long prev_len = cache->state_len;
+            tr = re_dfa_step(re, dfa, st_id, (int)ch);
+            states = cache->states;
+            if (cache->state_len < prev_len) {
+                mid_clean_id = 0;
+            }
+        }
+        if (tr & RE_DFA_FLAG_MATCH_BEFORE) {
+            if (out_reset_pos != NULL) *out_reset_pos = last_reset;
+            if (out_first_end != NULL) *out_first_end = pos;
+            return 1;
+        }
+        st_id = tr & RE_DFA_STATE_MASK;
+        if (st_id == RE_DFA_DEAD_ID) {
+            return 0;
+        }
+        st = &states[st_id];
+    }
+
+    if (pos < len && st_id != RE_DFA_DEAD_ID) {
+        dg_pcre2_uint32 tr;
+        if (st_id == mid_clean_id) {
+            last_reset = pos;
+        }
+        tr = st->trans[RE_DFA_SYM_FINAL_NL];
+        if (tr == 0) {
+            tr = re_dfa_step(re, dfa, st_id, RE_DFA_SYM_FINAL_NL);
+            states = cache->states;
+        }
+        if (tr & RE_DFA_FLAG_MATCH_BEFORE) {
+            if (out_reset_pos != NULL) *out_reset_pos = last_reset;
+            if (out_first_end != NULL) *out_first_end = pos;
+            return 1;
+        }
+        st_id = tr & RE_DFA_STATE_MASK;
+        if (st_id != RE_DFA_DEAD_ID) {
+            st = &states[st_id];
+        }
+        pos++;
+    }
+
+    if (st_id != RE_DFA_DEAD_ID) {
+        dg_pcre2_uint32 tr = st->trans[RE_DFA_SYM_EOF];
+        if (tr == 0) {
+            tr = re_dfa_step(re, dfa, st_id, RE_DFA_SYM_EOF);
+        }
+        if (tr & RE_DFA_FLAG_MATCH_BEFORE) {
+            if (out_reset_pos != NULL) *out_reset_pos = last_reset;
+            if (out_first_end != NULL) *out_first_end = len;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* Full Lazy DFA match/search: 1 = match, 0 = nomatch, <0 = error */
+static int re_dfa_search(const dg_pcre2_code *re,
+                         const unsigned char *subj,
+                         size_t len,
+                         size_t start_pos,
+                         dg_pcre2_uint32 exec_opts,
+                         int shortest,
+                         size_t *out_start,
+                         size_t *out_end)
+{
+    int anchored;
+    size_t reset_pos = start_pos;
+    size_t first_end = len;
+    size_t pos;
+    size_t mend = 0;
+    int rc;
+
+    if (len - start_pos < (size_t)re->min_match_len) {
+        return 0;
+    }
+
+    anchored = ((exec_opts | re->compile_opts) & DG_PCRE2_ANCHORED) ? 1 : 0;
+    if (anchored || re->is_start_anchored) {
+        if (!anchored && re->is_start_anchored && start_pos > 0) {
+            return 0;
+        }
+        rc = re_dfa_run_anchored(re, subj, len, start_pos, exec_opts, shortest, &mend);
+        if (rc == 1) {
+            if (out_start != NULL) *out_start = start_pos;
+            if (out_end != NULL) *out_end = mend;
+        }
+        return rc;
+    }
+
+    /* Unanchored: single O(n) forward scan proves nomatch or pins start window */
+    rc = re_dfa_run_unanchored_scan(re, subj, len, start_pos, exec_opts,
+                                    &reset_pos, &first_end);
+    if (rc <= 0) {
+        return rc;
+    }
+
+    /* Pure boolean query: no need to locate exact start/end boundaries */
+    if (out_start == NULL && out_end == NULL) {
+        return 1;
+    }
+
+    /* Pin down exact leftmost start in [reset_pos .. first_end] */
+    for (pos = reset_pos; pos <= first_end; pos++) {
+        if (re->has_start_set && pos < len && !cls_bmp_test(&re->start_set, subj[pos])) {
+            continue;
+        }
+        rc = re_dfa_run_anchored(re, subj, len, pos, exec_opts, shortest, &mend);
+        if (rc < 0) {
+            return rc;
+        }
+        if (rc == 1) {
+            if (out_start != NULL) *out_start = pos;
+            if (out_end != NULL) *out_end = mend;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/****************************************************************************
+ * Thompson PikeVM: Guaranteed O(n * m) Linear-Time Capture Extractor
+ ****************************************************************************/
+typedef struct re_pike_thread {
+    int pc;
+    size_t *caps;
+} re_pike_thread;
+
+typedef struct re_pike_list {
+    re_pike_thread *items;
+    size_t *cap_slab;
+    int len;
+} re_pike_list;
+
+static void re_pike_add_thread(const re_nfa_prog *nfa,
+                               re_pike_list *list,
+                               int *visited_gen,
+                               int gen,
+                               int start_pc,
+                               const size_t *in_caps,
+                               int nslots,
+                               unsigned char prev_flags,
+                               int sym,
+                               size_t sp)
+{
+    /* Explicit DFS stack preserving exact PCRE2 leftmost-first priority */
+    typedef struct pike_frame {
+        int pc;
+        int undo_slot;
+        size_t undo_val;
+    } pike_frame;
+
+    pike_frame stack[RE_NFA_MAX_STATES * 2];
+    size_t cur_caps[DG_REGEXP_MAX_CAPTURES * 2];
+    int top = 0;
+
+    memcpy(cur_caps, in_caps, (size_t)nslots * sizeof(size_t));
+    stack[top].pc = start_pc;
+    stack[top].undo_slot = -1;
+    stack[top].undo_val = 0;
+    top++;
+
+    while (top > 0) {
+        pike_frame fr = stack[--top];
+        const re_nfa_inst *inst;
+
+        if (fr.pc < 0) {
+            /* Undo marker for NFA_SAVE on branch exit */
+            if (fr.undo_slot >= 0) {
+                cur_caps[fr.undo_slot] = fr.undo_val;
+            }
+            continue;
+        }
+        if (fr.pc >= nfa->len) {
+            continue;
+        }
+        if (visited_gen[fr.pc] == gen) {
+            continue;
+        }
+        visited_gen[fr.pc] = gen;
+
+        inst = &nfa->insts[fr.pc];
+        switch (inst->op) {
+            case NFA_JMP:
+                if (top < (RE_NFA_MAX_STATES * 2) - 1) {
+                    stack[top].pc = inst->out1;
+                    stack[top].undo_slot = -1;
+                    stack[top].undo_val = 0;
+                    top++;
+                }
+                break;
+
+            case NFA_SPLIT:
+                /* Push out2 first so out1 pops first (leftmost-first priority) */
+                if (top < (RE_NFA_MAX_STATES * 2) - 2) {
+                    stack[top].pc = inst->out2;
+                    stack[top].undo_slot = -1;
+                    stack[top].undo_val = 0;
+                    top++;
+                    stack[top].pc = inst->out1;
+                    stack[top].undo_slot = -1;
+                    stack[top].undo_val = 0;
+                    top++;
+                }
+                break;
+
+            case NFA_SAVE:
+                if (inst->a1 >= 0 && inst->a1 < nslots &&
+                    top < (RE_NFA_MAX_STATES * 2) - 2) {
+                    /* Push undo marker, then mutate cur_caps and push out1 */
+                    stack[top].pc = -1;
+                    stack[top].undo_slot = inst->a1;
+                    stack[top].undo_val = cur_caps[inst->a1];
+                    top++;
+                    cur_caps[inst->a1] = sp;
+                    stack[top].pc = inst->out1;
+                    stack[top].undo_slot = -1;
+                    stack[top].undo_val = 0;
+                    top++;
+                }
+                break;
+
+            case NFA_ANCHOR:
+                if (re_dfa_anchor_ok(inst->a1, inst->a2, prev_flags, sym) &&
+                    top < (RE_NFA_MAX_STATES * 2) - 1) {
+                    stack[top].pc = inst->out1;
+                    stack[top].undo_slot = -1;
+                    stack[top].undo_val = 0;
+                    top++;
+                }
+                break;
+
+            default: {
+                /* Byte-consuming instruction or NFA_MATCH: record active thread */
+                int idx = list->len++;
+                size_t *dst = list->cap_slab + ((size_t)idx * (size_t)nslots);
+                list->items[idx].pc = fr.pc;
+                list->items[idx].caps = dst;
+                memcpy(dst, cur_caps, (size_t)nslots * sizeof(size_t));
+                break;
+            }
+        }
+    }
+}
+
+/*
+ * Guaranteed O(n * m) anchored PikeVM capture extractor.
+ * Populates vm_cap_start[0..ncap-1] and vm_cap_end[0..ncap-1] on match.
+ */
+static int re_pikevm_exec(const dg_pcre2_code *re,
+                          const unsigned char *subj,
+                          size_t len,
+                          size_t start_sp,
+                          size_t anchor_pos,
+                          dg_pcre2_uint32 exec_opts,
+                          size_t *cap_start,
+                          size_t *cap_end)
+{
+    const re_nfa_prog *nfa = &re->dfa->fwd;
+    int ncap = re->num_captures;
+    int nslots = ncap * 2;
+    int nstates = nfa->len;
+    re_pike_list lcur, lnxt;
+    int *visited_gen = NULL;
+    size_t init_caps[DG_REGEXP_MAX_CAPTURES * 2];
+    size_t best_caps[DG_REGEXP_MAX_CAPTURES * 2];
+    int found = 0;
+    int gen = 1;
+    size_t sp;
+    int i;
+
+    if (ncap > DG_REGEXP_MAX_CAPTURES || nstates <= 0) {
+        return DG_PCRE2_ERROR_NOMEMORY;
+    }
+
+    memset(&lcur, 0, sizeof(lcur));
+    memset(&lnxt, 0, sizeof(lnxt));
+    lcur.items = (re_pike_thread *)malloc((size_t)nstates * sizeof(re_pike_thread));
+    lnxt.items = (re_pike_thread *)malloc((size_t)nstates * sizeof(re_pike_thread));
+    lcur.cap_slab = (size_t *)malloc((size_t)nstates * (size_t)nslots * sizeof(size_t));
+    lnxt.cap_slab = (size_t *)malloc((size_t)nstates * (size_t)nslots * sizeof(size_t));
+    visited_gen = (int *)calloc((size_t)nstates, sizeof(int));
+
+    if (lcur.items == NULL || lnxt.items == NULL ||
+        lcur.cap_slab == NULL || lnxt.cap_slab == NULL || visited_gen == NULL) {
+        free(lcur.items);
+        free(lnxt.items);
+        free(lcur.cap_slab);
+        free(lnxt.cap_slab);
+        free(visited_gen);
+        return DG_PCRE2_ERROR_NOMEMORY;
+    }
+
+    for (i = 0; i < nslots; i++) {
+        init_caps[i] = DG_PCRE2_UNSET;
+        best_caps[i] = DG_PCRE2_UNSET;
+    }
+
+    {
+        unsigned char pf = re_dfa_init_flags(re, subj, start_sp, exec_opts, 0);
+        int sym = (start_sp >= len)
+                  ? RE_DFA_SYM_EOF
+                  : ((start_sp + 1 == len && subj[start_sp] == '\n')
+                     ? RE_DFA_SYM_FINAL_NL : (int)subj[start_sp]);
+        re_pike_add_thread(nfa, &lcur, visited_gen, gen++, nfa->start_pc,
+                           init_caps, nslots, pf, sym, start_sp);
+    }
+
+    for (sp = start_sp; sp <= len && lcur.len > 0; sp++) {
+        int ti;
+        int next_sym;
+        unsigned char next_pf = 0;
+
+        lnxt.len = 0;
+        if (sp < len) {
+            next_pf = re_dfa_init_flags(re, subj, sp + 1, exec_opts, 0);
+            next_sym = (sp + 1 >= len)
+                       ? RE_DFA_SYM_EOF
+                       : ((sp + 2 == len && subj[sp + 1] == '\n')
+                          ? RE_DFA_SYM_FINAL_NL : (int)subj[sp + 1]);
+        } else {
+            next_sym = RE_DFA_SYM_EOF;
+        }
+
+        gen++;
+        for (ti = 0; ti < lcur.len; ti++) {
+            int pc = lcur.items[ti].pc;
+            const size_t *tcaps = lcur.items[ti].caps;
+            const re_nfa_inst *inst = &nfa->insts[pc];
+
+            if (inst->op == NFA_MATCH) {
+                int ok = 1;
+                if (((re->compile_opts | exec_opts) & DG_PCRE2_ENDANCHORED) && sp != len) {
+                    ok = 0;
+                }
+                if (ok && (exec_opts & DG_PCRE2_NOTEMPTY) && tcaps[0] == tcaps[1]) {
+                    ok = 0;
+                }
+                if (ok && (exec_opts & DG_PCRE2_NOTEMPTY_ATSTART) &&
+                    tcaps[0] == tcaps[1] && tcaps[0] == anchor_pos) {
+                    ok = 0;
+                }
+                if (ok) {
+                    memcpy(best_caps, tcaps, (size_t)nslots * sizeof(size_t));
+                    found = 1;
+                    break; /* Leftmost-first: discard lower-priority threads */
+                }
+                continue;
+            }
+
+            if (sp >= len) {
+                continue;
+            }
+
+            {
+                unsigned char ch = subj[sp];
+                int matched_byte = 0;
+                if (inst->op == NFA_BYTE) {
+                    matched_byte = inst->a2
+                        ? (re_lower_tbl[ch] == re_lower_tbl[(unsigned char)inst->a1])
+                        : (ch == (unsigned char)inst->a1);
+                } else if (inst->op == NFA_ANY) {
+                    matched_byte = (inst->a2 || ch != '\n') ? 1 : 0;
+                } else if (inst->op == NFA_CLASS) {
+                    matched_byte = cls_test(&re->classes[(size_t)inst->a1], ch);
+                }
+                if (matched_byte && inst->out1 >= 0) {
+                    re_pike_add_thread(nfa, &lnxt, visited_gen, gen, inst->out1,
+                                       tcaps, nslots, next_pf, next_sym, sp + 1);
+                }
+            }
+        }
+
+        {
+            re_pike_list tmp = lcur;
+            lcur = lnxt;
+            lnxt = tmp;
+        }
+    }
+
+    if (found) {
+        for (i = 0; i < ncap; i++) {
+            cap_start[i] = best_caps[i * 2];
+            cap_end[i] = best_caps[i * 2 + 1];
+        }
+    }
+
+    free(lcur.items);
+    free(lnxt.items);
+    free(lcur.cap_slab);
+    free(lnxt.cap_slab);
+    free(visited_gen);
+    return found;
+}
+
+/****************************************************************************
  * Iterative stack/heap-backed backtracking VM
  ****************************************************************************/
 #define BT_NORMAL        0
@@ -4161,6 +5862,8 @@ typedef struct re_vm {
     dg_pcre2_uint32 exec_opts;
     unsigned long max_steps;
     unsigned long steps;
+    unsigned long dfa_fallback_steps;
+    int need_subcaps;
     dg_pcre2_uint32 max_depth;
     dg_pcre2_uint32 cur_depth;
 
@@ -4201,6 +5904,8 @@ static int vm_init(re_vm *vm, const dg_pcre2_code *re,
     vm->match_start = anchor_pos;
     vm->exec_opts = exec_opts;
     vm->steps = 0;
+    vm->dfa_fallback_steps = 0;
+    vm->need_subcaps = (re->num_captures > 1) ? 1 : 0;
     vm->cur_depth = 0;
 
     if (mcontext != NULL && mcontext->has_match_limit) {
@@ -4426,6 +6131,10 @@ static int vm_exec(re_vm *vm, int start_pc, size_t start_sp,
 
         if (vm->max_steps > 0 && ++vm->steps > vm->max_steps) {
             return DG_PCRE2_ERROR_MATCHLIMIT;
+        }
+        if (vm->dfa_fallback_steps > 0 && is_sub == 0 &&
+            vm->steps >= vm->dfa_fallback_steps) {
+            return RE_VM_FALLBACK_DFA;
         }
 
         inst = &re->code[pc];
@@ -5089,6 +6798,7 @@ static int re_search_with_vm(re_vm *vm, size_t start_offset, dg_pcre2_uint32 exe
     size_t max_start;
     size_t pos;
     int anchored;
+    int use_dfa;
     int rc;
 
     if (start_offset > len) {
@@ -5117,6 +6827,48 @@ static int re_search_with_vm(re_vm *vm, size_t start_offset, dg_pcre2_uint32 exe
         }
         max_start = 0;
     }
+
+    use_dfa = (re->dfa != NULL &&
+               re->dfa->max_states > 0 &&
+               !(exec_opts & DG_PCRE2_NO_DFA) &&
+               !(exec_opts & (DG_PCRE2_NOTEMPTY | DG_PCRE2_NOTEMPTY_ATSTART))) ? 1 : 0;
+
+    /* Fast Path A: Pure O(n) Lazy DFA when sub-captures are not required and match-end is exact */
+    if (use_dfa && !vm->need_subcaps && re->dfa->exact_end) {
+        size_t m_start = 0;
+        size_t m_end = 0;
+        int drc = re_dfa_search(re, subj, len, start_offset, exec_opts, 0, &m_start, &m_end);
+        if (drc == 1) {
+            size_t i;
+            for (i = 0; i < vm->cap_words; i++) {
+                vm->caps[i] = DG_PCRE2_UNSET;
+            }
+            vm->caps[0] = m_start;
+            vm->caps[re->num_captures] = m_end;
+            vm->match_start = m_start;
+        }
+        return drc;
+    }
+
+    /* Fast Path B: Unanchored prefixless search accelerated by single-pass Lazy DFA scan */
+    if (use_dfa && !anchored && !re->is_start_anchored && re->prefix_len == 0) {
+        size_t reset_pos = start_offset;
+        size_t first_end = len;
+        int drc = re_dfa_run_unanchored_scan(re, subj, len, start_offset, exec_opts,
+                                             &reset_pos, &first_end);
+        if (drc <= 0) {
+            return drc;
+        }
+        if (reset_pos > start_offset) {
+            start_offset = reset_pos;
+        }
+        if (first_end < max_start) {
+            max_start = first_end;
+        }
+    }
+
+    /* Enable automatic ReDoS fallback from VM -> Lazy DFA + PikeVM */
+    vm->dfa_fallback_steps = use_dfa ? RE_VM_PIKE_THRESHOLD : 0;
 
     rc = 0;
     for (pos = start_offset; pos <= max_start; ) {
@@ -5188,6 +6940,42 @@ static int re_search_with_vm(re_vm *vm, size_t start_offset, dg_pcre2_uint32 exe
         vm->match_start = pos;
 
         rc = vm_exec(vm, 0, pos, 0, 0);
+        if (rc == RE_VM_FALLBACK_DFA) {
+            /* Catastrophic backtracking detected: finish in guaranteed linear time via Lazy DFA + PikeVM */
+            size_t d_start = pos;
+            size_t d_end = 0;
+            int drc;
+
+            if (anchored || re->is_start_anchored) {
+                drc = re_dfa_run_anchored(re, subj, len, pos, exec_opts, 0, &d_end);
+                d_start = pos;
+            } else {
+                drc = re_dfa_search(re, subj, len, pos, exec_opts, 0, &d_start, &d_end);
+            }
+            if (drc <= 0) {
+                return drc;
+            }
+            if (!vm->need_subcaps && re->dfa->exact_end) {
+                size_t i;
+                for (i = 0; i < vm->cap_words; i++) {
+                    vm->caps[i] = DG_PCRE2_UNSET;
+                }
+                vm->caps[0] = d_start;
+                vm->caps[re->num_captures] = d_end;
+                vm->match_start = d_start;
+                return 1;
+            }
+            /* Extract exact PCRE2 leftmost-first captures in guaranteed O(n * m) via PikeVM */
+            {
+                size_t i;
+                for (i = 0; i < vm->cap_words; i++) {
+                    vm->caps[i] = DG_PCRE2_UNSET;
+                }
+                vm->match_start = d_start;
+                return re_pikevm_exec(re, subj, len, d_start, vm->anchor_pos, exec_opts,
+                                      vm->caps, vm->caps + re->num_captures);
+            }
+        }
         if (rc != 0) {
             break;
         }
@@ -5559,6 +7347,9 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
         return NULL;
     }
 
+    /* Compile Thompson NFA for the on-the-fly Lazy DFA engine (best-effort; falls back to VM) */
+    re_dfa_build(&c, root_ast, re);
+
     free(c.nodes);
     free(c.class_ht);
     return re;
@@ -5582,6 +7373,7 @@ dg_pcre2_code EXPORT *dg_pcre2_code_copy(const dg_pcre2_code *code)
     copy->names = NULL;
     copy->name_ht = NULL;
     copy->name_table = NULL;
+    copy->dfa = NULL;
 
     if (code->code_len > 0) {
         copy->code = (re_inst *)malloc(code->code_len * sizeof(re_inst));
@@ -5630,6 +7422,10 @@ dg_pcre2_code EXPORT *dg_pcre2_code_copy(const dg_pcre2_code *code)
         if (copy->name_table == NULL) goto fail;
         memcpy(copy->name_table, code->name_table, nt_bytes);
     }
+    if (code->dfa != NULL) {
+        copy->dfa = re_dfa_copy(code->dfa);
+        if (copy->dfa == NULL) goto fail;
+    }
 
     return copy;
 
@@ -5657,6 +7453,7 @@ void EXPORT dg_pcre2_code_free(dg_pcre2_code *code)
     free(code->names);
     free(code->name_ht);
     free(code->name_table);
+    re_dfa_free(code->dfa);
     re_ctx_free(&a, code);
 }
 
@@ -5675,6 +7472,8 @@ int EXPORT dg_pcre2_pattern_info(const dg_pcre2_code *code, dg_pcre2_uint32 what
             case DG_PCRE2_INFO_MINLENGTH:
             case DG_PCRE2_INFO_NAMECOUNT:
             case DG_PCRE2_INFO_NAMEENTRYSIZE:
+            case DG_PCRE2_INFO_DFA_ELIGIBLE:
+            case DG_PCRE2_INFO_DFA_STATES:
                 return (int)sizeof(dg_pcre2_uint32);
             case DG_PCRE2_INFO_NAMETABLE:
                 return (int)sizeof(dg_pcre2_sptr);
@@ -5710,12 +7509,33 @@ int EXPORT dg_pcre2_pattern_info(const dg_pcre2_code *code, dg_pcre2_uint32 what
         case DG_PCRE2_INFO_NAMETABLE:
             *(dg_pcre2_sptr *)where = code->name_table;
             return 0;
-        case DG_PCRE2_INFO_SIZE:
-            *(size_t *)where = sizeof(dg_pcre2_code) +
-                               code->code_len * sizeof(re_inst) +
-                               code->class_len * sizeof(re_cclass) +
-                               code->lit_len +
-                               code->name_len * sizeof(re_named_group);
+        case DG_PCRE2_INFO_SIZE: {
+            size_t sz = sizeof(dg_pcre2_code) +
+                        code->code_len * sizeof(re_inst) +
+                        code->class_len * sizeof(re_cclass) +
+                        code->lit_len +
+                        code->name_len * sizeof(re_named_group);
+            if (code->dfa != NULL) {
+                sz += sizeof(re_dfa_engine) +
+                      (size_t)code->dfa->fwd.len * sizeof(re_nfa_inst);
+                if (code->dfa->cache != NULL) {
+                    sz += sizeof(re_dfa_cache) +
+                          (size_t)code->dfa->cache->state_cap * sizeof(re_dfa_state) +
+                          code->dfa->cache->bitset_cap * sizeof(unsigned long) +
+                          code->dfa->cache->ht_cap * sizeof(int);
+                }
+            }
+            *(size_t *)where = sz;
+            return 0;
+        }
+        case DG_PCRE2_INFO_DFA_ELIGIBLE:
+            *(dg_pcre2_uint32 *)where = (code->dfa != NULL && code->dfa->max_states > 0) ? 1U : 0U;
+            return 0;
+        case DG_PCRE2_INFO_DFA_STATES:
+            *(dg_pcre2_uint32 *)where = (code->dfa != NULL && code->dfa->cache != NULL &&
+                                         code->dfa->cache->state_len >= 2)
+                                        ? (dg_pcre2_uint32)(code->dfa->cache->state_len - 2)
+                                        : 0U;
             return 0;
         default:
             return DG_PCRE2_ERROR_BADOPTION;
@@ -5891,6 +7711,7 @@ int EXPORT dg_pcre2_match(
         match_data->last_rc = DG_PCRE2_ERROR_NOMEMORY;
         return DG_PCRE2_ERROR_NOMEMORY;
     }
+    vm.need_subcaps = (code->num_captures > 1 && match_data->ovec_count > 1) ? 1 : 0;
 
     rc = re_search_with_vm(&vm, startoffset, options);
     if (rc == 1) {
@@ -5904,6 +7725,91 @@ int EXPORT dg_pcre2_match(
 
     vm_free(&vm);
     return rc;
+}
+
+int EXPORT dg_pcre2_dfa_match(
+    const dg_pcre2_code *code,
+    dg_pcre2_sptr subject,
+    dg_pcre2_size length,
+    dg_pcre2_size startoffset,
+    dg_pcre2_uint32 options,
+    dg_pcre2_match_data *match_data,
+    dg_pcre2_match_context *mcontext,
+    int *workspace,
+    dg_pcre2_size wscount)
+{
+    size_t len;
+    size_t m_start = 0;
+    size_t m_end = 0;
+    int shortest;
+    int rc;
+
+    (void)workspace;
+    (void)wscount;
+
+    if (code == NULL || subject == NULL || match_data == NULL) {
+        return DG_PCRE2_ERROR_NULL;
+    }
+
+    len = (length == DG_PCRE2_ZERO_TERMINATED) ? strlen((const char *)subject) : length;
+    if (startoffset > len) {
+        match_data->last_rc = DG_PCRE2_ERROR_BADOFFSET;
+        return DG_PCRE2_ERROR_BADOFFSET;
+    }
+
+    /* Fall back cleanly to bytecode VM if pattern uses non-regular features or DFA disabled */
+    if (code->dfa == NULL || code->dfa->max_states == 0 ||
+        (options & (DG_PCRE2_NO_DFA | DG_PCRE2_NOTEMPTY | DG_PCRE2_NOTEMPTY_ATSTART))) {
+        return dg_pcre2_match(code, subject, len, startoffset, options, match_data, mcontext);
+    }
+
+    shortest = (options & DG_PCRE2_DFA_SHORTEST) ? 1 : 0;
+    rc = re_dfa_search(code, subject, len, startoffset, options, shortest, &m_start, &m_end);
+    if (rc < 0) {
+        match_data->last_rc = rc;
+        return rc;
+    }
+    if (rc == 0) {
+        match_data->last_rc = DG_PCRE2_ERROR_NOMATCH;
+        return DG_PCRE2_ERROR_NOMATCH;
+    }
+
+    if (match_data->copied_subject != NULL) {
+        re_ctx_free(&match_data->alloc, match_data->copied_subject);
+        match_data->copied_subject = NULL;
+    }
+    if (options & DG_PCRE2_COPY_MATCHED_SUBJECT) {
+        match_data->copied_subject = (unsigned char *)re_ctx_malloc(&match_data->alloc, len + 1);
+        if (match_data->copied_subject == NULL) {
+            match_data->last_rc = DG_PCRE2_ERROR_NOMEMORY;
+            return DG_PCRE2_ERROR_NOMEMORY;
+        }
+        if (len > 0) {
+            memcpy(match_data->copied_subject, subject, len);
+        }
+        match_data->copied_subject[len] = '\0';
+        match_data->subject = match_data->copied_subject;
+    } else {
+        match_data->subject = subject;
+    }
+
+    match_data->code = code;
+    match_data->subject_len = len;
+    match_data->startchar = m_start;
+    {
+        dg_pcre2_uint32 i;
+        for (i = 0; i < match_data->ovec_count * 2; i++) {
+            match_data->ovector[i] = DG_PCRE2_UNSET;
+        }
+    }
+    if (match_data->ovec_count >= 1) {
+        match_data->ovector[0] = m_start;
+        match_data->ovector[1] = m_end;
+        match_data->last_rc = 1;
+    } else {
+        match_data->last_rc = 0;
+    }
+    return match_data->last_rc;
 }
 
 /****************************************************************************
@@ -6612,6 +8518,9 @@ int EXPORT dg_pcre2_config(dg_pcre2_uint32 what, void *where)
             }
             return (int)vlen;
         }
+        case DG_PCRE2_CONFIG_DFA:
+            if (where != NULL) *(dg_pcre2_uint32 *)where = 1U;
+            return 0;
         default:
             return DG_PCRE2_ERROR_BADOPTION;
     }
@@ -6696,6 +8605,51 @@ void EXPORT dg_regset_match_limit(dg_pcre2_code *re, unsigned long max_steps)
     }
 }
 
+void EXPORT dg_regset_dfa_cache_limit(dg_pcre2_code *re, unsigned long max_states)
+{
+    if (re == NULL || re->dfa == NULL) {
+        return;
+    }
+    re->dfa->max_states = max_states;
+    if (re->dfa->cache != NULL) {
+        re_dfa_cache_free(re->dfa->cache);
+        re->dfa->cache = NULL;
+    }
+}
+
+int EXPORT dg_regmatch_dfa(const dg_pcre2_code *re, const char *subject, size_t len,
+                           size_t start_offset, dg_pcre2_uint32 exec_opts,
+                           size_t *out_start, size_t *out_end)
+{
+    int shortest;
+
+    if (re == NULL || subject == NULL) {
+        return DG_PCRE2_ERROR_NULL;
+    }
+    if (len == DG_REGEXP_NT) {
+        len = strlen(subject);
+    }
+    if (start_offset > len) {
+        return 0;
+    }
+
+    if (re->dfa == NULL || re->dfa->max_states == 0 ||
+        (exec_opts & (DG_PCRE2_NO_DFA | DG_PCRE2_NOTEMPTY | DG_PCRE2_NOTEMPTY_ATSTART))) {
+        dg_regexp_match m;
+        int rc = dg_regsearch(re, subject, len, start_offset, exec_opts,
+                              (out_start != NULL || out_end != NULL) ? &m : NULL);
+        if (rc == 1) {
+            if (out_start != NULL) *out_start = m.start[0];
+            if (out_end != NULL) *out_end = m.end[0];
+        }
+        return rc;
+    }
+
+    shortest = (exec_opts & DG_PCRE2_DFA_SHORTEST) ? 1 : 0;
+    return re_dfa_search(re, (const unsigned char *)subject, len, start_offset,
+                         exec_opts, shortest, out_start, out_end);
+}
+
 int EXPORT dg_regsearch(const dg_pcre2_code *re, const char *subject, size_t len,
                         size_t start_offset, dg_pcre2_uint32 exec_opts,
                         dg_regexp_match *match)
@@ -6716,6 +8670,7 @@ int EXPORT dg_regsearch(const dg_pcre2_code *re, const char *subject, size_t len
                 start_offset, exec_opts, NULL) != 0) {
         return DG_PCRE2_ERROR_NOMEMORY;
     }
+    vm.need_subcaps = (re->num_captures > 1 && match != NULL) ? 1 : 0;
     rc = re_search_with_vm(&vm, start_offset, exec_opts);
     if (rc == 1) {
         re_fill_regmatch(&vm, match);

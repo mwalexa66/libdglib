@@ -3132,7 +3132,87 @@ public:
 };
 
 // ===========================================================================
-// Regex (regexp.h - 91 wrapped routines)
+// E6B (e6b.h - 73 wrapped routines)
+// ===========================================================================
+class E6B {
+public:
+    static inline double ground_speed(const double distance_in_nm, const double flight_time_in_ms) { return ::e6b_ground_speed(distance_in_nm, flight_time_in_ms); }
+    static inline double distance(const double speed_in_kts, const double flight_time_in_ms) { return ::e6b_distance(speed_in_kts, flight_time_in_ms); }
+    static inline double endurance_and_range(const double fuel_on_board_in_pounds, const double fuel_flow_in_pounds_per_hour, const double ground_speed_in_kts, double * endurance_in_ms) { return ::e6b_endurance_and_range(fuel_on_board_in_pounds, fuel_flow_in_pounds_per_hour, ground_speed_in_kts, endurance_in_ms); }
+    static inline double fuel_consumption(const double flight_time_in_ms, const double fuel_flow_in_pph) { return ::e6b_fuel_consumption(flight_time_in_ms, fuel_flow_in_pph); }
+    static inline double magnetic_and_compass_heading(const double true_heading_in_radians, const double variation_in_radians, const double deviation_in_radians, double * compass_heading_in_radians) { return ::e6b_magnetic_and_compass_heading(true_heading_in_radians, variation_in_radians, deviation_in_radians, compass_heading_in_radians); }
+    static inline double true_airspeed(const double pressure_altitude_ft, const double outside_air_temp_degc, const double indicated_airspeed) { return ::e6b_true_airspeed(pressure_altitude_ft, outside_air_temp_degc, indicated_airspeed); }
+    static inline double indicated_airspeed(const double pressure_altitude_ft, const double outside_air_temp_degc, const double true_airspeed) { return ::e6b_indicated_airspeed(pressure_altitude_ft, outside_air_temp_degc, true_airspeed); }
+    static inline double dewpoint(const double air_temp, const int is_celsius, const double relative_humidity_pct) { return ::e6b_dewpoint(air_temp, is_celsius, relative_humidity_pct); }
+    static inline double relative_humidity(const double air_temp, const int is_celsius, const double dewpoint) { return ::e6b_relative_humidity(air_temp, is_celsius, dewpoint); }
+    static inline double gcdist(const double lat1, const double lon1, const double lat2, const double lon2, double * bearing) { return ::e6b_gcdist(lat1, lon1, lat2, lon2, bearing); }
+    static inline int gcoffset(double * lat2, double * lon2, const double lat1, const double lon1, const double heading, const double dist) { return ::e6b_gcoffset(lat2, lon2, lat1, lon1, heading, dist); }
+    static inline double fuel_weight(const double val_in_pounds, const double density) { return ::e6b_fuel_weight(val_in_pounds, density); }
+    static inline double wind_correction_angle(const double true_course_radians, const double true_air_speed_knots, const double wind_direction_radians, const double wind_speed_knots, double * heading_radians, double * ground_speed_knots) { return ::e6b_wind_correction_angle(true_course_radians, true_air_speed_knots, wind_direction_radians, wind_speed_knots, heading_radians, ground_speed_knots); }
+    static inline double wind_direction(const double heading_radians, const double course_radians, const double true_airspeed_knots, const double ground_speed_knots, double * wind_speed_knots) { return ::e6b_wind_direction(heading_radians, course_radians, true_airspeed_knots, ground_speed_knots, wind_speed_knots); }
+    static inline int format_elapsed_time(const double elapsed_time_milliseconds, e6b_i64 * centuries, int * years, int * months, int * days, int * hours, int * minutes, int * seconds, int * milliseconds) { return ::e6b_format_elapsed_time(elapsed_time_milliseconds, centuries, years, months, days, hours, minutes, seconds, milliseconds); }
+    static inline int format_elapsed_time_u64(const e6b_u64 elapsed_time_milliseconds, e6b_i64 * centuries, int * years, int * months, int * days, int * hours, int * minutes, int * seconds, int * milliseconds) { return ::e6b_format_elapsed_time_u64(elapsed_time_milliseconds, centuries, years, months, days, hours, minutes, seconds, milliseconds); }
+    static inline int decode_metar(const char * buffer, e6b_metar * out) { return ::e6b_decode_metar(buffer, out); }
+    static inline int ctos(const double x, const double y, const double z, double * lat, double * lon, double * r) { return ::e6b_ctos(x, y, z, lat, lon, r); }
+    static inline int stoc(double * x, double * y, double * z, const double lat, const double lon, const double r) { return ::e6b_stoc(x, y, z, lat, lon, r); }
+    static inline int stoce(double * x, double * y, double * z, const double lat, const double lon) { return ::e6b_stoce(x, y, z, lat, lon); }
+    static inline int gcdist_interpolate(const double lat1, const double lon1, const double lat2, const double lon2, const double percent, double * lat3, double * lon3) { return ::e6b_gcdist_interpolate(lat1, lon1, lat2, lon2, percent, lat3, lon3); }
+    static inline int midpoint(const double slat, const double slon, const double elat, const double elon, double * mlat, double * mlon) { return ::e6b_midpoint(slat, slon, elat, elon, mlat, mlon); }
+    static inline double normalize_angle(const double value, const double minval, const double maxval) { return ::e6b_normalize_angle(value, minval, maxval); }
+    static inline int get_wind_correction_angle(const double tas, const double crs, const double winddir, const double windspeed, double * wca, double * gs, double * hdg) { return ::e6b_get_wind_correction_angle(tas, crs, winddir, windspeed, wca, gs, hdg); }
+    static inline double ang(const double dx, const double dy) { return ::e6b_ang(dx, dy); }
+    static inline int c2p(const double dx, const double dy, const double dz, double * daz, double * del) { return ::e6b_c2p(dx, dy, dz, daz, del); }
+    static inline int p2c(const double daz, const double del, double * dx, double * dy, double * dz) { return ::e6b_p2c(daz, del, dx, dy, dz); }
+    static inline int get_sun_data(const double lat, const double lon, const int tzn, const int month, const int day, const int hour, const int min, double * azimuth, double * elevation) { return ::e6b_get_sun_data(lat, lon, tzn, month, day, hour, min, azimuth, elevation); }
+    static inline double gcbearing(const double lat1, const double lon1, const double lat2, const double lon2) { return ::e6b_gcbearing(lat1, lon1, lat2, lon2); }
+    static inline double pcorr_from_alt(const double alt_m) { return ::e6b_pcorr_from_alt(alt_m); }
+    static inline double mach_from_tas_oat(const double oat_c, const double tas_kts) { return ::e6b_mach_from_tas_oat(oat_c, tas_kts); }
+    static inline double tas_from_mach_oat(const double oat_c, const double mach) { return ::e6b_tas_from_mach_oat(oat_c, mach); }
+    static inline double ias_from_mach(const double alt_m, const double mach) { return ::e6b_ias_from_mach(alt_m, mach); }
+    static inline double mach_from_ias(const double alt_m, const double ias_kts) { return ::e6b_mach_from_ias(alt_m, ias_kts); }
+    static inline int tas_to_gs(const double tas_kts, const double mag_var_rad, const double course_rad, const double wind_speed_kts, const double wind_dir_rad, double * wca_rad, double * gs_kts, double * mag_hdg_rad) { return ::e6b_tas_to_gs(tas_kts, mag_var_rad, course_rad, wind_speed_kts, wind_dir_rad, wca_rad, gs_kts, mag_hdg_rad); }
+    static inline double isa_temp(const double alt_m) { return ::e6b_isa_temp(alt_m); }
+    static inline double isa_deviation(const double alt_m, const double oat_c) { return ::e6b_isa_deviation(alt_m, oat_c); }
+    static inline double pressure_altitude(const double field_elev_m, const double qnh_hpa) { return ::e6b_pressure_altitude(field_elev_m, qnh_hpa); }
+    static inline double density_altitude(const double pa_m, const double oat_c, const double dewpoint_c) { return ::e6b_density_altitude(pa_m, oat_c, dewpoint_c); }
+    static inline double true_altitude(const double ind_alt_m, const double station_elev_m, const double oat_c) { return ::e6b_true_altitude(ind_alt_m, station_elev_m, oat_c); }
+    static inline double cloud_base(const double oat_c, const double dewpoint_c) { return ::e6b_cloud_base(oat_c, dewpoint_c); }
+    static inline double freezing_level(const double alt_m, const double oat_c) { return ::e6b_freezing_level(alt_m, oat_c); }
+    static inline double tat_from_sat_mach(const double sat_c, const double mach, const double recovery) { return ::e6b_tat_from_sat_mach(sat_c, mach, recovery); }
+    static inline double sat_from_tat_mach(const double tat_c, const double mach, const double recovery) { return ::e6b_sat_from_tat_mach(tat_c, mach, recovery); }
+    static inline double qfe_from_qnh(const double qnh_hpa, const double field_elev_m, const double oat_c) { return ::e6b_qfe_from_qnh(qnh_hpa, field_elev_m, oat_c); }
+    static inline double qnh_from_qfe(const double qfe_hpa, const double field_elev_m, const double oat_c) { return ::e6b_qnh_from_qfe(qfe_hpa, field_elev_m, oat_c); }
+    static inline int wind_components(const double runway_hdg_rad, const double wind_dir_rad, const double wind_speed_kts, double * headwind_kts, double * crosswind_kts) { return ::e6b_wind_components(runway_hdg_rad, wind_dir_rad, wind_speed_kts, headwind_kts, crosswind_kts); }
+    static inline double flight_time(const double distance_in_nm, const double ground_speed_in_kts) { return ::e6b_flight_time(distance_in_nm, ground_speed_in_kts); }
+    static inline int top_of_descent(const double start_alt_m, const double target_alt_m, const double gs_kts, const double descent_angle_rad, double * dist_nm, double * vs_mps, double * time_ms) { return ::e6b_top_of_descent(start_alt_m, target_alt_m, gs_kts, descent_angle_rad, dist_nm, vs_mps, time_ms); }
+    static inline double climb_gradient_to_roc(const double gradient_pct, const double gs_kts) { return ::e6b_climb_gradient_to_roc(gradient_pct, gs_kts); }
+    static inline int turn_performance(const double tas_kts, const double bank_rad, double * radius_m, double * rate_rad_s, double * load_factor) { return ::e6b_turn_performance(tas_kts, bank_rad, radius_m, rate_rad_s, load_factor); }
+    static inline double standard_rate_bank(const double tas_kts) { return ::e6b_standard_rate_bank(tas_kts); }
+    static inline int weight_and_balance(const double * weights, const double * arms, const size_t count, double * total_weight, double * cg_arm) { return ::e6b_weight_and_balance(weights, arms, count, total_weight, cg_arm); }
+    static inline int cross_track_error(const double lat1, const double lon1, const double lat2, const double lon2, const double cur_lat, const double cur_lon, double * xte_m, double * atd_m) { return ::e6b_cross_track_error(lat1, lon1, lat2, lon2, cur_lat, cur_lon, xte_m, atd_m); }
+    static inline int gc_intersection(const double lat1, const double lon1, const double brg1_rad, const double lat2, const double lon2, const double brg2_rad, double * ilat, double * ilon) { return ::e6b_gc_intersection(lat1, lon1, brg1_rad, lat2, lon2, brg2_rad, ilat, ilon); }
+    static inline int equal_time_point(const double total_dist_nm, const double gs_out_kts, const double gs_back_kts, double * etp_dist_nm, double * etp_time_ms) { return ::e6b_equal_time_point(total_dist_nm, gs_out_kts, gs_back_kts, etp_dist_nm, etp_time_ms); }
+    static inline int point_of_no_return(const double endurance_ms, const double gs_out_kts, const double gs_home_kts, double * pnr_dist_nm, double * pnr_time_ms) { return ::e6b_point_of_no_return(endurance_ms, gs_out_kts, gs_home_kts, pnr_dist_nm, pnr_time_ms); }
+    static inline double radio_horizon(const double tx_alt_m, const double rx_alt_m) { return ::e6b_radio_horizon(tx_alt_m, rx_alt_m); }
+    static inline double slant_to_ground_dist(const double slant_dist_m, const double alt_diff_m) { return ::e6b_slant_to_ground_dist(slant_dist_m, alt_diff_m); }
+    static inline int sunrise_sunset(const double lat, const double lon, const int tzn, const int month, const int day, double * sunrise_hr, double * sunset_hr, double * civil_dawn_hr, double * civil_dusk_hr) { return ::e6b_sunrise_sunset(lat, lon, tzn, month, day, sunrise_hr, sunset_hr, civil_dawn_hr, civil_dusk_hr); }
+    static inline void aircraft_init(e6b_aircraft * aircraft) { ::e6b_aircraft_init(aircraft); }
+    static inline int perf_cost_index_adjust(const double cost_index, const double base_mach, const double max_mach, double * eff_mach, double * ff_scale) { return ::e6b_perf_cost_index_adjust(cost_index, base_mach, max_mach, eff_mach, ff_scale); }
+    static inline int perf_key_cmp(const void * a, const void * b, void * user_ctx) { return ::e6b_perf_key_cmp(a, b, user_ctx); }
+    static inline multimap * perf_table_create() { return ::e6b_perf_table_create(); }
+    static inline int perf_table_add(multimap * table, const e6b_perf_key * key, const e6b_perf_point * point) { return ::e6b_perf_table_add(table, key, point); }
+    static inline int perf_interpolate(const multimap * table, const double flight_level, const double gross_weight_kg, const double cruise_mach, const double cost_index, const double wind_component_kts, const double isa_dev_c, double * tas_kts, double * gs_kts, double * fuel_flow_kgh, double * vs_fpm) { return ::e6b_perf_interpolate(table, flight_level, gross_weight_kg, cruise_mach, cost_index, wind_component_kts, isa_dev_c, tas_kts, gs_kts, fuel_flow_kgh, vs_fpm); }
+    static inline double calc_flight_range(const e6b_aircraft * aircraft, const multimap * climb_table, const multimap * cruise_table, const multimap * descent_table, e6b_range_result * out_result) { return ::e6b_calc_flight_range(aircraft, climb_table, cruise_table, descent_table, out_result); }
+    static inline unsigned long ymd_to_julian_day(const int year, const int month, const int day) { return ::e6b_ymd_to_julian_day(year, month, day); }
+    static inline int calc_magvar(const double lat_deg, const double lon_deg, const double alt_m, const double decimal_year, const e6b_wmm_model model, e6b_magvar_result * out_result) { return ::e6b_calc_magvar(lat_deg, lon_deg, alt_m, decimal_year, model, out_result); }
+    static inline int calc_magvar_ymd(const double lat_deg, const double lon_deg, const double alt_m, const int year, const int month, const int day, const e6b_wmm_model model, e6b_magvar_result * out_result) { return ::e6b_calc_magvar_ymd(lat_deg, lon_deg, alt_m, year, month, day, model, out_result); }
+    static inline int calc_magvar_jd(const double lat_deg, const double lon_deg, const double alt_m, const unsigned long julian_day, const e6b_wmm_model model, e6b_magvar_result * out_result) { return ::e6b_calc_magvar_jd(lat_deg, lon_deg, alt_m, julian_day, model, out_result); }
+    static inline double get_magvar(const double lat_deg, const double lon_deg, const double alt_m, const int year, const int month, const int day, const e6b_wmm_model model) { return ::e6b_get_magvar(lat_deg, lon_deg, alt_m, year, month, day, model); }
+    static inline double get_magvar_now(const double lat_deg, const double lon_deg, const double alt_m, const e6b_wmm_model model) { return ::e6b_get_magvar_now(lat_deg, lon_deg, alt_m, model); }
+};
+
+// ===========================================================================
+// Regex (regexp.h - 94 wrapped routines)
 // ===========================================================================
 class Regex {
 private:
@@ -3213,6 +3293,7 @@ public:
     static inline dg_pcre2_uint32 get_ovector_count(dg_pcre2_match_data * match_data) { return ::dg_pcre2_get_ovector_count(match_data); }
     static inline dg_pcre2_size get_startchar(dg_pcre2_match_data * match_data) { return ::dg_pcre2_get_startchar(match_data); }
     inline int match(dg_pcre2_sptr subject, dg_pcre2_size length, dg_pcre2_size startoffset, dg_pcre2_uint32 options, dg_pcre2_match_data * match_data, dg_pcre2_match_context * mcontext) const { return ::dg_pcre2_match(handle_, subject, length, startoffset, options, match_data, mcontext); }
+    inline int dfa_match(dg_pcre2_sptr subject, dg_pcre2_size length, dg_pcre2_size startoffset, dg_pcre2_uint32 options, dg_pcre2_match_data * match_data, dg_pcre2_match_context * mcontext, int * workspace, dg_pcre2_size wscount) const { return ::dg_pcre2_dfa_match(handle_, subject, length, startoffset, options, match_data, mcontext, workspace, wscount); }
     inline int substring_number_from_name(dg_pcre2_sptr name) const { return ::dg_pcre2_substring_number_from_name(handle_, name); }
     static inline int substring_length_bynumber(dg_pcre2_match_data * match_data, dg_pcre2_uint32 number, dg_pcre2_size * length) { return ::dg_pcre2_substring_length_bynumber(match_data, number, length); }
     static inline int substring_length_byname(dg_pcre2_match_data * match_data, dg_pcre2_sptr name, dg_pcre2_size * length) { return ::dg_pcre2_substring_length_byname(match_data, name, length); }
@@ -3229,6 +3310,8 @@ public:
     inline int capture_count() const { return ::dg_regcapture_count(handle_); }
     inline int named_group(const char * name) const { return ::dg_regnamed_group(handle_, name); }
     inline void set_match_limit(unsigned long max_steps) { ::dg_regset_match_limit(handle_, max_steps); }
+    inline void set_dfa_cache_limit(unsigned long max_states) { ::dg_regset_dfa_cache_limit(handle_, max_states); }
+    inline int match_dfa(const char * subject, size_t len, size_t start_offset, dg_pcre2_uint32 exec_opts, size_t * out_start, size_t * out_end) const { return ::dg_regmatch_dfa(handle_, subject, len, start_offset, exec_opts, out_start, out_end); }
     inline int search(const char * subject, size_t len, size_t start_offset, dg_pcre2_uint32 exec_opts, dg_regexp_match * match) const { return ::dg_regsearch(handle_, subject, len, start_offset, exec_opts, match); }
     inline int search_cstr(const char * subject, dg_regexp_match * match) const { return ::dg_regsearch_cstr(handle_, subject, match); }
     inline int match_start(const char * subject, size_t len, dg_pcre2_uint32 exec_opts, dg_regexp_match * match) const { return ::dg_regmatch_start(handle_, subject, len, exec_opts, match); }

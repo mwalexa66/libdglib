@@ -31,7 +31,7 @@
 
 static const char *libdglib_name_str = "Libdglib";
 static const char *libdglib_desc_str = "Dogging God 89 Library";
-static const char *libdglib_version_str = "1.1.0.1";
+static const char *libdglib_version_str = "1.1.0.2";
 
 const char EXPORT *libdglib_getversion(char *buff)
 {

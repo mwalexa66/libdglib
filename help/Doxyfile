@@ -390,7 +390,8 @@ EXCLUDE_SYMBOLS        =
 EXAMPLE_PATH           = ../samples
 
 
-EXAMPLE_PATTERNS       = sample_*.c
+EXAMPLE_PATTERNS       = sample_*.c \
+                         teste6b.c
 
 
 EXAMPLE_RECURSIVE      = NO

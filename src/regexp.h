@@ -134,7 +134,9 @@ typedef size_t dg_pcre2_size;
 #define DG_PCRE2_NOTEOL                    0x00000002UL /**< End of subject is not end-of-line. */
 #define DG_PCRE2_NOTEMPTY                  0x00000004UL /**< Empty string is not a valid match. */
 #define DG_PCRE2_NOTEMPTY_ATSTART          0x00000008UL /**< Empty string at @c startoffset is not valid. */
+#define DG_PCRE2_DFA_SHORTEST              0x00000040UL /**< Return only the shortest match in @ref dg_pcre2_dfa_match. */
 #define DG_PCRE2_COPY_MATCHED_SUBJECT      0x00004000UL /**< Copy matched subject into @ref dg_pcre2_match_data. */
+#define DG_PCRE2_NO_DFA                    0x00008000UL /**< Bypass the Lazy DFA cache and force the backtracking VM. */
 /** @} */
 
 /** @name Substitution Options
@@ -160,18 +162,21 @@ typedef size_t dg_pcre2_size;
 #define DG_PCRE2_INFO_NAMEENTRYSIZE        14U /**< Byte width of each name table entry (@c dg_pcre2_uint32). */
 #define DG_PCRE2_INFO_NAMETABLE            15U /**< Pointer to sorted PCRE2 name table (@c dg_pcre2_sptr). */
 #define DG_PCRE2_INFO_SIZE                 18U /**< Approximate compiled bytecode size in bytes (@c size_t). */
+#define DG_PCRE2_INFO_DFA_ELIGIBLE         20U /**< Non-zero if pattern compiled into the Lazy DFA engine (@c dg_pcre2_uint32). */
+#define DG_PCRE2_INFO_DFA_STATES           21U /**< Number of states currently cached in the Lazy DFA (@c dg_pcre2_uint32). */
 /** @} */
 
 /** @name Config Selectors (dg_pcre2_config)
  * @{ */
 #define DG_PCRE2_CONFIG_BSR                0U  /**< @c \\R convention (1 = any newline). */
-#define DG_PCRE2_CONFIG_JIT                1U  /**< JIT availability (0 = bytecode VM). */
+#define DG_PCRE2_CONFIG_JIT                1U  /**< JIT availability (0 = bytecode VM + Lazy DFA). */
 #define DG_PCRE2_CONFIG_NEWLINE            4U  /**< Default newline convention. */
 #define DG_PCRE2_CONFIG_PARENSLIMIT        6U  /**< Default parenthesis nesting limit. */
 #define DG_PCRE2_CONFIG_MATCHLIMIT         7U  /**< Default match step limit. */
 #define DG_PCRE2_CONFIG_DEPTHLIMIT         8U  /**< Default lookaround depth limit. */
 #define DG_PCRE2_CONFIG_UNICODE            9U  /**< Unicode / UTF support (1 = enabled). */
 #define DG_PCRE2_CONFIG_VERSION            11U /**< Engine version string. */
+#define DG_PCRE2_CONFIG_DFA                12U /**< Lazy DFA state-cache engine availability (1 = enabled). */
 /** @} */
 
 /** @name UTF Conversion Flags (dg_utf* routines)
@@ -648,6 +653,39 @@ int EXPORT dg_pcre2_match(
     dg_pcre2_match_data *match_data,
     dg_pcre2_match_context *mcontext);
 
+/**
+ * @brief Execute a compiled pattern using the linear-time Lazy DFA state engine.
+ *
+ * Matches @c pcre2_dfa_match(). Runs on-the-fly subset construction over the
+ * compiled Thompson NFA with a bounded transition state cache for O(n) matching
+ * immune to catastrophic backtracking. Does not extract numbered sub-captures;
+ * group 0 (`ovector[0..1]`) receives the matched span. Falls back transparently
+ * to the bytecode VM if the pattern uses non-regular features (backreferences,
+ * lookarounds, atomic groups, or UTF multi-byte mode).
+ *
+ * @param code        Compiled pattern handle.
+ * @param subject     Pointer to subject bytes.
+ * @param length      Subject length in bytes, or @ref DG_PCRE2_ZERO_TERMINATED.
+ * @param startoffset Byte offset within @p subject at which to begin searching.
+ * @param options     Bitwise OR of match flags (@c DG_PCRE2_ANCHORED, @c DG_PCRE2_DFA_SHORTEST, etc.).
+ * @param match_data  Match data block receiving the full-match span in `ovector[0..1]`.
+ * @param mcontext    Optional match context, or @c NULL.
+ * @param workspace   Optional caller workspace array (accepted for PCRE2 compatibility; may be @c NULL).
+ * @param wscount     Number of elements in @p workspace (may be 0).
+ * @return @c 1 on match (`ovector[0..1]` populated), @ref DG_PCRE2_ERROR_NOMATCH if no match,
+ *         or another negative @c DG_PCRE2_ERROR_* code on error.
+ */
+int EXPORT dg_pcre2_dfa_match(
+    const dg_pcre2_code *code,
+    dg_pcre2_sptr subject,
+    dg_pcre2_size length,
+    dg_pcre2_size startoffset,
+    dg_pcre2_uint32 options,
+    dg_pcre2_match_data *match_data,
+    dg_pcre2_match_context *mcontext,
+    int *workspace,
+    dg_pcre2_size wscount);
+
 /* ========================================================================= */
 /* PCRE2-compatible Substring Extraction & Substitution API                  */
 /* ========================================================================= */
@@ -890,6 +928,44 @@ int EXPORT dg_regnamed_group(const dg_pcre2_code *re, const char *name);
  * @param max_steps Maximum steps per search (0 disables the limit).
  */
 void EXPORT dg_regset_match_limit(dg_pcre2_code *re, unsigned long max_steps);
+
+/**
+ * @brief Configure the maximum number of states cached by a pattern's Lazy DFA.
+ *
+ * The default cache budget is 4096 states per compiled pattern. When the cache
+ * fills, it is flushed and lazily rebuilt on demand so memory stays strictly
+ * bounded. Pass @c 0 to disable the Lazy DFA for @p re (forcing pure VM execution).
+ *
+ * @param re         Compiled pattern handle.
+ * @param max_states Maximum cached DFA states (`0` = disable Lazy DFA).
+ */
+void EXPORT dg_regset_dfa_cache_limit(dg_pcre2_code *re, unsigned long max_states);
+
+/**
+ * @brief Match or search a subject using the O(n) Lazy DFA engine directly.
+ *
+ * Ideal for high-speed boolean validation, large-buffer scanning, and ReDoS-safe
+ * matching when capture groups `1..N` are not required. Pass @c NULL for both
+ * @p out_start and @p out_end for maximum-throughput boolean matching. Falls back
+ * transparently to the VM if the pattern uses non-regular features.
+ *
+ * @param re           Compiled pattern handle.
+ * @param subject      Subject byte buffer.
+ * @param len          Subject length in bytes, or @ref DG_REGEXP_NT for NUL-terminated.
+ * @param start_offset Byte offset at which to begin searching.
+ * @param exec_opts    Bitwise OR of @c DG_PCRE2_* execution flags (including @c DG_PCRE2_DFA_SHORTEST).
+ * @param out_start    Optional output receiving match start byte offset.
+ * @param out_end      Optional output receiving match end byte offset (exclusive).
+ * @return @c 1 on match, @c 0 on no match, or a negative @c DG_PCRE2_ERROR_* code on error.
+ */
+int EXPORT dg_regmatch_dfa(
+    const dg_pcre2_code *re,
+    const char *subject,
+    size_t len,
+    size_t start_offset,
+    dg_pcre2_uint32 exec_opts,
+    size_t *out_start,
+    size_t *out_end);
 
 /**
  * @brief Search for the first match of @p re in @p subject starting at @p start_offset.
@@ -1770,6 +1846,7 @@ int EXPORT dg_pcre2_get_error_message_16(
 #define PCRE2_NOTEOL                     DG_PCRE2_NOTEOL
 #define PCRE2_NOTEMPTY                   DG_PCRE2_NOTEMPTY
 #define PCRE2_NOTEMPTY_ATSTART           DG_PCRE2_NOTEMPTY_ATSTART
+#define PCRE2_DFA_SHORTEST               DG_PCRE2_DFA_SHORTEST
 #define PCRE2_COPY_MATCHED_SUBJECT       DG_PCRE2_COPY_MATCHED_SUBJECT
 
 #define PCRE2_SUBSTITUTE_GLOBAL           DG_PCRE2_SUBSTITUTE_GLOBAL
@@ -1838,6 +1915,7 @@ int EXPORT dg_pcre2_get_error_message_16(
 #define pcre2_get_ovector_count_8           dg_pcre2_get_ovector_count
 #define pcre2_get_startchar_8               dg_pcre2_get_startchar
 #define pcre2_match_8                       dg_pcre2_match
+#define pcre2_dfa_match_8                   dg_pcre2_dfa_match
 #define pcre2_substring_number_from_name_8  dg_pcre2_substring_number_from_name
 #define pcre2_substring_length_bynumber_8   dg_pcre2_substring_length_bynumber
 #define pcre2_substring_length_byname_8     dg_pcre2_substring_length_byname
@@ -1899,7 +1977,8 @@ int EXPORT dg_pcre2_get_error_message_16(
 #  define pcre2_get_ovector_pointer         dg_pcre2_get_ovector_pointer_16
 #  define pcre2_get_ovector_count           dg_pcre2_get_ovector_count_16
 #  define pcre2_get_startchar               dg_pcre2_get_startchar_16
-#  define pcre2_match                       dg_pcre2_match_16
+#  define pcre2_match                       dg_pcre2_match
+#  define pcre2_dfa_match                   dg_pcre2_dfa_match_16
 #  define pcre2_substring_number_from_name  dg_pcre2_substring_number_from_name_16
 #  define pcre2_substring_length_bynumber   dg_pcre2_substring_length_bynumber_16
 #  define pcre2_substring_length_byname     dg_pcre2_substring_length_byname_16
@@ -1922,6 +2001,7 @@ int EXPORT dg_pcre2_get_error_message_16(
 #  define pcre2_get_ovector_count           dg_pcre2_get_ovector_count
 #  define pcre2_get_startchar               dg_pcre2_get_startchar
 #  define pcre2_match                       dg_pcre2_match
+#  define pcre2_dfa_match                   dg_pcre2_dfa_match
 #  define pcre2_substring_number_from_name  dg_pcre2_substring_number_from_name
 #  define pcre2_substring_length_bynumber   dg_pcre2_substring_length_bynumber
 #  define pcre2_substring_length_byname     dg_pcre2_substring_length_byname
