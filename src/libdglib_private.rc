@@ -23,7 +23,7 @@ FILETYPE VFT_DLL
       VALUE "LegalCopyright", "(C) 1989-2026 Dogging God in Thailand"
       VALUE "LegalTrademarks", ""
       VALUE "OriginalFilename", "libdglib.dll"
-      VALUE "ProductName", "Dogging God 89 Library"
+      VALUE "ProductName", "Dogging God 89 Library (MIT OpenSource)"
       VALUE "ProductVersion", "1.1.0.2"
     }
   }
