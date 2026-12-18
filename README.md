@@ -1,30 +1,49 @@
 # Dogging God 89 Library (`libdglib`)
 
-**`libdglib`** (v1.1.0.1) is a standalone, zero-dependency, strict **ANSI C89/C90** utility, data-structures, parser, networking, and systems library designed to build cleanly anywhere — from Windows DLLs and Linux/POSIX static archives to Delphi / Free Pascal applications and embedded targets.
+**`libdglib`** (**v1.2.0.0**) is a standalone, zero-dependency, strict **ANSI C89/C90** data-structures, parsers, sorting, networking, aeronautical engineering, and cross-platform systems library designed to build cleanly anywhere — from Windows DLLs and Linux/POSIX shared/static libraries to C++11–C++20, Delphi, Free Pascal, and embedded targets.
 
 ## Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **51 core modules** (`1,563` exported DLL symbols).
-- **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll`), import library (`libdglib.dll.a` + `libdglib_def.def`), or static archive (`libdglib_static.a`).
-- **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call global teardown via `dglib_shutdown()`.
-- **C++ & Delphi / Free Pascal ready** — mutable `user_ctx` pointers on comparators, destructors, SAX/traversal callbacks, and a compiler-verified [`wrappers/libdglib.pas`](wrappers/libdglib.pas) import unit (`$POINTERMATH OFF`, C ABI alignment verified across Win32 & Win64).
-- **Cross-platform OS wrappers** — Win32/Win64 and POSIX (Linux/macOS/BSD) support for memory-mapped I/O, extended-length 32K UNC paths, physical RAM queries, high-resolution 64-bit ticks, multithreading, 32 KiB buffered logging, TCP/UDP servers & clients, and an Angry IP Scanner-style multithreaded network scanner.
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **54 core modules** (**1,659** exported DLL symbols).
+- **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll` + `libdglib.dll.a` + `libdglib_def.def`), POSIX/Linux versioned shared library (`libdglib.so.1.2.0.0`), or static archive (`libdglib_static.a`).
+- **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), iterative traversals, and one-call global teardown via `dglib_shutdown()`.
+- **Multi-language ready**:
+  - **C++11–C++20**: header-only RAII wrapper [`wrappers/libdgcpp.h`](wrappers/libdgcpp.h) wrapping all 54 modules inline under `namespace dg`.
+  - **Delphi & Free Pascal**: compiler-verified DLL import unit [`wrappers/libdglib.pas`](wrappers/libdglib.pas) (`$POINTERMATH OFF`, C ABI alignment verified across Win32 & Win64, native `TStream` counterparts for all C `FILE *` dump/stream routines).
+  - **Standalone Native Pascal E6B**: zero-DLL native Delphi / `{$MODE OBJFPC}` flight computer unit [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas) (`TE6B` class with 280+ inline conversion methods and embedded WMM2005/2020/2025 tables).
+- **Reentrant callbacks everywhere** — mutable `user_ctx` pointers forwarded to all comparators, destructors, SAX parsers, directory walkers, and thread/network/scanner callbacks.
 
 ---
 
-## Module Overview (51 Core Modules)
+## Module Overview (54 Core Modules)
 
-| Category | Modules |
+| Category | Modules & Key Capabilities |
 | :--- | :--- |
-| **Lists, Stacks, Queues & Arrays** | `slist`, `dlist`, `stack`, `queue`, `rbuf`, `parray` |
-| **Trees, Sets, Heaps & Spatial** | `avl`, `rbtree`, `avlset`, `heap`, `skiplist`, `btree`, `kdtree`, `trie`, `dom` |
-| **Graphs & Connectivity** | `digraph` (BFS/DFS/Dijkstra/TSP), `dsu` (Union-Find) |
-| **Hash, Cache, Bitset & Filters** | `htab` (slab-pooled + hysteresis), `mmap`, `lru`, `bitset`, `bloom` |
-| **Memory & String Buffers** | `mpool`, `arena`, `sbuf`, `dgmem` |
-| **SAX & DOM Parsers** | `json`, `xml`, `html`, `css`, `csv`, `ini`, `netrc`, `httpconf`, `smbconf`, `sqconf` |
-| **Text, Regex, Encoding & File I/O** | `regexp`, `cconv`, `dgstr` (narrow & `_w`, allocating & `_ip` in-place), `dggetline`, `dgmapline`, `dgfilemap` |
-| **System, Math, Crypto & CLI** | `dggetopt`, `dgdatetime` (Delphi `TDateTime` + offsets + Easter/Moon + 64-bit ticks), `dgpath` (allocating & `_buf` zero-alloc + 32K UNC), `dgfft`, `dghash` (CRC32/MD5/SHA-1/SHA-256/HMAC/GUID) |
-| **Threading, Logging & Networking** | `dgthread`, `dglog` (32 KiB buffered singleton/instance logger), `dgnet` (multithreaded TCP & UDP servers/clients), `dgscan` (multithreaded IPv4/CIDR & port scanner), `version` |
+| **Lists, Stacks, Queues & Arrays** | `slist` (natural mergesort), `dlist`, `stack`, `queue`, `rbuf`, `parray` (slab-pooled) |
+| **Sorting & Searching** | `dgsort` — non-recursive Introsort (`dg_qsort`: Tukey Ninther + Hoare + 3-way DNF + Heapsort fallback), Ciura-gap `dg_shellsort`, strictly stable iterative multi-key `dg_mergesort` / `dg_mergesort_buf`, iterative `dg_bsearch` / `dg_bsearch_index` / `dg_lower_bound` / `dg_upper_bound` / `dg_is_sorted` (all with `user_ctx`) |
+| **Trees, Sets, Heaps & Spatial** | `avl`, `rbtree`, `avlset` (union/intersection/diff/subset), `heap`, `skiplist`, `btree` (file offset indexer), `kdtree` (1-NN/K-NN/radius/box/3D ECEF), `trie`, `dom` |
+| **Graphs & Connectivity** | `digraph` (BFS, DFS, Dijkstra shortest path & TSP), `dsu` (iterative path-halving Union-Find & Kruskal MST) |
+| **Hash, Cache, Bitset & Filters** | `htab` (slab-pooled + load hysteresis), `mmap` (multimap), `lru` (O(1) bounded cache), `bitset` (SBO), `bloom` |
+| **Memory & String Buffers** | `mpool` (fixed-block slab pool), `arena` (chained bump allocator), `sbuf` (256-byte slab-pooled string builder), `dgmem` (host RAM query, heap compaction & `dg_defrag`) |
+| **SAX & DOM Parsers** | `json`, `xml`, `html` (O(1) ID lookup & crawler), `css` (selector matching & minifier), `csv` (RFC-4180 CSV/TSV/DSV), `ini` (Hex/Base64), `netrc`, `httpconf`, `smbconf`, `sqconf` |
+| **Text, Regex, Encoding & Fast I/O** | `regexp` (PCRE2-style NFA + **RE2-style Lazy DFA** & Thompson PikeVM ReDoS-safe engine), `cconv` (UTF-8/16/32, CP125x, ISO-8859, KOI8, CP874), `dgstr` (narrow & `_w`, allocating & zero-alloc `_ip` BASIC helpers, BMH search), `dggetline`, `dgmapline` (multi-GB/s memory-mapped line reader), `dgfilemap` (endian-aware bounds-checked binary mmap reader) |
+| **Aeronautical Engineering (`e6b`)** | `e6b` — full E6B flight computer & aviation physics engine (see dedicated section below; also compiles standalone without the rest of the library, plus native zero-DLL Pascal [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas)) |
+| **Filesystem, System, Math & Crypto** | `dgpath` (Delphi `TPath`-style allocating & `_buf` zero-alloc, Win32 32K UNC, `mkdir_p` & `rmdir_r`), `dgdirlist` (iterative `ls`/`find` directory walker with narrow & `_w` `FindFirstFileW`/POSIX backends, glob wildcards, sorting & callbacks), `dggetopt` (GNU `getopt_long` narrow & `_w` + auto `--help`), `dgdatetime` (Delphi `TDateTime`, calendar offsets, Easter/Moon & 64-bit QPC/monotonic ticks), `dgfft` (Radix-2 & prime Bluestein FFT + convolution), `dghash` (CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs) |
+| **Threading, Logging & Networking** | `dgthread` (Win32/POSIX threads, mutex, events, drift-free periodic timer & perf counters), `dglog` (thread-safe 32 KiB buffered file/console/callback logger with append/overwrite modes), `dgnet` (multithreaded TCP & UDP servers/clients), `dgscan` (Angry IP Scanner-style multithreaded IPv4/CIDR & port scanner), `version` (`dglib_shutdown()`) |
+
+---
+
+## Aeronautical Engineering Module (`e6b.h` / `e6b.c` & `dg.math.e6b.pas`)
+
+A complete, reentrant, strict ANSI C89 flight computer & navigation engine (also mirrored 1:1 as a standalone native Delphi / Free Pascal class `TE6B` in [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas)):
+
+- **Atmosphere & Airspeed**: 3-layer ICAO Doc 7488 ISA atmosphere (`-5 km` to `32 km`), ISA deviation, pressure altitude, dry & humid density altitude, true altitude, freezing level, cloud base, compressible Saint-Venant TAS/IAS/Mach conversions, TAT/SAT recovery, and QFE/QNH altimetry.
+- **Navigation, Geodesy & Solar**: Great-circle distance/bearing/offset, 3D Cartesian/spherical/polar transforms (`CtoS`/`StoC`/`StoCe`/`C2P`/`P2C`), exact SLERP great-circle interpolation & midpoint, RNAV cross-track & along-track error (XTE/ATD), 2-radial GC intersection, ETP & PNR, wind triangle & runway wind components, VHF radio horizon, DME slant-to-ground distance, solar azimuth/elevation, and NOAA sunrise/sunset/civil twilight.
+- **VNAV, Turns & Weight/Balance**: Top-of-descent (TOD), climb gradient to ROC, coordinated turn radius/rate/load factor, standard-rate bank angle, and multi-station weight & balance CG solver.
+- **Weather Decoding**: Zero-dependency **METAR / SPECI / TAF** parser supporting winds/gusts/variable sectors, metric & fractional SM visibility, ceilings/clouds/CB/TCU, `RMK Tsnnnsnnn` precise temperatures, `Q`/`A` altimeters, and `BECMG`/`TEMPO`/`FM`/`PROB` forecast groups.
+- **3-Table Step-Climb Flight Performance Engine**: Multi-phase climb, step-climb cruise, and descent range/fuel/time integrator using climb/cruise/descent performance multimaps, ICAO reserve & contingency fuel budgeting, and Cost Index (`CI`) speed/fuel-flow optimization.
+- **World Magnetic Model (`WMM2005` / `WMM2020` / `WMM2025`)**: Fully reentrant degree-12 spherical harmonic geomagnetic model verified against all 12 official NOAA/BGS WMM2025 test vectors (`< 0.02°` and `< 1.5 nT`), with aviation sign convention (`West = +`, `East = -`, radians) and automatic epoch selection (`E6B_WMM_AUTO`).
+- **282 Exact Unit Conversion Macros** (and inline `TE6B` methods in Pascal): Temperature, distance & flight levels, area, mass/fuel density, pressure, volume, speed, reciprocal heading, and safe inverse trig.
 
 ---
 
@@ -32,7 +51,7 @@
 
 ### Windows (MinGW / TDM-GCC)
 ```bat
-:: Build both release DLL (lib/libdglib.dll) and static library (lib/libdglib_static.a)
+:: Build both release DLL (lib/libdglib.dll) and static archive (lib/libdglib_static.a)
 mingw32-make all
 
 :: Or build individually (BUILD=release or BUILD=debug)
@@ -45,16 +64,27 @@ mingw32-make rebuild
 
 ### Linux / macOS / POSIX
 ```sh
-# Static archive (lib/libdglib_static.a)
-make -f Makefile.static BUILD=release
+# Build versioned shared library (lib/libdglib.so.1.2.0.0) and static archive (lib/libdglib_static.a)
+make all
 
-# All-in-one modular sample runner + Valgrind leak check
-cd samples
-sh ./makeall.sh
+# Or individually
+make -f Makefile.so BUILD=release
+make -f Makefile.static BUILD=release
 ```
 
-### Running the Samples
-All 50 modular samples can be compiled individually (`samples/make*.bat` / `samples/make*.sh`) or together via the `dggetopt`-driven combined runner:
+> **Static Archive Linking Note (`libdglib_static.a`):**
+> Static `.a` archives do not embed transitive system library dependencies. When linking against `libdglib_static.a`, include the platform system libraries on your linker command line:
+> - **Windows (MinGW / TDM-GCC)**: `lib/libdglib_static.a -lm -lws2_32`
+> - **Linux / POSIX**: `lib/libdglib_static.a -lm -lpthread`
+>
+> Linking against the shared `libdglib.dll` or `libdglib.so` resolves these automatically.
+
+---
+
+## Samples & Valgrind Testing
+
+All **52** modular sample suites can be compiled standalone (`samples/make*.bat` / `samples/make*.sh`) or together via the `dggetopt`-driven all-in-one runner:
+
 ```bat
 cd samples
 makeall.bat
@@ -62,22 +92,31 @@ sample_all.exe --help
 sample_all.exe --all
 ```
 
-Standalone Angry IP Scanner-style CLI utility (`sample_dgscan`):
-```bat
-cd samples
-makedgscan.bat
-sample_dgscan.exe -r 192.168.1.0/24 -p 22,80,443,445,3389 -t 64 -w 250
-```
-
-### Delphi / Free Pascal
-Add `wrappers/libdglib.pas` to your `uses` clause and place `lib/libdglib.dll` alongside your executable (or `libdglib.so` / `libdglib.dylib` on Linux/macOS).
-
-### Documentation (Doxygen)
+Linux + Valgrind leak verification:
 ```sh
-cd help
-doxygen Doxyfile
+cd samples
+sh ./makeall.sh
+sh ./makedgdirlist.sh      # Valgrind check for iterative directory lister (narrow & _w)
+sh ./makee6b.sh            # Standalone E6B flight computer + Valgrind check
 ```
-Opens generated HTML API documentation (with all 51 cross-linked examples) at `help/html/index.html`.
+
+Standalone CLI tools included in `samples/`:
+- **Network Scanner** (`sample_dgscan`): `sample_dgscan.exe -r 192.168.1.0/24 -p 22,80,443,445,3389 -t 64 -w 250`
+- **E6B Flight Computer** (`teste6b`): `teste6b.exe --all` (runs all E6B + B77W performance + 12 NOAA WMM2025 vectors + 282 unit macro tests)
+
+---
+
+## Wrappers & Documentation
+
+- **C++11–C++20**: `#include "wrappers/libdgcpp.h"` (header-only inline classes in `namespace dg` with `dg::LibraryGuard` RAII teardown).
+- **Delphi / Free Pascal (DLL)**: add `wrappers/libdglib.pas` to your `uses` clause and deploy `libdglib.dll` (or `libdglib.so` / `libdglib.dylib`).
+- **Delphi / Free Pascal (Standalone E6B, Zero DLL)**: add `wrappers/dg.math.e6b.pas` to your `uses` clause and call `TE6B.*` class methods directly.
+- **Doxygen HTML API Reference**:
+  ```sh
+  cd help
+  doxygen Doxyfile
+  ```
+  Generates cross-linked documentation for all 54 modules and all examples at `help/html/index.html` with 0 warnings.
 
 ---
 

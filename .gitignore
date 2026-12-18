@@ -28,6 +28,7 @@ build/
 *.dll
 !Makefile.dll
 *.so
+!Makefile.so
 *.so.*
 *.dylib
 *.a

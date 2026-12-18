@@ -87,6 +87,7 @@
 #include "dgfilemap.h"
 #include "dgfft.h"
 #include "dgdatetime.h"
+#include "dgdirlist.h"
 #include "dgpath.h"
 #include "dgmem.h"
 #include "dghash.h"

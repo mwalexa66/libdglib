@@ -23,7 +23,7 @@
 
 /**
  * @file libdgcpp.h
- * @brief Header-only C++11/14/17/20 object-oriented wrapper for all 53
+ * @brief Header-only C++11/14/17/20 object-oriented wrapper for all 54
  *        @c libdglib modules (100% inline, RAII handles, move semantics).
  *
  * Usage:
@@ -54,7 +54,7 @@
 #include <string>
 #include <utility>
 
-/* Pull in all 53 libdglib C headers cleanly without C compat macro clashes */
+/* Pull in all 54 libdglib C headers cleanly without C compat macro clashes */
 #ifndef DG_STR_NO_COMPAT
 #  define DG_STR_NO_COMPAT
 #endif
@@ -3145,6 +3145,23 @@ public:
     static inline size_t lower_bound(const void * key, const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_lower_bound(key, base, nmemb, size, cmp, user_ctx); }
     static inline size_t upper_bound(const void * key, const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_upper_bound(key, base, nmemb, size, cmp, user_ctx); }
     static inline int is_sorted(const void * base, size_t nmemb, size_t size, dg_sort_cmp_fn cmp, void * user_ctx = nullptr) { return ::dg_is_sorted(base, nmemb, size, cmp, user_ctx); }
+};
+
+// ===========================================================================
+// DirList (dgdirlist.h - 10 wrapped routines)
+// ===========================================================================
+class DirList {
+public:
+    static inline void options_init(dg_dirlist_options * opts) { ::dg_dirlist_options_init(opts); }
+    static inline void options_init_w(dg_dirlist_options_w * opts) { ::dg_dirlist_options_init_w(opts); }
+    static inline int scan(const char * root_dir, const dg_dirlist_options * opts = nullptr, dg_dirlist_stats * out_stats = nullptr) { return ::dg_dirlist_scan(root_dir, opts, out_stats); }
+    static inline int scan_w(const wchar_t * root_dir, const dg_dirlist_options_w * opts = nullptr, dg_dirlist_stats * out_stats = nullptr) { return ::dg_dirlist_scan_w(root_dir, opts, out_stats); }
+    static inline int list(const char * root_dir, const char * pattern, unsigned int flags, dg_dirlist_on_directory_found on_dir, dg_dirlist_on_file_found on_file, void * user_ctx = nullptr) { return ::dg_dirlist_list(root_dir, pattern, flags, on_dir, on_file, user_ctx); }
+    static inline int list_w(const wchar_t * root_dir, const wchar_t * pattern, unsigned int flags, dg_dirlist_on_directory_found_w on_dir, dg_dirlist_on_file_found_w on_file, void * user_ctx = nullptr) { return ::dg_dirlist_list_w(root_dir, pattern, flags, on_dir, on_file, user_ctx); }
+    static inline int match(const char * pattern, const char * str, int icase = 0) { return ::dg_dirlist_match(pattern, str, icase); }
+    static inline int match_w(const wchar_t * pattern, const wchar_t * str, int icase = 0) { return ::dg_dirlist_match_w(pattern, str, icase); }
+    static inline char * format_mode(unsigned int mode, char * buf) { return ::dg_dirlist_format_mode(mode, buf); }
+    static inline char * format_size(dg_dl_u64 bytes, char * buf, size_t cap) { return ::dg_dirlist_format_size(bytes, buf, cap); }
 };
 
 // ===========================================================================

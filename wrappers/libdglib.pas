@@ -266,6 +266,20 @@ const
   DG_SCAN_FLAG_RST_IS_ALIVE = $0004;
   { --- dgsort.h --- }
   DG_SORT_NOT_FOUND = High(NativeUInt);
+  { --- dgdirlist.h --- }
+  DG_DIRLIST_CONTINUE     = 0;
+  DG_DIRLIST_STOP         = 1;
+  DG_DIRLIST_SKIP_DIR     = 2;
+  DG_DIRLIST_RECURSIVE    = $0001;
+  DG_DIRLIST_SHOW_HIDDEN  = $0002;
+  DG_DIRLIST_ICASE        = $0004;
+  DG_DIRLIST_FOLLOW_LINKS = $0008;
+  DG_DIRLIST_MATCH_DIRS   = $0010;
+  DG_DIRLIST_DIRS_FIRST   = $0020;
+  DG_DIRLIST_SORT_NAME    = $0040;
+  DG_DIRLIST_SORT_SIZE    = $0080;
+  DG_DIRLIST_SORT_MTIME   = $0100;
+  DG_DIRLIST_SORT_DESC    = $0200;
   { --- e6b.h --- }
   E6B_PI = 3.1415926535897932384626433832795;
   E6B_HALF_PI = 1.5707963267948966192313216916398;
@@ -728,6 +742,8 @@ type
   dg_datetime      = Double;
   dg_dt_i64        = Int64;
   dg_dt_u64        = UInt64;
+  dg_dl_u64        = UInt64;
+  dg_dl_i64        = Int64;
   e6b_i64          = Int64;
   e6b_u64          = UInt64;
   dg_hash_u32      = LongWord;
@@ -1258,6 +1274,11 @@ type
   PPdg_udp_client = ^Pdg_udp_client;
   Pdg_udp_server = ^dg_udp_server;
   PPdg_udp_server = ^Pdg_udp_server;
+  Pdg_dirlist_entry = ^dg_dirlist_entry;
+  Pdg_dirlist_entry_w = ^dg_dirlist_entry_w;
+  Pdg_dirlist_options = ^dg_dirlist_options;
+  Pdg_dirlist_options_w = ^dg_dirlist_options_w;
+  Pdg_dirlist_stats = ^dg_dirlist_stats;
   Pdg_scanner = ^dg_scanner;
   PPdg_scanner = ^Pdg_scanner;
   Pdg_pcre2_code = ^dg_pcre2_code;
@@ -1392,6 +1413,13 @@ type
   dg_scan_complete_fn = procedure(stats: Pdg_scan_stats; cancelled: cint; user_ctx: Pointer); cdecl;
   { --- dgsort.h --- }
   dg_sort_cmp_fn = function(a: Pointer; b: Pointer; user_ctx: Pointer): cint; cdecl;
+  { --- dgdirlist.h --- }
+  dg_dirlist_on_directory_found = function(entry: Pdg_dirlist_entry; user_ctx: Pointer): cint; cdecl;
+  dg_dirlist_on_file_found = function(entry: Pdg_dirlist_entry; user_ctx: Pointer): cint; cdecl;
+  dg_dirlist_on_error = function(path: PAnsiChar; err_code: cint; user_ctx: Pointer): cint; cdecl;
+  dg_dirlist_on_directory_found_w = function(entry: Pdg_dirlist_entry_w; user_ctx: Pointer): cint; cdecl;
+  dg_dirlist_on_file_found_w = function(entry: Pdg_dirlist_entry_w; user_ctx: Pointer): cint; cdecl;
+  dg_dirlist_on_error_w = function(path: pcwchar; err_code: cint; user_ctx: Pointer): cint; cdecl;
   { --- regexp.h --- }
   dg_regexp_iter_fn = function(match: Pdg_regexp_match; subject: PAnsiChar; user_ctx: Pointer): cint; cdecl;
   dg_regexp_replace_fn = function(match: Pdg_regexp_match; subject: PAnsiChar; out_repl_len: psize_t; user_ctx: Pointer): PAnsiChar; cdecl;
@@ -2132,6 +2160,72 @@ type
     on_progress: dg_scan_progress_fn;
     on_complete: dg_scan_complete_fn;
     user_ctx: Pointer;
+  end;
+
+  { --- dgdirlist.h --- }
+  dg_dirlist_entry = record
+    name: PAnsiChar;
+    full_path: PAnsiChar;
+    dir_path: PAnsiChar;
+    depth: size_t;
+    size: dg_dl_u64;
+    mtime_sec: dg_dl_i64;
+    ctime_sec: dg_dl_i64;
+    atime_sec: dg_dl_i64;
+    mode: cuint;
+    attrs: cuint;
+    is_dir: cint;
+    is_file: cint;
+    is_symlink: cint;
+    is_hidden: cint;
+    is_readonly: cint;
+  end;
+
+  dg_dirlist_entry_w = record
+    name: pcwchar;
+    full_path: pcwchar;
+    dir_path: pcwchar;
+    depth: size_t;
+    size: dg_dl_u64;
+    mtime_sec: dg_dl_i64;
+    ctime_sec: dg_dl_i64;
+    atime_sec: dg_dl_i64;
+    mode: cuint;
+    attrs: cuint;
+    is_dir: cint;
+    is_file: cint;
+    is_symlink: cint;
+    is_hidden: cint;
+    is_readonly: cint;
+  end;
+
+  dg_dirlist_options = record
+    flags: cuint;
+    max_depth: size_t;
+    pattern: PAnsiChar;
+    on_dir: dg_dirlist_on_directory_found;
+    on_file: dg_dirlist_on_file_found;
+    on_error: dg_dirlist_on_error;
+    user_ctx: Pointer;
+  end;
+
+  dg_dirlist_options_w = record
+    flags: cuint;
+    max_depth: size_t;
+    pattern: pcwchar;
+    on_dir: dg_dirlist_on_directory_found_w;
+    on_file: dg_dirlist_on_file_found_w;
+    on_error: dg_dirlist_on_error_w;
+    user_ctx: Pointer;
+  end;
+
+  dg_dirlist_stats = record
+    dirs_visited: size_t;
+    dirs_matched: size_t;
+    files_matched: size_t;
+    total_bytes: dg_dl_u64;
+    errors: size_t;
+    aborted: cint;
   end;
 
   { --- e6b.h --- }
@@ -3956,6 +4050,18 @@ function dg_bsearch_index(key: Pointer; base: Pointer; nmemb: size_t; size: size
 function dg_lower_bound(key: Pointer; base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'dg_lower_bound';
 function dg_upper_bound(key: Pointer; base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'dg_upper_bound';
 function dg_is_sorted(base: Pointer; nmemb: size_t; size: size_t; cmp: dg_sort_cmp_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_is_sorted';
+
+{ --- dgdirlist.h --- }
+procedure dg_dirlist_options_init(opts: Pdg_dirlist_options); cdecl; external LIBDGLIB_DLL name 'dg_dirlist_options_init';
+procedure dg_dirlist_options_init_w(opts: Pdg_dirlist_options_w); cdecl; external LIBDGLIB_DLL name 'dg_dirlist_options_init_w';
+function dg_dirlist_scan(root_dir: PAnsiChar; opts: Pdg_dirlist_options; out_stats: Pdg_dirlist_stats): cint; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_scan';
+function dg_dirlist_scan_w(root_dir: pcwchar; opts: Pdg_dirlist_options_w; out_stats: Pdg_dirlist_stats): cint; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_scan_w';
+function dg_dirlist_list(root_dir: PAnsiChar; pattern: PAnsiChar; flags: cuint; on_dir: dg_dirlist_on_directory_found; on_file: dg_dirlist_on_file_found; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_list';
+function dg_dirlist_list_w(root_dir: pcwchar; pattern: pcwchar; flags: cuint; on_dir: dg_dirlist_on_directory_found_w; on_file: dg_dirlist_on_file_found_w; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_list_w';
+function dg_dirlist_match(pattern: PAnsiChar; str: PAnsiChar; icase: cint): cint; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_match';
+function dg_dirlist_match_w(pattern: pcwchar; str: pcwchar; icase: cint): cint; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_match_w';
+function dg_dirlist_format_mode(mode: cuint; buf: PAnsiChar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_format_mode';
+function dg_dirlist_format_size(bytes: dg_dl_u64; buf: PAnsiChar; cap: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_dirlist_format_size';
 
 { --- e6b.h --- }
 function e6b_ground_speed(distance_in_nm: cdouble; flight_time_in_ms: cdouble): cdouble; cdecl; external LIBDGLIB_DLL name 'e6b_ground_speed';

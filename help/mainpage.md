@@ -22,7 +22,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 
 ### Design Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 53 core modules.
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 54 core modules.
 - **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
 - **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
 - **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20 header-only RAII) and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
@@ -96,7 +96,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 ### Text, Regex, Encoding & High-Speed File I/O
 | Module | Header | Sample | Description |
 | :--- | :--- | :--- | :--- |
-| **Regular Expressions** | regexp.h | @ref sample_regexp.c | Fast NFA/backtracking regex engine with capture groups & Unicode support |
+| **Regular Expressions** | regexp.h | @ref sample_regexp.c | PCRE2-compatible NFA/backtracking + RE2-style Lazy DFA & Thompson PikeVM ReDoS-safe engine with captures & Unicode |
 | **Charset Conversion** | cconv.h | @ref sample_cconv.c | Multi-codepage (UTF-8/16/32, CP125x, ISO-8859, KOI8-R, CP874) converter |
 | **Extended Strings** | dgstr.h | @ref sample_dgstr.c | Portable `strlcpy`, `strtok_r`, BMH `strcasestr`/`memmem`, allocating & zero-alloc in-place (`_ip`) BASIC helpers (narrow & `_w`) |
 | **Getline** | dggetline.h | @ref sample_dggetline.c | Portable `getline`/`getdelim`, pooled `sbuf` reader, Unicode `_w` & Win32 size probe |
@@ -109,8 +109,9 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 | **Command-Line Parser** | dggetopt.h | @ref sample_all.c | Enriched GNU-compatible `getopt_long` (narrow & `_w`) with auto-formatted `--help` |
 | **Date & Time** | dgdatetime.h | @ref sample_dgdatetime.c | Delphi `TDateTime` toolkit, C `<time.h>` interop, Julian/Easter/Moon & 64-bit ticks |
 | **Path & Filesystem** | dgpath.h | @ref sample_dgpath.c | Delphi `TPath`-style user dirs, Win32 32K UNC paths, `mkdir_p` & recursive `rmdir_r` |
+| **Directory Listing** | dgdirlist.h | @ref sample_dgdirlist.c | Iterative `ls`/`find` directory walker (narrow & `_w` `FindFirstFileW`/POSIX), wildcards, `ls -l` sorting, subtree pruning & callbacks |
 | **Fast Fourier Transform** | dgfft.h | @ref sample_dgfft.c | O(N log N) Radix-2 & arbitrary prime Bluestein FFT, windows & fast convolution |
-| **E6B Flight Computer** | e6b.h | @ref teste6b.c | Aviation E6B math engine (compressible TAS/IAS/Mach, ISA/PA/DA/TAT/QFE, wind triangle, great-circle geodesy/SLERP/XTE/intersection, ETP/PNR, solar/twilight, METAR/TAF decoder, 282 unit macros; also compiles standalone) |
+| **E6B Flight Computer** | e6b.h | @ref teste6b.c | Aeronautical engineering engine (compressible TAS/IAS/Mach, ISA/PA/DA/TAT/QFE, wind triangle, great-circle geodesy/SLERP/XTE/intersection, ETP/PNR, solar/twilight, METAR/TAF decoder, 3-table step-climb flight performance with Cost Index, WMM2005/2020/2025 geomagnetic variation, 282 unit macros; also standalone & native Delphi `dg.math.e6b.pas`) |
 | **Hashes, CRC & GUIDs** | dghash.h | @ref sample_dghash.c | CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs |
 | **Multithreading** | dgthread.h | @ref sample_dgthread.c | Win32/POSIX threads, mutex, events, drift-free periodic/event timer & perf counters |
 | **TCP/IP & UDP Networking** | dgnet.h | @ref sample_dgnet.c | Multithreaded TCP & UDP servers (worker pools on `dgthread`) and TCP/UDP clients |

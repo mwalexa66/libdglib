@@ -88,6 +88,7 @@ int dglog_test(int argc, char *argv[]);
 int dgnet_test(int argc, char *argv[]);
 int dgscan_test(int argc, char *argv[]);
 int dgsort_test(int argc, char *argv[]);
+int dgdirlist_test(int argc, char *argv[]);
 
 #ifdef __cplusplus
 }
