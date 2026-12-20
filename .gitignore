@@ -4,6 +4,13 @@
 
 # Build outputs & intermediate object/resource files
 build/
+.vs/
+msvc/bin/
+msvc/obj/
+msvc/x64/
+msvc/Win32/
+msvc/Debug/
+msvc/Release/
 *.o
 *.obj
 *.gch

@@ -49,7 +49,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SAMPLE_COUNT 52
+#define SAMPLE_COUNT 53
 
 typedef int (*sample_entry_fn)(int argc, char *argv[]);
 
@@ -128,7 +128,8 @@ static const sample_descriptor g_samples[SAMPLE_COUNT] = {
     { "net",      '2', "Multithreaded TCP/IP & UDP servers & clients",    dgnet_test,         NULL               },
     { "scan",     '3', "Angry IP Scanner-style multithreaded IP scanner", dgscan_test,        NULL               },
     { "dgsort",   '4', "Introsort/qsort, Shellsort, Mergesort & bsearch", dgsort_test,        NULL               },
-    { "dirlist",  '5', "Iterative ls/find directory lister & wildcards",  dgdirlist_test,     NULL               }
+    { "dirlist",  '5', "Iterative ls/find directory lister & wildcards",  dgdirlist_test,     NULL               },
+    { "passwd",   '6', "Strong Chrome-like & phonetic password generator",dgpasswd_test,      NULL               }
 };
 
 typedef struct run_record {
@@ -173,7 +174,7 @@ int main(int argc, char *argv[])
     opts[2].has_arg = DG_NO_ARGUMENT;
     opts[2].flag    = &g_flag_all;
     opts[2].val     = 'A';
-    opts[2].desc    = "Run all 50 modular sample test suites";
+    opts[2].desc    = "Run all 53 modular sample test suites";
 
     opts[3].name    = "file";
     opts[3].has_arg = DG_REQUIRED_ARGUMENT;
@@ -185,7 +186,7 @@ int main(int argc, char *argv[])
     opts[4].has_arg = DG_NO_ARGUMENT;
     opts[4].flag    = &g_flag_list;
     opts[4].val     = 0; /* Long-only boolean flag (flag != NULL, val == 0) */
-    opts[4].desc    = "List all 50 sample modules with short/long switches";
+    opts[4].desc    = "List all 53 sample modules with short/long switches";
 
     ostr_pos = 0;
     optstring[ostr_pos++] = 'h';
@@ -232,7 +233,7 @@ int main(int argc, char *argv[])
     }
 
     if (g_flag_version) {
-        printf("%s version %s (54 core modules, %d modular sample suites)\n",
+        printf("%s version %s (56 core modules, %d modular sample suites)\n",
                libdglib_getname(NULL), libdglib_getversion(NULL), SAMPLE_COUNT);
         if (!g_flag_help && !g_flag_list && !g_flag_all) {
             any_selected = 0;

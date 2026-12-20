@@ -22,8 +22,8 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 
 ### Design Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 54 core modules.
-- **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 56 core modules.
+- **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), Visual Studio 2022 DLL/static libraries (`msvc/libdglib.sln`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
 - **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
 - **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20 header-only RAII) and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
 - **Cross-platform OS wrappers** — transparent Win32/Win64 and POSIX (Linux/macOS/BSD) support for memory-mapped I/O, extended-length UNC paths, physical RAM queries, high-resolution 64-bit ticks, and multithreading.
@@ -113,6 +113,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 | **Fast Fourier Transform** | dgfft.h | @ref sample_dgfft.c | O(N log N) Radix-2 & arbitrary prime Bluestein FFT, windows & fast convolution |
 | **E6B Flight Computer** | e6b.h | @ref teste6b.c | Aeronautical engineering engine (compressible TAS/IAS/Mach, ISA/PA/DA/TAT/QFE, wind triangle, great-circle geodesy/SLERP/XTE/intersection, ETP/PNR, solar/twilight, METAR/TAF decoder, 3-table step-climb flight performance with Cost Index, WMM2005/2020/2025 geomagnetic variation, 282 unit macros; also standalone & native Delphi `dg.math.e6b.pas`) |
 | **Hashes, CRC & GUIDs** | dghash.h | @ref sample_dghash.c | CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs |
+| **Password Generator** | dgpasswd.h | @ref sample_dgpasswd.c | CSPRNG strong Chrome-like & built-in phonetic easy-to-remember password generator (narrow & `_w`, optional upper/symbol/digit salting & entropy estimator) |
 | **Multithreading** | dgthread.h | @ref sample_dgthread.c | Win32/POSIX threads, mutex, events, drift-free periodic/event timer & perf counters |
 | **TCP/IP & UDP Networking** | dgnet.h | @ref sample_dgnet.c | Multithreaded TCP & UDP servers (worker pools on `dgthread`) and TCP/UDP clients |
 | **TCP/IP Network Scanner** | dgscan.h | @ref sample_dgscan.c | Angry IP Scanner-style multithreaded IPv4/CIDR & port scanner core (sync & async GUI callbacks) |
@@ -137,7 +138,8 @@ int main(void)
 ```
 
 ### Building & Linking
-- **Windows DLL**: `mingw32-make -f Makefile.dll BUILD=release` → `lib/libdglib.dll`, `lib/libdglib_def.def`, `lib/libdglib.dll.a`
+- **Windows DLL (MinGW)**: `mingw32-make -f Makefile.dll BUILD=release` → `lib/libdglib.dll`, `lib/libdglib_def.def`, `lib/libdglib.dll.a`
+- **Windows Visual Studio Community 2022**: open `msvc/libdglib.sln` (builds `libdglib.dll` + `libdglib.lib` and `libdglib_static.lib` for `Win32` and `x64`, `Debug` and `Release`)
 - **Linux / POSIX Shared Library (`.so`)**: `make -f Makefile.so BUILD=release` → `lib/libdglib.so.1.2.0.0` (`lib/libdglib.so.1`, `lib/libdglib.so`)
 - **Static Archive**: `mingw32-make -f Makefile.static BUILD=release` (or `make -f Makefile.static`) → `lib/libdglib_static.a`
 - **Top-Level Convenience**: `mingw32-make` (Windows: DLL + static) or `make` (Linux/POSIX: `.so` + static)

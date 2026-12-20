@@ -4,18 +4,18 @@
 
 ## Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **54 core modules** (**1,659** exported DLL symbols).
-- **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll` + `libdglib.dll.a` + `libdglib_def.def`), POSIX/Linux versioned shared library (`libdglib.so.1.2.0.0`), or static archive (`libdglib_static.a`).
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **56 core modules** (**1,663** exported DLL symbols).
+- **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll` + `libdglib.dll.a` + `libdglib_def.def`), MSVC static/DLL libraries (`msvc/libdglib.sln`), POSIX/Linux versioned shared library (`libdglib.so.1.2.0.0`), or static archive (`libdglib_static.a`).
 - **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), iterative traversals, and one-call global teardown via `dglib_shutdown()`.
 - **Multi-language ready**:
-  - **C++11–C++20**: header-only RAII wrapper [`wrappers/libdgcpp.h`](wrappers/libdgcpp.h) wrapping all 54 modules inline under `namespace dg`.
+  - **C++11–C++20**: header-only RAII wrapper [`wrappers/libdgcpp.h`](wrappers/libdgcpp.h) wrapping all 56 modules inline under `namespace dg`.
   - **Delphi & Free Pascal**: compiler-verified DLL import unit [`wrappers/libdglib.pas`](wrappers/libdglib.pas) (`$POINTERMATH OFF`, C ABI alignment verified across Win32 & Win64, native `TStream` counterparts for all C `FILE *` dump/stream routines).
   - **Standalone Native Pascal E6B**: zero-DLL native Delphi / `{$MODE OBJFPC}` flight computer unit [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas) (`TE6B` class with 280+ inline conversion methods and embedded WMM2005/2020/2025 tables).
 - **Reentrant callbacks everywhere** — mutable `user_ctx` pointers forwarded to all comparators, destructors, SAX parsers, directory walkers, and thread/network/scanner callbacks.
 
 ---
 
-## Module Overview (54 Core Modules)
+## Module Overview (56 Core Modules)
 
 | Category | Modules & Key Capabilities |
 | :--- | :--- |
@@ -28,7 +28,7 @@
 | **SAX & DOM Parsers** | `json`, `xml`, `html` (O(1) ID lookup & crawler), `css` (selector matching & minifier), `csv` (RFC-4180 CSV/TSV/DSV), `ini` (Hex/Base64), `netrc`, `httpconf`, `smbconf`, `sqconf` |
 | **Text, Regex, Encoding & Fast I/O** | `regexp` (PCRE2-style NFA + **RE2-style Lazy DFA** & Thompson PikeVM ReDoS-safe engine), `cconv` (UTF-8/16/32, CP125x, ISO-8859, KOI8, CP874), `dgstr` (narrow & `_w`, allocating & zero-alloc `_ip` BASIC helpers, BMH search), `dggetline`, `dgmapline` (multi-GB/s memory-mapped line reader), `dgfilemap` (endian-aware bounds-checked binary mmap reader) |
 | **Aeronautical Engineering (`e6b`)** | `e6b` — full E6B flight computer & aviation physics engine (see dedicated section below; also compiles standalone without the rest of the library, plus native zero-DLL Pascal [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas)) |
-| **Filesystem, System, Math & Crypto** | `dgpath` (Delphi `TPath`-style allocating & `_buf` zero-alloc, Win32 32K UNC, `mkdir_p` & `rmdir_r`), `dgdirlist` (iterative `ls`/`find` directory walker with narrow & `_w` `FindFirstFileW`/POSIX backends, glob wildcards, sorting & callbacks), `dggetopt` (GNU `getopt_long` narrow & `_w` + auto `--help`), `dgdatetime` (Delphi `TDateTime`, calendar offsets, Easter/Moon & 64-bit QPC/monotonic ticks), `dgfft` (Radix-2 & prime Bluestein FFT + convolution), `dghash` (CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs) |
+| **Filesystem, System, Math & Crypto** | `dgpath` (Delphi `TPath`-style allocating & `_buf` zero-alloc, Win32 32K UNC, `mkdir_p` & `rmdir_r`), `dgdirlist` (iterative `ls`/`find` directory walker with narrow & `_w` `FindFirstFileW`/POSIX backends, glob wildcards, sorting & callbacks), `dggetopt` (GNU `getopt_long` narrow & `_w` + auto `--help`), `dgdatetime` (Delphi `TDateTime`, calendar offsets, Easter/Moon & 64-bit QPC/monotonic ticks), `dgfft` (Radix-2 & prime Bluestein FFT + convolution), `dghash` (CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs), `dgpasswd` (strong Chrome-like & built-in phonetic easy-to-remember password generator with optional upper/symbol/digit salting & entropy estimator, narrow & `_w`) |
 | **Threading, Logging & Networking** | `dgthread` (Win32/POSIX threads, mutex, events, drift-free periodic timer & perf counters), `dglog` (thread-safe 32 KiB buffered file/console/callback logger with append/overwrite modes), `dgnet` (multithreaded TCP & UDP servers/clients), `dgscan` (Angry IP Scanner-style multithreaded IPv4/CIDR & port scanner), `version` (`dglib_shutdown()`) |
 
 ---
@@ -62,6 +62,15 @@ mingw32-make -f Makefile.static BUILD=release
 mingw32-make rebuild
 ```
 
+### Windows (Microsoft Visual Studio Community 2022)
+Open [`msvc/libdglib.sln`](msvc/libdglib.sln) in **Visual Studio Community 2022** (supports `Win32` and `x64`, `Debug` and `Release`), or build from a Developer Command Prompt:
+```bat
+msbuild msvc\libdglib.sln /p:Configuration=Release /p:Platform=x64
+msbuild msvc\libdglib.sln /p:Configuration=Release /p:Platform=Win32
+```
+- **DLL project (`libdglib_dll`)**: outputs `msvc\bin\<Platform>\<Configuration>\libdglib.dll` and import library `libdglib.lib`.
+- **Static library project (`libdglib_static`)**: outputs `msvc\bin\<Platform>\<Configuration>\libdglib_static.lib` (link `ws2_32.lib` in consuming apps).
+
 ### Linux / macOS / POSIX
 ```sh
 # Build versioned shared library (lib/libdglib.so.1.2.0.0) and static archive (lib/libdglib_static.a)
@@ -83,7 +92,7 @@ make -f Makefile.static BUILD=release
 
 ## Samples & Valgrind Testing
 
-All **52** modular sample suites can be compiled standalone (`samples/make*.bat` / `samples/make*.sh`) or together via the `dggetopt`-driven all-in-one runner:
+All **53** modular sample suites can be compiled standalone (`samples/make*.bat` / `samples/make*.sh`) or together via the `dggetopt`-driven all-in-one runner:
 
 ```bat
 cd samples
@@ -97,6 +106,7 @@ Linux + Valgrind leak verification:
 cd samples
 sh ./makeall.sh
 sh ./makedgdirlist.sh      # Valgrind check for iterative directory lister (narrow & _w)
+sh ./makedgpasswd.sh       # Valgrind check for strong & phonetic password generator (narrow & _w)
 sh ./makee6b.sh            # Standalone E6B flight computer + Valgrind check
 ```
 
@@ -116,7 +126,7 @@ Standalone CLI tools included in `samples/`:
   cd help
   doxygen Doxyfile
   ```
-  Generates cross-linked documentation for all 54 modules and all examples at `help/html/index.html` with 0 warnings.
+  Generates cross-linked documentation for all 56 modules and all examples at `help/html/index.html` with 0 warnings.
 
 ---
 

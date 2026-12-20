@@ -209,6 +209,12 @@ const
   DG_GUID_FMT_LOWER = 0;
   DG_GUID_FMT_UPPER = 1;
   DG_GUID_FMT_BRACES = 2;
+  { --- dgpasswd.h --- }
+  DG_PASSWD_SALT_NONE = $00;
+  DG_PASSWD_SALT_ALL = $01;
+  DG_PASSWD_SALT_UPPER = $02;
+  DG_PASSWD_SALT_DIGIT = $04;
+  DG_PASSWD_SALT_SYMBOL = $08;
   { --- dgthread.h --- }
   DG_WAIT_INFINITE = $FFFFFFFF;
   DG_WAIT_OK = 0;
@@ -3886,6 +3892,12 @@ function dg_guid_format(g: Pdg_guid; buf: PAnsiChar; cap: size_t; flags: cint): 
 function dg_guid_parse(str: PAnsiChar; out_: Pdg_guid): cint; cdecl; external LIBDGLIB_DLL name 'dg_guid_parse';
 function dg_guid_compare(a: Pdg_guid; b: Pdg_guid): cint; cdecl; external LIBDGLIB_DLL name 'dg_guid_compare';
 function dg_guid_is_nil(g: Pdg_guid): cint; cdecl; external LIBDGLIB_DLL name 'dg_guid_is_nil';
+
+{ --- dgpasswd.h --- }
+procedure dg_password_generate(strongbuf: PAnsiChar; strongbuf_len: size_t; easybuf: PAnsiChar; easybuf_len: size_t; easypwd_salt: cint); cdecl; external LIBDGLIB_DLL name 'dg_password_generate';
+procedure dg_password_generate_w(strongbuf: pcwchar; strongbuf_len: size_t; easybuf: pcwchar; easybuf_len: size_t; easypwd_salt: cint); cdecl; external LIBDGLIB_DLL name 'dg_password_generate_w';
+function dg_password_entropy(pwd: PAnsiChar): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_password_entropy';
+function dg_password_entropy_w(pwd: pcwchar): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_password_entropy_w';
 
 { --- dgthread.h --- }
 function dg_mutex_create: Pdg_mutex; cdecl; external LIBDGLIB_DLL name 'dg_mutex_create';

@@ -4440,6 +4440,60 @@ public:
     inline dg_udp_server *raw() noexcept { return s_; }
 };
 
+class Password {
+public:
+    static inline void generate(char *strongbuf, std::size_t strongbuf_len,
+                                char *easybuf, std::size_t easybuf_len,
+                                int easypwd_salt = DG_PASSWD_SALT_NONE) noexcept {
+        ::dg_password_generate(strongbuf, strongbuf_len, easybuf, easybuf_len, easypwd_salt);
+    }
+    static inline void generate_w(wchar_t *strongbuf, std::size_t strongbuf_len,
+                                  wchar_t *easybuf, std::size_t easybuf_len,
+                                  int easypwd_salt = DG_PASSWD_SALT_NONE) noexcept {
+        ::dg_password_generate_w(strongbuf, strongbuf_len, easybuf, easybuf_len, easypwd_salt);
+    }
+    static inline std::string strong(std::size_t length = 16) {
+        std::string out(length, '\0');
+        if (length > 0) {
+            ::dg_password_generate(&out[0], length + 1, nullptr, 0, DG_PASSWD_SALT_NONE);
+        }
+        return out;
+    }
+    static inline std::string easy(std::size_t length = 12, int salt = DG_PASSWD_SALT_NONE) {
+        std::string out(length, '\0');
+        if (length > 0) {
+            ::dg_password_generate(nullptr, 0, &out[0], length + 1, salt);
+        }
+        return out;
+    }
+    static inline std::wstring strong_w(std::size_t length = 16) {
+        std::wstring out(length, L'\0');
+        if (length > 0) {
+            ::dg_password_generate_w(&out[0], length + 1, nullptr, 0, DG_PASSWD_SALT_NONE);
+        }
+        return out;
+    }
+    static inline std::wstring easy_w(std::size_t length = 12, int salt = DG_PASSWD_SALT_NONE) {
+        std::wstring out(length, L'\0');
+        if (length > 0) {
+            ::dg_password_generate_w(nullptr, 0, &out[0], length + 1, salt);
+        }
+        return out;
+    }
+    static inline double entropy(const char *pwd) noexcept {
+        return ::dg_password_entropy(pwd);
+    }
+    static inline double entropy(const std::string &pwd) noexcept {
+        return ::dg_password_entropy(pwd.c_str());
+    }
+    static inline double entropy_w(const wchar_t *pwd) noexcept {
+        return ::dg_password_entropy_w(pwd);
+    }
+    static inline double entropy_w(const std::wstring &pwd) noexcept {
+        return ::dg_password_entropy_w(pwd.c_str());
+    }
+};
+
 } // namespace dg
 
 #endif // LIBDGCPP_H

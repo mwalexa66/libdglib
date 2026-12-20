@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- config file for services -->
+<root>
+  <entry>
+    <id>ID1</id>
+    <values date="Today" skip="1"/>
+    <services>
+      <service name=-"https">
+        <port>8080</port>
+      </service>
+    </services>
+  </entry>
+  <entry>
+    <id>ID2</id>
+    <values date="Today" skip="0"/>
+    <services>
+      <service name=-"http">
+        <port>80</port>
+      </service>
+    </services>
+  </entry>
+</root>

@@ -1,0 +1,267 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A1B2C3D4-E5F6-4789-ABCD-100000000001}</ProjectGuid>
+    <RootNamespace>libdglib_dll</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)bin\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)obj\dll\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>libdglib</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <AdditionalIncludeDirectories>..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_DEBUG;BUILDING_DLL=1;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <CompileAs>CompileAsC</CompileAs>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>false</SDLCheck>
+      <AdditionalIncludeDirectories>..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;NDEBUG;BUILDING_DLL=1;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <CompileAs>CompileAsC</CompileAs>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <AdditionalIncludeDirectories>..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_DEBUG;BUILDING_DLL=1;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <CompileAs>CompileAsC</CompileAs>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>false</SDLCheck>
+      <AdditionalIncludeDirectories>..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;BUILDING_DLL=1;_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <CompileAs>CompileAsC</CompileAs>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\arena.c" />
+    <ClCompile Include="..\src\avl.c" />
+    <ClCompile Include="..\src\avlset.c" />
+    <ClCompile Include="..\src\bitset.c" />
+    <ClCompile Include="..\src\bloom.c" />
+    <ClCompile Include="..\src\btree.c" />
+    <ClCompile Include="..\src\cconv.c" />
+    <ClCompile Include="..\src\css.c" />
+    <ClCompile Include="..\src\csv.c" />
+    <ClCompile Include="..\src\dgdatetime.c" />
+    <ClCompile Include="..\src\dgdirlist.c" />
+    <ClCompile Include="..\src\dgfft.c" />
+    <ClCompile Include="..\src\dgfilemap.c" />
+    <ClCompile Include="..\src\dggetline.c" />
+    <ClCompile Include="..\src\dggetopt.c" />
+    <ClCompile Include="..\src\dghash.c" />
+    <ClCompile Include="..\src\dglog.c" />
+    <ClCompile Include="..\src\dgmapline.c" />
+    <ClCompile Include="..\src\dgmem.c" />
+    <ClCompile Include="..\src\dgnet.c" />
+    <ClCompile Include="..\src\dgpasswd.c" />
+    <ClCompile Include="..\src\dgpath.c" />
+    <ClCompile Include="..\src\dgscan.c" />
+    <ClCompile Include="..\src\dgsort.c" />
+    <ClCompile Include="..\src\dgstr.c" />
+    <ClCompile Include="..\src\dgthread.c" />
+    <ClCompile Include="..\src\digraph.c" />
+    <ClCompile Include="..\src\dlist.c" />
+    <ClCompile Include="..\src\dllmain.c" />
+    <ClCompile Include="..\src\dom.c" />
+    <ClCompile Include="..\src\dsu.c" />
+    <ClCompile Include="..\src\e6b.c" />
+    <ClCompile Include="..\src\heap.c" />
+    <ClCompile Include="..\src\htab.c" />
+    <ClCompile Include="..\src\html.c" />
+    <ClCompile Include="..\src\httpconf.c" />
+    <ClCompile Include="..\src\ini.c" />
+    <ClCompile Include="..\src\json.c" />
+    <ClCompile Include="..\src\kdtree.c" />
+    <ClCompile Include="..\src\lru.c" />
+    <ClCompile Include="..\src\mmap.c" />
+    <ClCompile Include="..\src\mpool.c" />
+    <ClCompile Include="..\src\netrc.c" />
+    <ClCompile Include="..\src\parray.c" />
+    <ClCompile Include="..\src\queue.c" />
+    <ClCompile Include="..\src\rbtree.c" />
+    <ClCompile Include="..\src\rbuf.c" />
+    <ClCompile Include="..\src\regexp.c" />
+    <ClCompile Include="..\src\sbuf.c" />
+    <ClCompile Include="..\src\skiplist.c" />
+    <ClCompile Include="..\src\slist.c" />
+    <ClCompile Include="..\src\smbconf.c" />
+    <ClCompile Include="..\src\sqconf.c" />
+    <ClCompile Include="..\src\stack.c" />
+    <ClCompile Include="..\src\trie.c" />
+    <ClCompile Include="..\src\version.c" />
+    <ClCompile Include="..\src\xml.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\arena.h" />
+    <ClInclude Include="..\src\avl.h" />
+    <ClInclude Include="..\src\avlset.h" />
+    <ClInclude Include="..\src\bitset.h" />
+    <ClInclude Include="..\src\bloom.h" />
+    <ClInclude Include="..\src\btree.h" />
+    <ClInclude Include="..\src\cconv.h" />
+    <ClInclude Include="..\src\css.h" />
+    <ClInclude Include="..\src\csv.h" />
+    <ClInclude Include="..\src\dgdatetime.h" />
+    <ClInclude Include="..\src\dgdirlist.h" />
+    <ClInclude Include="..\src\dgfft.h" />
+    <ClInclude Include="..\src\dgfilemap.h" />
+    <ClInclude Include="..\src\dggetline.h" />
+    <ClInclude Include="..\src\dggetopt.h" />
+    <ClInclude Include="..\src\dghash.h" />
+    <ClInclude Include="..\src\dglog.h" />
+    <ClInclude Include="..\src\dgmapline.h" />
+    <ClInclude Include="..\src\dgmem.h" />
+    <ClInclude Include="..\src\dgnet.h" />
+    <ClInclude Include="..\src\dgpasswd.h" />
+    <ClInclude Include="..\src\dgpath.h" />
+    <ClInclude Include="..\src\dgscan.h" />
+    <ClInclude Include="..\src\dgsort.h" />
+    <ClInclude Include="..\src\dgstr.h" />
+    <ClInclude Include="..\src\dgthread.h" />
+    <ClInclude Include="..\src\digraph.h" />
+    <ClInclude Include="..\src\dlist.h" />
+    <ClInclude Include="..\src\dom.h" />
+    <ClInclude Include="..\src\dsu.h" />
+    <ClInclude Include="..\src\e6b.h" />
+    <ClInclude Include="..\src\heap.h" />
+    <ClInclude Include="..\src\htab.h" />
+    <ClInclude Include="..\src\html.h" />
+    <ClInclude Include="..\src\httpconf.h" />
+    <ClInclude Include="..\src\ini.h" />
+    <ClInclude Include="..\src\json.h" />
+    <ClInclude Include="..\src\kdtree.h" />
+    <ClInclude Include="..\src\libdglib.h" />
+    <ClInclude Include="..\src\lru.h" />
+    <ClInclude Include="..\src\mmap.h" />
+    <ClInclude Include="..\src\mpool.h" />
+    <ClInclude Include="..\src\netrc.h" />
+    <ClInclude Include="..\src\parray.h" />
+    <ClInclude Include="..\src\queue.h" />
+    <ClInclude Include="..\src\rbtree.h" />
+    <ClInclude Include="..\src\rbuf.h" />
+    <ClInclude Include="..\src\regexp.h" />
+    <ClInclude Include="..\src\sbuf.h" />
+    <ClInclude Include="..\src\skiplist.h" />
+    <ClInclude Include="..\src\slist.h" />
+    <ClInclude Include="..\src\smbconf.h" />
+    <ClInclude Include="..\src\sqconf.h" />
+    <ClInclude Include="..\src\stack.h" />
+    <ClInclude Include="..\src\trie.h" />
+    <ClInclude Include="..\src\version.h" />
+    <ClInclude Include="..\src\xml.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\src\libdglib_private.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

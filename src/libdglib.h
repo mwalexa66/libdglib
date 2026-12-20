@@ -91,6 +91,7 @@
 #include "dgpath.h"
 #include "dgmem.h"
 #include "dghash.h"
+#include "dgpasswd.h"
 #include "dgstr.h"
 #include "dgthread.h"
 #include "dglog.h"
