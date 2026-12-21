@@ -112,8 +112,23 @@ static int dg_is_ascii_space(unsigned char c)
 
 static int dg_is_ascii_space_w(wchar_t c)
 {
-    return (c == (wchar_t)' '  || c == (wchar_t)'\t' || c == (wchar_t)'\n' ||
-            c == (wchar_t)'\r' || c == (wchar_t)'\v' || c == (wchar_t)'\f') ? 1 : 0;
+    unsigned long cp = (unsigned long)c;
+    if (cp <= 0x20UL) {
+        return (cp == ' ' || cp == '\t' || cp == '\n' ||
+                cp == '\r' || cp == '\v' || cp == '\f') ? 1 : 0;
+    }
+    return (cp == 0x00A0UL || cp == 0x1680UL ||
+            (cp >= 0x2000UL && cp <= 0x200AUL) ||
+            cp == 0x2028UL || cp == 0x2029UL ||
+            cp == 0x202FUL || cp == 0x205FUL || cp == 0x3000UL) ? 1 : 0;
+}
+
+static void dg_wfill_spaces(wchar_t *dst, size_t count)
+{
+    size_t i;
+    for (i = 0; i < count; i++) {
+        dst[i] = (wchar_t)' ';
+    }
 }
 
 /* 256-bit delimiter bitset helpers for O(1) multi-delimiter tokenization */
@@ -1353,6 +1368,21 @@ wchar_t EXPORT *dg_strrev_w(wchar_t *s)
         l++;
         r--;
     }
+    /* On Windows NT (UTF-16), restore any reversed surrogate pairs [LO, HI] -> [HI, LO] */
+    if (sizeof(wchar_t) == 2) {
+        size_t i;
+        for (i = 0; i + 1 < len; i++) {
+            unsigned long u0 = ((unsigned long)s[i]) & 0xFFFFUL;
+            unsigned long u1 = ((unsigned long)s[i + 1]) & 0xFFFFUL;
+            if (u0 >= 0xDC00UL && u0 <= 0xDFFFUL &&
+                u1 >= 0xD800UL && u1 <= 0xDBFFUL) {
+                tmp = s[i];
+                s[i] = s[i + 1];
+                s[i + 1] = tmp;
+                i++;
+            }
+        }
+    }
     return s;
 }
 
@@ -1959,4 +1989,378 @@ wchar_t EXPORT *dg_strerase_ip_w(wchar_t *s, size_t pos, size_t count)
     }
     s[pos + tail] = (wchar_t)0;
     return s;
+}
+
+void EXPORT dg_strfree_w(wchar_t *ptr)
+{
+    dg_strfree((void *)ptr);
+}
+
+/****************************************************************************
+ * Text justification (heap-allocated & zero-allocation in-place, narrow/_w)
+ ****************************************************************************/
+char EXPORT *dg_strleft_justify(const char *s, const size_t spaces)
+{
+    size_t len;
+    size_t total;
+    size_t pad;
+    char *out;
+
+    if (s == NULL) {
+        return NULL;
+    }
+    len = strlen(s);
+    total = (spaces > len) ? spaces : len;
+    if (total == ((size_t)-1)) {
+        return NULL;
+    }
+    out = (char *)DG_STR_MALLOC(total + 1);
+    if (out == NULL) {
+        return NULL;
+    }
+    if (len > 0) {
+        memcpy(out, s, len);
+    }
+    pad = total - len;
+    if (pad > 0) {
+        memset(out + len, ' ', pad);
+    }
+    out[total] = '\0';
+    return out;
+}
+
+wchar_t EXPORT *dg_strleft_justify_w(const wchar_t *s, const size_t spaces)
+{
+    size_t len;
+    size_t total;
+    size_t pad;
+    wchar_t *out;
+
+    if (s == NULL) {
+        return NULL;
+    }
+    len = dg_wcslen(s);
+    total = (spaces > len) ? spaces : len;
+    if (total > (((size_t)-1) / sizeof(wchar_t)) - 1) {
+        return NULL;
+    }
+    out = (wchar_t *)DG_STR_MALLOC((total + 1) * sizeof(wchar_t));
+    if (out == NULL) {
+        return NULL;
+    }
+    if (len > 0) {
+        memcpy(out, s, len * sizeof(wchar_t));
+    }
+    pad = total - len;
+    if (pad > 0) {
+        dg_wfill_spaces(out + len, pad);
+    }
+    out[total] = (wchar_t)0;
+    return out;
+}
+
+char EXPORT *dg_strcenter(const char *s, const size_t spaces)
+{
+    size_t len;
+    size_t total;
+    size_t pad;
+    size_t left_pad;
+    size_t right_pad;
+    char *out;
+
+    if (s == NULL) {
+        return NULL;
+    }
+    len = strlen(s);
+    total = (spaces > len) ? spaces : len;
+    if (total == ((size_t)-1)) {
+        return NULL;
+    }
+    out = (char *)DG_STR_MALLOC(total + 1);
+    if (out == NULL) {
+        return NULL;
+    }
+    pad = total - len;
+    left_pad = pad / 2;
+    right_pad = pad - left_pad;
+    if (left_pad > 0) {
+        memset(out, ' ', left_pad);
+    }
+    if (len > 0) {
+        memcpy(out + left_pad, s, len);
+    }
+    if (right_pad > 0) {
+        memset(out + left_pad + len, ' ', right_pad);
+    }
+    out[total] = '\0';
+    return out;
+}
+
+wchar_t EXPORT *dg_strcenter_w(const wchar_t *s, const size_t spaces)
+{
+    size_t len;
+    size_t total;
+    size_t pad;
+    size_t left_pad;
+    size_t right_pad;
+    wchar_t *out;
+
+    if (s == NULL) {
+        return NULL;
+    }
+    len = dg_wcslen(s);
+    total = (spaces > len) ? spaces : len;
+    if (total > (((size_t)-1) / sizeof(wchar_t)) - 1) {
+        return NULL;
+    }
+    out = (wchar_t *)DG_STR_MALLOC((total + 1) * sizeof(wchar_t));
+    if (out == NULL) {
+        return NULL;
+    }
+    pad = total - len;
+    left_pad = pad / 2;
+    right_pad = pad - left_pad;
+    if (left_pad > 0) {
+        dg_wfill_spaces(out, left_pad);
+    }
+    if (len > 0) {
+        memcpy(out + left_pad, s, len * sizeof(wchar_t));
+    }
+    if (right_pad > 0) {
+        dg_wfill_spaces(out + left_pad + len, right_pad);
+    }
+    out[total] = (wchar_t)0;
+    return out;
+}
+
+char EXPORT *dg_strright_justify(const char *s, const size_t spaces)
+{
+    size_t len;
+    size_t total;
+    size_t pad;
+    char *out;
+
+    if (s == NULL) {
+        return NULL;
+    }
+    len = strlen(s);
+    total = (spaces > len) ? spaces : len;
+    if (total == ((size_t)-1)) {
+        return NULL;
+    }
+    out = (char *)DG_STR_MALLOC(total + 1);
+    if (out == NULL) {
+        return NULL;
+    }
+    pad = total - len;
+    if (pad > 0) {
+        memset(out, ' ', pad);
+    }
+    if (len > 0) {
+        memcpy(out + pad, s, len);
+    }
+    out[total] = '\0';
+    return out;
+}
+
+wchar_t EXPORT *dg_strright_justify_w(const wchar_t *s, const size_t spaces)
+{
+    size_t len;
+    size_t total;
+    size_t pad;
+    wchar_t *out;
+
+    if (s == NULL) {
+        return NULL;
+    }
+    len = dg_wcslen(s);
+    total = (spaces > len) ? spaces : len;
+    if (total > (((size_t)-1) / sizeof(wchar_t)) - 1) {
+        return NULL;
+    }
+    out = (wchar_t *)DG_STR_MALLOC((total + 1) * sizeof(wchar_t));
+    if (out == NULL) {
+        return NULL;
+    }
+    pad = total - len;
+    if (pad > 0) {
+        dg_wfill_spaces(out, pad);
+    }
+    if (len > 0) {
+        memcpy(out + pad, s, len * sizeof(wchar_t));
+    }
+    out[total] = (wchar_t)0;
+    return out;
+}
+
+char EXPORT *dg_strleft_justify_ip(char *dst, size_t dst_size, const size_t spaces)
+{
+    size_t max_chars;
+    size_t len;
+    size_t target;
+
+    if (dst == NULL || dst_size == 0) {
+        return NULL;
+    }
+    max_chars = dst_size - 1;
+    len = dg_strnlen(dst, max_chars);
+    dst[len] = '\0';
+
+    target = (spaces <= max_chars) ? spaces : max_chars;
+    if (len >= target) {
+        return dst;
+    }
+    memset(dst + len, ' ', target - len);
+    dst[target] = '\0';
+    return dst;
+}
+
+wchar_t EXPORT *dg_strleft_justify_ip_w(wchar_t *dst, size_t dst_units, const size_t spaces)
+{
+    size_t max_units;
+    size_t len;
+    size_t target;
+
+    if (dst == NULL || dst_units == 0) {
+        return NULL;
+    }
+    max_units = dst_units - 1;
+    len = dg_strnlen_w(dst, max_units);
+    dst[len] = (wchar_t)0;
+
+    target = (spaces <= max_units) ? spaces : max_units;
+    if (len >= target) {
+        return dst;
+    }
+    dg_wfill_spaces(dst + len, target - len);
+    dst[target] = (wchar_t)0;
+    return dst;
+}
+
+char EXPORT *dg_strcenter_ip(char *dst, size_t dst_size, const size_t spaces)
+{
+    size_t max_chars;
+    size_t len;
+    size_t target;
+    size_t pad;
+    size_t left_pad;
+    size_t right_pad;
+
+    if (dst == NULL || dst_size == 0) {
+        return NULL;
+    }
+    max_chars = dst_size - 1;
+    len = dg_strnlen(dst, max_chars);
+    dst[len] = '\0';
+
+    target = (spaces <= max_chars) ? spaces : max_chars;
+    if (len >= target) {
+        return dst;
+    }
+    pad = target - len;
+    left_pad = pad / 2;
+    right_pad = pad - left_pad;
+
+    if (left_pad > 0 && len > 0) {
+        memmove(dst + left_pad, dst, len);
+    }
+    if (left_pad > 0) {
+        memset(dst, ' ', left_pad);
+    }
+    if (right_pad > 0) {
+        memset(dst + left_pad + len, ' ', right_pad);
+    }
+    dst[target] = '\0';
+    return dst;
+}
+
+wchar_t EXPORT *dg_strcenter_ip_w(wchar_t *dst, size_t dst_units, const size_t spaces)
+{
+    size_t max_units;
+    size_t len;
+    size_t target;
+    size_t pad;
+    size_t left_pad;
+    size_t right_pad;
+
+    if (dst == NULL || dst_units == 0) {
+        return NULL;
+    }
+    max_units = dst_units - 1;
+    len = dg_strnlen_w(dst, max_units);
+    dst[len] = (wchar_t)0;
+
+    target = (spaces <= max_units) ? spaces : max_units;
+    if (len >= target) {
+        return dst;
+    }
+    pad = target - len;
+    left_pad = pad / 2;
+    right_pad = pad - left_pad;
+
+    if (left_pad > 0 && len > 0) {
+        memmove(dst + left_pad, dst, len * sizeof(wchar_t));
+    }
+    if (left_pad > 0) {
+        dg_wfill_spaces(dst, left_pad);
+    }
+    if (right_pad > 0) {
+        dg_wfill_spaces(dst + left_pad + len, right_pad);
+    }
+    dst[target] = (wchar_t)0;
+    return dst;
+}
+
+char EXPORT *dg_strright_justify_ip(char *dst, size_t dst_size, const size_t spaces)
+{
+    size_t max_chars;
+    size_t len;
+    size_t target;
+    size_t pad;
+
+    if (dst == NULL || dst_size == 0) {
+        return NULL;
+    }
+    max_chars = dst_size - 1;
+    len = dg_strnlen(dst, max_chars);
+    dst[len] = '\0';
+
+    target = (spaces <= max_chars) ? spaces : max_chars;
+    if (len >= target) {
+        return dst;
+    }
+    pad = target - len;
+    if (len > 0) {
+        memmove(dst + pad, dst, len);
+    }
+    memset(dst, ' ', pad);
+    dst[target] = '\0';
+    return dst;
+}
+
+wchar_t EXPORT *dg_strright_justify_ip_w(wchar_t *dst, size_t dst_units, const size_t spaces)
+{
+    size_t max_units;
+    size_t len;
+    size_t target;
+    size_t pad;
+
+    if (dst == NULL || dst_units == 0) {
+        return NULL;
+    }
+    max_units = dst_units - 1;
+    len = dg_strnlen_w(dst, max_units);
+    dst[len] = (wchar_t)0;
+
+    target = (spaces <= max_units) ? spaces : max_units;
+    if (len >= target) {
+        return dst;
+    }
+    pad = target - len;
+    if (len > 0) {
+        memmove(dst + pad, dst, len * sizeof(wchar_t));
+    }
+    dg_wfill_spaces(dst, pad);
+    dst[target] = (wchar_t)0;
+    return dst;
 }

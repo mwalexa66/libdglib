@@ -64,6 +64,7 @@ void EXPORT dglib_shutdown(void)
     dg_net_shutdown();
     dg_log_global_shutdown();
     sbuf_pool_shutdown();
+    sbuf_pool_shutdown_w();
     dom_pool_shutdown();
     parray_pool_shutdown();
     htab_pool_shutdown();

@@ -323,6 +323,14 @@ public:
     inline int erase(size_t pos, size_t count) { return ::sbuf_erase(handle_, pos, count); }
     inline void truncate(size_t new_len) { ::sbuf_truncate(handle_, new_len); }
     inline void trim() { ::sbuf_trim(handle_); }
+    inline void left_trim() { ::sbuf_left_trim(handle_); }
+    inline void right_trim() { ::sbuf_right_trim(handle_); }
+    inline void left(size_t count) { ::sbuf_left(handle_, count); }
+    inline void right(size_t count) { ::sbuf_right(handle_, count); }
+    inline void mid(size_t start, size_t count) { ::sbuf_mid(handle_, start, count); }
+    inline int left_justify(const size_t spaces) { return ::sbuf_left_justify(handle_, spaces); }
+    inline int center(const size_t spaces) { return ::sbuf_center(handle_, spaces); }
+    inline int right_justify(const size_t spaces) { return ::sbuf_right_justify(handle_, spaces); }
     inline void to_lower() { ::sbuf_to_lower(handle_); }
     inline void to_upper() { ::sbuf_to_upper(handle_); }
     inline int replace(const char * old_sub, const char * new_sub) { return ::sbuf_replace(handle_, old_sub, new_sub); }
@@ -358,6 +366,132 @@ public:
         return (p != nullptr && n > 0) ? std::string(p, n) : std::string();
     }
 };
+
+// ===========================================================================
+// SbufW (sbuf_w.h - 58 wrapped native wchar_t routines)
+// ===========================================================================
+class SbufW {
+private:
+    sbuf_w *handle_;
+    bool owned_;
+
+public:
+    inline SbufW() noexcept : handle_(nullptr), owned_(false) {}
+    inline explicit SbufW(size_t initial_capacity) : handle_(::sbuf_init_w(initial_capacity)), owned_(handle_ != nullptr) {}
+    inline explicit SbufW(const wchar_t *str) : handle_(::sbuf_from_cstr_w(str)), owned_(handle_ != nullptr) {}
+    inline explicit SbufW(const std::wstring &str) : handle_(::sbuf_from_mem_w(str.c_str(), str.size())), owned_(handle_ != nullptr) {}
+    inline explicit SbufW(sbuf_w *raw_handle, bool take_ownership = true) noexcept
+        : handle_(raw_handle), owned_(take_ownership && raw_handle != nullptr) {}
+    inline ~SbufW() noexcept {
+        if (owned_ && handle_ != nullptr) {
+            ::sbuf_kill_w(handle_);
+        }
+    }
+    SbufW(const SbufW &) = delete;
+    SbufW &operator=(const SbufW &) = delete;
+    inline SbufW(SbufW &&other) noexcept : handle_(other.handle_), owned_(other.owned_) {
+        other.handle_ = nullptr;
+        other.owned_ = false;
+    }
+    inline SbufW &operator=(SbufW &&other) noexcept {
+        if (this != &other) {
+            if (owned_ && handle_ != nullptr) {
+                ::sbuf_kill_w(handle_);
+            }
+            handle_ = other.handle_;
+            owned_ = other.owned_;
+            other.handle_ = nullptr;
+            other.owned_ = false;
+        }
+        return *this;
+    }
+
+    inline sbuf_w *raw() noexcept { return handle_; }
+    inline const sbuf_w *raw() const noexcept { return handle_; }
+    inline explicit operator bool() const noexcept { return handle_ != nullptr; }
+    inline sbuf_w *release() noexcept {
+        sbuf_w *p = handle_;
+        handle_ = nullptr;
+        owned_ = false;
+        return p;
+    }
+    inline void reset(sbuf_w *new_handle = nullptr, bool take_ownership = true) noexcept {
+        if (owned_ && handle_ != nullptr) {
+            ::sbuf_kill_w(handle_);
+        }
+        handle_ = new_handle;
+        owned_ = take_ownership && new_handle != nullptr;
+    }
+
+    static inline sbuf_w * init(size_t initial_capacity) { return ::sbuf_init_w(initial_capacity); }
+    static inline sbuf_w * from_cstr(const wchar_t * str) { return ::sbuf_from_cstr_w(str); }
+    static inline sbuf_w * from_mem(const wchar_t * data, size_t len) { return ::sbuf_from_mem_w(data, len); }
+    static inline SbufW from_utf8(const char * utf8) { return SbufW(::sbuf_from_utf8_w(utf8), true); }
+    inline StringBuf to_utf8() const { return StringBuf(::sbuf_to_utf8_w(handle_), true); }
+    inline sbuf_w * clone() const { return ::sbuf_clone_w(handle_); }
+    inline sbuf_w * substr(size_t pos, size_t len) const { return ::sbuf_substr_w(handle_, pos, len); }
+    inline void clear() { ::sbuf_clear_w(handle_); }
+    inline void kill() { if (handle_ != nullptr) { ::sbuf_kill_w(handle_); handle_ = nullptr; owned_ = false; } }
+    static inline void pool_shutdown() { ::sbuf_pool_shutdown_w(); }
+    inline int reserve(size_t additional) { return ::sbuf_reserve_w(handle_, additional); }
+    inline int shrink_to_fit() { return ::sbuf_shrink_to_fit_w(handle_); }
+    inline int append_char(wchar_t c) { return ::sbuf_append_char_w(handle_, c); }
+    inline int append_cstr(const wchar_t * str) { return ::sbuf_append_cstr_w(handle_, str); }
+    inline int append_mem(const wchar_t * data, size_t len) { return ::sbuf_append_mem_w(handle_, data, len); }
+    inline int append_sbuf(const sbuf_w * other) { return ::sbuf_append_sbuf_w(handle_, other); }
+    inline int append_int(long val) { return ::sbuf_append_int_w(handle_, val); }
+    inline int append_uint(unsigned long val) { return ::sbuf_append_uint_w(handle_, val); }
+    template <typename... Args>
+    inline int append_fmt(const wchar_t * fmt, Args &&...args) { return ::sbuf_append_fmt_w(handle_, fmt, std::forward<Args>(args)...); }
+    inline int insert(size_t pos, const wchar_t * str) { return ::sbuf_insert_w(handle_, pos, str); }
+    inline int erase(size_t pos, size_t count) { return ::sbuf_erase_w(handle_, pos, count); }
+    inline void truncate(size_t new_len) { ::sbuf_truncate_w(handle_, new_len); }
+    inline void trim() { ::sbuf_trim_w(handle_); }
+    inline void left_trim() { ::sbuf_left_trim_w(handle_); }
+    inline void right_trim() { ::sbuf_right_trim_w(handle_); }
+    inline void left(size_t count) { ::sbuf_left_w(handle_, count); }
+    inline void right(size_t count) { ::sbuf_right_w(handle_, count); }
+    inline void mid(size_t start, size_t count) { ::sbuf_mid_w(handle_, start, count); }
+    inline int left_justify(const size_t spaces) { return ::sbuf_left_justify_w(handle_, spaces); }
+    inline int center(const size_t spaces) { return ::sbuf_center_w(handle_, spaces); }
+    inline int right_justify(const size_t spaces) { return ::sbuf_right_justify_w(handle_, spaces); }
+    inline void to_lower() { ::sbuf_to_lower_w(handle_); }
+    inline void to_upper() { ::sbuf_to_upper_w(handle_); }
+    inline int replace(const wchar_t * old_sub, const wchar_t * new_sub) { return ::sbuf_replace_w(handle_, old_sub, new_sub); }
+    inline const wchar_t * cstr() const { return ::sbuf_cstr_w(handle_); }
+    inline wchar_t * data() { return ::sbuf_data_w(handle_); }
+    inline size_t len() const { return ::sbuf_len_w(handle_); }
+    inline size_t capacity() const { return ::sbuf_capacity_w(handle_); }
+    inline int is_empty() const { return ::sbuf_is_empty_w(handle_); }
+    inline int is_pooled() const { return ::sbuf_is_pooled_w(handle_); }
+    inline int cmp(const sbuf_w * b) const { return ::sbuf_cmp_w(handle_, b); }
+    inline int cmp_cstr(const wchar_t * str) const { return ::sbuf_cmp_cstr_w(handle_, str); }
+    inline int starts_with(const wchar_t * prefix) const { return ::sbuf_starts_with_w(handle_, prefix); }
+    inline int ends_with(const wchar_t * suffix) const { return ::sbuf_ends_with_w(handle_, suffix); }
+    inline wchar_t * strstr(const wchar_t * needle) const { return ::sbuf_strstr_w(handle_, needle); }
+    inline wchar_t * strchr(wchar_t ch) const { return ::sbuf_strchr_w(handle_, ch); }
+    inline wchar_t * strrchr(wchar_t ch) const { return ::sbuf_strrchr_w(handle_, ch); }
+    inline wchar_t * strpbrk(const wchar_t * accept) const { return ::sbuf_strpbrk_w(handle_, accept); }
+    inline size_t strspn(const wchar_t * accept) const { return ::sbuf_strspn_w(handle_, accept); }
+    inline size_t strcspn(const wchar_t * reject) const { return ::sbuf_strcspn_w(handle_, reject); }
+    inline ssize_t find(const wchar_t * needle, size_t start_pos) const { return ::sbuf_find_w(handle_, needle, start_pos); }
+    inline ssize_t rfind(const wchar_t * needle) const { return ::sbuf_rfind_w(handle_, needle); }
+    inline ssize_t find_char(wchar_t ch, size_t start_pos) const { return ::sbuf_find_char_w(handle_, ch, start_pos); }
+    inline ssize_t rfind_char(wchar_t ch) const { return ::sbuf_rfind_char_w(handle_, ch); }
+    inline wchar_t * strtok(const wchar_t * delims, size_t * cursor) { return ::sbuf_strtok_w(handle_, delims, cursor); }
+    inline int next_token(const wchar_t * delims, size_t * cursor, sbuf_w * out_tok) const { return ::sbuf_next_token_w(handle_, delims, cursor, out_tok); }
+    inline int next_field(wchar_t delim, size_t * cursor, sbuf_w * out_field) const { return ::sbuf_next_field_w(handle_, delim, cursor, out_field); }
+    inline int split_kv(wchar_t sep, sbuf_w * out_key, sbuf_w * out_val) const { return ::sbuf_split_kv_w(handle_, sep, out_key, out_val); }
+
+    inline std::wstring to_std_wstring() const {
+        if (handle_ == nullptr) return std::wstring();
+        const wchar_t *p = ::sbuf_data_w(handle_);
+        std::size_t n = ::sbuf_len_w(handle_);
+        return (p != nullptr && n > 0) ? std::wstring(p, n) : std::wstring();
+    }
+};
+
+using StringBufW = SbufW;
 
 // ===========================================================================
 // PtrArray (parray.h - 37 wrapped routines)
@@ -2319,6 +2453,19 @@ public:
     static inline wchar_t * strmid_w(const wchar_t * s, size_t start, size_t count) { return ::dg_strmid_w(s, start, count); }
     static inline char * strinsert(const char * s, size_t pos, const char * ins) { return ::dg_strinsert(s, pos, ins); }
     static inline wchar_t * strinsert_w(const wchar_t * s, size_t pos, const wchar_t * ins) { return ::dg_strinsert_w(s, pos, ins); }
+    static inline void strfree_w(wchar_t * ptr) { ::dg_strfree_w(ptr); }
+    static inline char * strleft_justify_ip(char * dst, size_t dst_size, const size_t spaces) { return ::dg_strleft_justify_ip(dst, dst_size, spaces); }
+    static inline wchar_t * strleft_justify_ip_w(wchar_t * dst, size_t dst_units, const size_t spaces) { return ::dg_strleft_justify_ip_w(dst, dst_units, spaces); }
+    static inline char * strcenter_ip(char * dst, size_t dst_size, const size_t spaces) { return ::dg_strcenter_ip(dst, dst_size, spaces); }
+    static inline wchar_t * strcenter_ip_w(wchar_t * dst, size_t dst_units, const size_t spaces) { return ::dg_strcenter_ip_w(dst, dst_units, spaces); }
+    static inline char * strright_justify_ip(char * dst, size_t dst_size, const size_t spaces) { return ::dg_strright_justify_ip(dst, dst_size, spaces); }
+    static inline wchar_t * strright_justify_ip_w(wchar_t * dst, size_t dst_units, const size_t spaces) { return ::dg_strright_justify_ip_w(dst, dst_units, spaces); }
+    static inline char * strleft_justify(const char * s, const size_t spaces) { return ::dg_strleft_justify(s, spaces); }
+    static inline wchar_t * strleft_justify_w(const wchar_t * s, const size_t spaces) { return ::dg_strleft_justify_w(s, spaces); }
+    static inline char * strcenter(const char * s, const size_t spaces) { return ::dg_strcenter(s, spaces); }
+    static inline wchar_t * strcenter_w(const wchar_t * s, const size_t spaces) { return ::dg_strcenter_w(s, spaces); }
+    static inline char * strright_justify(const char * s, const size_t spaces) { return ::dg_strright_justify(s, spaces); }
+    static inline wchar_t * strright_justify_w(const wchar_t * s, const size_t spaces) { return ::dg_strright_justify_w(s, spaces); }
 };
 
 // ===========================================================================
@@ -4492,6 +4639,73 @@ public:
     static inline double entropy_w(const std::wstring &pwd) noexcept {
         return ::dg_password_entropy_w(pwd.c_str());
     }
+};
+
+class RegexW {
+    dg_regexp_w *re_;
+public:
+    inline explicit RegexW(dg_regexp_w *raw_re = nullptr) noexcept : re_(raw_re) {}
+    inline explicit RegexW(const wchar_t *pattern, dg_pcre2_uint32 options = 0,
+                           dg_regexp_error_w *err = nullptr) noexcept
+        : re_(::dg_regcompile_w(pattern, options, err)) {}
+    inline explicit RegexW(const std::wstring &pattern, dg_pcre2_uint32 options = 0,
+                           dg_regexp_error_w *err = nullptr) noexcept
+        : re_(::dg_regcompile_len_w(pattern.c_str(), pattern.size(), options, err)) {}
+    inline ~RegexW() noexcept { if (re_) ::dg_regfree_w(re_); }
+    RegexW(const RegexW &) = delete;
+    RegexW &operator=(const RegexW &) = delete;
+    inline RegexW(RegexW &&o) noexcept : re_(o.re_) { o.re_ = nullptr; }
+    inline RegexW &operator=(RegexW &&o) noexcept {
+        if (this != &o) { if (re_) ::dg_regfree_w(re_); re_ = o.re_; o.re_ = nullptr; }
+        return *this;
+    }
+    inline explicit operator bool() const noexcept { return re_ != nullptr; }
+    inline int capture_count() const noexcept { return ::dg_regcapture_count_w(re_); }
+    inline int named_group(const wchar_t *name) const noexcept { return ::dg_regnamed_group_w(re_, name); }
+    inline void set_match_limit(unsigned long max_steps) noexcept { ::dg_regset_match_limit_w(re_, max_steps); }
+    inline void set_dfa_cache_limit(unsigned long max_states) noexcept { ::dg_regset_dfa_cache_limit_w(re_, max_states); }
+    inline bool is_dfa_eligible() const noexcept { return ::dg_regis_dfa_eligible_w(re_) != 0; }
+    inline int match_dfa(const wchar_t *subject, std::size_t len = DG_REGEXP_W_NT,
+                         std::size_t start_offset = 0, dg_pcre2_uint32 exec_opts = 0,
+                         std::size_t *out_start = nullptr, std::size_t *out_end = nullptr) const noexcept {
+        return ::dg_regmatch_dfa_w(re_, subject, len, start_offset, exec_opts, out_start, out_end);
+    }
+    inline int search(const wchar_t *subject, std::size_t len = DG_REGEXP_W_NT,
+                      std::size_t start_offset = 0, dg_pcre2_uint32 exec_opts = 0,
+                      dg_regexp_match_w *match = nullptr) const noexcept {
+        return ::dg_regsearch_w(re_, subject, len, start_offset, exec_opts, match);
+    }
+    inline int search(const std::wstring &subject, dg_regexp_match_w *match = nullptr) const noexcept {
+        return ::dg_regsearch_w(re_, subject.c_str(), subject.size(), 0, 0, match);
+    }
+    inline int match_start(const wchar_t *subject, std::size_t len = DG_REGEXP_W_NT,
+                           dg_pcre2_uint32 exec_opts = 0, dg_regexp_match_w *match = nullptr) const noexcept {
+        return ::dg_regmatch_start_w(re_, subject, len, exec_opts, match);
+    }
+    inline int find_all(const wchar_t *subject, std::size_t len, dg_pcre2_uint32 exec_opts,
+                        dg_regexp_iter_fn_w cb, void *user_ctx = nullptr) const noexcept {
+        return ::dg_regfind_all_w(re_, subject, len, exec_opts, cb, user_ctx);
+    }
+    inline std::wstring replace(const std::wstring &subject, const std::wstring &replacement,
+                                bool global = true, dg_pcre2_uint32 exec_opts = 0) const {
+        std::size_t out_len = 0;
+        wchar_t *raw_out = ::dg_regreplace_w(re_, subject.c_str(), subject.size(),
+                                             replacement.c_str(), global ? 1 : 0, exec_opts, &out_len);
+        if (!raw_out) return std::wstring();
+        std::wstring res(raw_out, out_len);
+        ::dg_regstrfree_w(raw_out);
+        return res;
+    }
+    static inline std::wstring escape(const std::wstring &literal) {
+        std::size_t out_len = 0;
+        wchar_t *raw_out = ::dg_regescape_w(literal.c_str(), literal.size(), &out_len);
+        if (!raw_out) return std::wstring();
+        std::wstring res(raw_out, out_len);
+        ::dg_regstrfree_w(raw_out);
+        return res;
+    }
+    inline dg_regexp_w *raw() noexcept { return re_; }
+    inline const dg_regexp_w *raw() const noexcept { return re_; }
 };
 
 } // namespace dg

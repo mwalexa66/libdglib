@@ -7,6 +7,6 @@ gcc -ansi -pedantic -Wall -Wextra -Werror -DMODULE -DEXPORT=__declspec(dllimport
     sample_dgstr.c sample_dgthread.c sample_digraph.c sample_dlist.c sample_dom.c sample_dsu.c ^
     sample_heap.c sample_htab.c sample_html.c sample_httpconf.c sample_ini.c sample_json.c ^
     sample_kdtree.c sample_lru.c sample_mmap.c sample_mpool.c sample_netrc.c sample_parray.c ^
-    sample_queue.c sample_rbtree.c sample_rbuf.c sample_regexp.c sample_sbuf.c sample_skiplist.c ^
+    sample_queue.c sample_rbtree.c sample_rbuf.c sample_regexp.c sample_regexp_w.c sample_sbuf.c sample_sbuf_w.c sample_skiplist.c ^
     sample_slist.c sample_smbconf.c sample_sqconf.c sample_stack.c sample_trie.c sample_xml.c ^
     ../lib/libdglib.dll.a -lm -o sample_all.exe

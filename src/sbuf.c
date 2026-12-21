@@ -827,6 +827,185 @@ void sbuf_trim(sbuf *sb)
     sb->data[new_len] = '\0';
 }
 
+void sbuf_left_trim(sbuf *sb)
+{
+    size_t start;
+    size_t new_len;
+
+    if (sb == NULL || sb->data == NULL || sb->len == 0) {
+        return;
+    }
+
+    start = 0;
+    while (start < sb->len && isspace((unsigned char)sb->data[start])) {
+        start++;
+    }
+
+    if (start == 0) {
+        return;
+    }
+
+    new_len = sb->len - start;
+    if (new_len > 0) {
+        memmove(sb->data, sb->data + start, new_len);
+    }
+    sb->len = new_len;
+    sb->data[new_len] = '\0';
+}
+
+void sbuf_right_trim(sbuf *sb)
+{
+    size_t end;
+
+    if (sb == NULL || sb->data == NULL || sb->len == 0) {
+        return;
+    }
+
+    end = sb->len;
+    while (end > 0 && isspace((unsigned char)sb->data[end - 1])) {
+        end--;
+    }
+
+    sb->len = end;
+    sb->data[end] = '\0';
+}
+
+void sbuf_left(sbuf *sb, size_t count)
+{
+    if (sb == NULL || sb->data == NULL || count >= sb->len) {
+        return;
+    }
+
+    sb->len = count;
+    sb->data[count] = '\0';
+}
+
+void sbuf_right(sbuf *sb, size_t count)
+{
+    size_t start;
+
+    if (sb == NULL || sb->data == NULL || count >= sb->len) {
+        return;
+    }
+
+    start = sb->len - count;
+    if (count > 0) {
+        memmove(sb->data, sb->data + start, count);
+    }
+    sb->len = count;
+    sb->data[count] = '\0';
+}
+
+void sbuf_mid(sbuf *sb, size_t start, size_t count)
+{
+    size_t avail;
+    size_t take;
+
+    if (sb == NULL || sb->data == NULL) {
+        return;
+    }
+
+    if (start >= sb->len || count == 0) {
+        sb->len = 0;
+        sb->data[0] = '\0';
+        return;
+    }
+
+    avail = sb->len - start;
+    take = (count < avail) ? count : avail;
+    if (start > 0) {
+        memmove(sb->data, sb->data + start, take);
+    }
+    sb->len = take;
+    sb->data[take] = '\0';
+}
+
+int sbuf_left_justify(sbuf *sb, const size_t spaces)
+{
+    size_t pad;
+
+    if (sb == NULL || sb->data == NULL) {
+        return -1;
+    }
+    if (sb->len >= spaces) {
+        return 0;
+    }
+
+    pad = spaces - sb->len;
+    if (sbuf_reserve(sb, pad) != 0) {
+        return -1;
+    }
+
+    memset(sb->data + sb->len, ' ', pad);
+    sb->len = spaces;
+    sb->data[spaces] = '\0';
+    return 0;
+}
+
+int sbuf_center(sbuf *sb, const size_t spaces)
+{
+    size_t pad;
+    size_t left_pad;
+    size_t right_pad;
+    size_t orig_len;
+
+    if (sb == NULL || sb->data == NULL) {
+        return -1;
+    }
+    if (sb->len >= spaces) {
+        return 0;
+    }
+
+    orig_len = sb->len;
+    pad = spaces - orig_len;
+    if (sbuf_reserve(sb, pad) != 0) {
+        return -1;
+    }
+
+    left_pad = pad / 2;
+    right_pad = pad - left_pad;
+
+    if (left_pad > 0 && orig_len > 0) {
+        memmove(sb->data + left_pad, sb->data, orig_len);
+    }
+    if (left_pad > 0) {
+        memset(sb->data, ' ', left_pad);
+    }
+    if (right_pad > 0) {
+        memset(sb->data + left_pad + orig_len, ' ', right_pad);
+    }
+    sb->len = spaces;
+    sb->data[spaces] = '\0';
+    return 0;
+}
+
+int sbuf_right_justify(sbuf *sb, const size_t spaces)
+{
+    size_t pad;
+    size_t orig_len;
+
+    if (sb == NULL || sb->data == NULL) {
+        return -1;
+    }
+    if (sb->len >= spaces) {
+        return 0;
+    }
+
+    orig_len = sb->len;
+    pad = spaces - orig_len;
+    if (sbuf_reserve(sb, pad) != 0) {
+        return -1;
+    }
+
+    if (orig_len > 0) {
+        memmove(sb->data + pad, sb->data, orig_len);
+    }
+    memset(sb->data, ' ', pad);
+    sb->len = spaces;
+    sb->data[spaces] = '\0';
+    return 0;
+}
+
 void sbuf_to_lower(sbuf *sb)
 {
     size_t i;

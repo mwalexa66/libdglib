@@ -11,6 +11,9 @@ msvc/x64/
 msvc/Win32/
 msvc/Debug/
 msvc/Release/
+wrappers/rust/target/
+wrappers/rust/Cargo.lock
+wrappers/java/out/
 *.o
 *.obj
 *.gch

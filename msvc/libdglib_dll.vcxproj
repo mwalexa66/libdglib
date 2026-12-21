@@ -190,7 +190,9 @@
     <ClCompile Include="..\src\rbtree.c" />
     <ClCompile Include="..\src\rbuf.c" />
     <ClCompile Include="..\src\regexp.c" />
+    <ClCompile Include="..\src\regexp_w.c" />
     <ClCompile Include="..\src\sbuf.c" />
+    <ClCompile Include="..\src\sbuf_w.c" />
     <ClCompile Include="..\src\skiplist.c" />
     <ClCompile Include="..\src\slist.c" />
     <ClCompile Include="..\src\smbconf.c" />
@@ -249,7 +251,9 @@
     <ClInclude Include="..\src\rbtree.h" />
     <ClInclude Include="..\src\rbuf.h" />
     <ClInclude Include="..\src\regexp.h" />
+    <ClInclude Include="..\src\regexp_w.h" />
     <ClInclude Include="..\src\sbuf.h" />
+    <ClInclude Include="..\src\sbuf_w.h" />
     <ClInclude Include="..\src\skiplist.h" />
     <ClInclude Include="..\src\slist.h" />
     <ClInclude Include="..\src\smbconf.h" />

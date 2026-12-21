@@ -22,10 +22,10 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 
 ### Design Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 56 core modules.
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 58 core modules.
 - **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), Visual Studio 2022 DLL/static libraries (`msvc/libdglib.sln`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
-- **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
-- **C++ & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20 header-only RAII) and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
+- **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `sbuf_w`, `dom`, `parray`, `htab`), and one-call teardown via dglib_shutdown().
+- **C++, Rust, Java & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20), `wrappers/rust/` (Rust FFI crate), `wrappers/java/` (Java 22+ FFM API), and `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support).
 - **Cross-platform OS wrappers** — transparent Win32/Win64 and POSIX (Linux/macOS/BSD) support for memory-mapped I/O, extended-length UNC paths, physical RAM queries, high-resolution 64-bit ticks, and multithreading.
 
 ---
@@ -76,7 +76,8 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 | :--- | :--- | :--- | :--- |
 | **Slab Memory Pool** | mpool.h | @ref sample_mpool.c | Fixed-block O(1) slab allocator for zero-fragmentation small objects |
 | **Linear Arena** | arena.h | @ref sample_arena.c | Chained bump-pointer arena for bulk O(1) lifetime allocation & reset |
-| **String Buffer** | sbuf.h | @ref sample_sbuf.c | Dynamic NUL-terminated string/byte buffer with embedded 256-byte slab pool |
+| **String Buffer** | sbuf.h | @ref sample_sbuf.c | Dynamic NUL-terminated string/byte buffer with embedded 256-byte slab pool, BASIC slicing (`left`/`right`/`mid`), trims & text justification |
+| **Wide String Buffer (`_w`)** | sbuf_w.h | @ref sample_sbuf_w.c | Native `wchar_t` (NT UTF-16 / POSIX UTF-32) 256-unit slab-pooled string buffer with UTF-8 bridge, slicing, trims, justification & Unicode case folding |
 | **Memory Utilities** | dgmem.h | @ref sample_dgmem.c | Cross-platform physical RAM queries, heap compaction & OOM-safe `dg_defrag()` |
 
 ### Streaming (SAX) & DOM Parsers
@@ -97,8 +98,9 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 | Module | Header | Sample | Description |
 | :--- | :--- | :--- | :--- |
 | **Regular Expressions** | regexp.h | @ref sample_regexp.c | PCRE2-compatible NFA/backtracking + RE2-style Lazy DFA & Thompson PikeVM ReDoS-safe engine with captures & Unicode |
+| **Native Wide Regex (`_w`)** | regexp_w.h | @ref sample_regexp_w.c | Standalone native `wchar_t` Unicode regex engine (zero UTF-8 conversion on Windows NT UTF-16 & POSIX UTF-32; O(n) PikeVM + NFA backrefs/lookaround, named wide captures, replace & split) |
 | **Charset Conversion** | cconv.h | @ref sample_cconv.c | Multi-codepage (UTF-8/16/32, CP125x, ISO-8859, KOI8-R, CP874) converter |
-| **Extended Strings** | dgstr.h | @ref sample_dgstr.c | Portable `strlcpy`, `strtok_r`, BMH `strcasestr`/`memmem`, allocating & zero-alloc in-place (`_ip`) BASIC helpers (narrow & `_w`) |
+| **Extended Strings** | dgstr.h | @ref sample_dgstr.c | Portable `strlcpy`, `strtok_r`, BMH `strcasestr`/`memmem`, allocating & zero-alloc in-place (`_ip`) BASIC slicing & text justification (narrow & `_w`) |
 | **Getline** | dggetline.h | @ref sample_dggetline.c | Portable `getline`/`getdelim`, pooled `sbuf` reader, Unicode `_w` & Win32 size probe |
 | **Mapped Line Reader** | dgmapline.h | @ref sample_dgmapline.c | Multi-GB/s Win32/POSIX memory-mapped line reader (`dg_mapline`, `_w`, `_to_sbuf`) |
 | **Mapped Binary File** | dgfilemap.h | @ref sample_dgfilemap.c | Endian-aware, bounds-checked memory-mapped binary reader (`dg_mget1..8`, `double`, `mview`) |
@@ -146,6 +148,8 @@ int main(void)
 - **Standalone E6B Test App**: `samples/makee6b.bat` (Windows) or `samples/makee6b.sh` (Linux + Valgrind) compiles `e6b.c` standalone without requiring the full library (`teste6b --help`, `teste6b -t`, `teste6b --all`)
 - **All-in-One Sample Runner**: `samples/makeall.bat` (Windows) or `samples/makeall.sh` (Linux + Valgrind), then `sample_all --help` or `sample_all --all`
 - **C++ Header-Only Wrapper**: `#include "wrappers/libdgcpp.h"` for `namespace dg` RAII classes wrapping all exported routines inline.
+- **Rust Wrapper**: `wrappers/rust/` — zero-dependency Cargo crate with safe RAII wrappers (`Sbuf`, `SbufW`, `Str`, `RegexW`, `Regex`, `Password`, `Hash`, `E6b`, `LibraryGuard`).
+- **Java Wrapper (JDK 22+ FFM)**: `wrappers/java/` — zero-dependency `java.lang.foreign` FFM binding (no JNI glue or third-party JARs; zero-transcoding UTF-16 `SbufW` & `RegexW` on NT).
 - **Delphi / Free Pascal**: add `wrappers/libdglib.pas` to your project `uses` clause and deploy `libdglib.dll` alongside your executable (includes native `TStream` counterparts for all dump/stream routines).
 
 > **Important Note on Static Library Linking (`libdglib_static.a`):**

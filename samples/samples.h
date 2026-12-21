@@ -90,6 +90,8 @@ int dgscan_test(int argc, char *argv[]);
 int dgsort_test(int argc, char *argv[]);
 int dgdirlist_test(int argc, char *argv[]);
 int dgpasswd_test(int argc, char *argv[]);
+int regexp_w_test(int argc, char *argv[]);
+int sbuf_w_test(int argc, char *argv[]);
 
 #ifdef __cplusplus
 }

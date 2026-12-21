@@ -1,4 +1,4 @@
-{===============================================================================
+﻿{===============================================================================
   libdglib.pas - Delphi & Free Pascal Import Wrapper for libdglib
 
   - Compatible with Embarcadero Delphi (Win32 / Win64) and Free Pascal (FPC).
@@ -57,8 +57,9 @@ const
     ============================================================================ }
   { --- arena.h --- }
   ARENA_DEFAULT_BLOCK_SIZE = 65536;
-  { --- sbuf.h --- }
+  { --- sbuf.h / sbuf_w.h --- }
   SBUF_POOL_BUF_SIZE = 256;
+  SBUF_W_POOL_BUF_SIZE = 256;
   { --- parray.h --- }
   PARRAY_OK = 0;
   PARRAY_ERR = -1;
@@ -531,6 +532,8 @@ const
   PCRE2_ERROR_UNAVAILABLE = DG_PCRE2_ERROR_UNAVAILABLE;
   PCRE2_ERROR_UNSET = DG_PCRE2_ERROR_UNSET;
   PCRE2_ERROR_BADSUBSPATTERN = DG_PCRE2_ERROR_BADSUBSPATTERN;
+  { --- regexp_w.h --- }
+  DG_REGEXP_W_NT = DG_PCRE2_ZERO_TERMINATED;
   { --- json.h --- }
   JSON_ENC_AUTO = 0;
   JSON_ENC_UTF8 = 1;
@@ -1020,6 +1023,8 @@ type
   PParena = ^Parena;
   Psbuf = ^sbuf;
   PPsbuf = ^Psbuf;
+  Psbuf_w = ^sbuf_w;
+  PPsbuf_w = ^Psbuf_w;
   Pparray = ^parray;
   PPparray = ^Pparray;
   Pbitset = ^bitset;
@@ -1172,6 +1177,10 @@ type
   PPdg_regexp_error = ^Pdg_regexp_error;
   Pdg_regexp_match = ^dg_regexp_match;
   PPdg_regexp_match = ^Pdg_regexp_match;
+  Pdg_regexp_error_w = ^dg_regexp_error_w;
+  PPdg_regexp_error_w = ^Pdg_regexp_error_w;
+  Pdg_regexp_match_w = ^dg_regexp_match_w;
+  PPdg_regexp_match_w = ^Pdg_regexp_match_w;
   Pjson_node = ^json_node;
   PPjson_node = ^Pjson_node;
   Pjson_sax_callbacks = ^json_sax_callbacks;
@@ -1289,6 +1298,8 @@ type
   PPdg_scanner = ^Pdg_scanner;
   Pdg_pcre2_code = ^dg_pcre2_code;
   PPdg_pcre2_code = ^Pdg_pcre2_code;
+  Pdg_regexp_w = ^dg_regexp_w;
+  PPdg_regexp_w = ^Pdg_regexp_w;
   Pdg_pcre2_match_data = ^dg_pcre2_match_data;
   PPdg_pcre2_match_data = ^Pdg_pcre2_match_data;
   Pdg_pcre2_code_16 = ^dg_pcre2_code_16;
@@ -1320,6 +1331,7 @@ type
   dg_udp_server = record _opaque: Byte; end;
   dg_scanner = record _opaque: Byte; end;
   dg_pcre2_code = record _opaque: Byte; end;
+  dg_regexp_w = record _opaque: Byte; end;
   dg_pcre2_match_data = record _opaque: Byte; end;
   dg_pcre2_code_16 = record _opaque: Byte; end;
   dg_pcre2_match_data_16 = record _opaque: Byte; end;
@@ -1429,6 +1441,9 @@ type
   { --- regexp.h --- }
   dg_regexp_iter_fn = function(match: Pdg_regexp_match; subject: PAnsiChar; user_ctx: Pointer): cint; cdecl;
   dg_regexp_replace_fn = function(match: Pdg_regexp_match; subject: PAnsiChar; out_repl_len: psize_t; user_ctx: Pointer): PAnsiChar; cdecl;
+  { --- regexp_w.h --- }
+  dg_regexp_iter_fn_w = function(match: Pdg_regexp_match_w; subject: pcwchar; user_ctx: Pointer): cint; cdecl;
+  dg_regexp_replace_fn_w = function(match: Pdg_regexp_match_w; subject: pcwchar; out_repl_len: psize_t; user_ctx: Pointer): pcwchar; cdecl;
   { --- html.h --- }
   html_res_visit_fn = function(user_ctx: Pointer; type_: html_res_type; tag: PAnsiChar; attr: PAnsiChar; url: PAnsiChar; line: size_t): cint; cdecl;
   { --- csv.h --- }
@@ -1571,6 +1586,14 @@ type
   { --- sbuf.h --- }
   sbuf = record
     data: PAnsiChar;
+    len: size_t;
+    capacity: size_t;
+    is_pooled: cuchar;
+  end;
+
+  { --- sbuf_w.h --- }
+  sbuf_w = record
+    data: pcwchar;
     len: size_t;
     capacity: size_t;
     is_pooled: cuchar;
@@ -2398,6 +2421,19 @@ type
     end_: array[0..DG_REGEXP_MAX_CAPTURES - 1] of size_t;
   end;
 
+  { --- regexp_w.h --- }
+  dg_regexp_error_w = record
+    code: cint;
+    offset: size_t;
+    msg: array[0..127] of cwchar;
+  end;
+
+  dg_regexp_match_w = record
+    count: cint;
+    start: array[0..DG_REGEXP_MAX_CAPTURES - 1] of size_t;
+    end_: array[0..DG_REGEXP_MAX_CAPTURES - 1] of size_t;
+  end;
+
   { --- json.h --- }
   json_node = record
     type_: json_type;
@@ -2881,6 +2917,14 @@ function sbuf_insert(sb: Psbuf; pos: size_t; str: PAnsiChar): cint; cdecl; exter
 function sbuf_erase(sb: Psbuf; pos: size_t; count: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_erase';
 procedure sbuf_truncate(sb: Psbuf; new_len: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_truncate';
 procedure sbuf_trim(sb: Psbuf); cdecl; external LIBDGLIB_DLL name 'sbuf_trim';
+procedure sbuf_left_trim(sb: Psbuf); cdecl; external LIBDGLIB_DLL name 'sbuf_left_trim';
+procedure sbuf_right_trim(sb: Psbuf); cdecl; external LIBDGLIB_DLL name 'sbuf_right_trim';
+procedure sbuf_left(sb: Psbuf; count: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_left';
+procedure sbuf_right(sb: Psbuf; count: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_right';
+procedure sbuf_mid(sb: Psbuf; start: size_t; count: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_mid';
+function sbuf_left_justify(sb: Psbuf; spaces: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_left_justify';
+function sbuf_center(sb: Psbuf; spaces: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_center';
+function sbuf_right_justify(sb: Psbuf; spaces: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_right_justify';
 procedure sbuf_to_lower(sb: Psbuf); cdecl; external LIBDGLIB_DLL name 'sbuf_to_lower';
 procedure sbuf_to_upper(sb: Psbuf); cdecl; external LIBDGLIB_DLL name 'sbuf_to_upper';
 function sbuf_replace(sb: Psbuf; old_sub: PAnsiChar; new_sub: PAnsiChar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_replace';
@@ -2908,6 +2952,66 @@ function sbuf_strtok(sb: Psbuf; delims: PAnsiChar; cursor: psize_t): PAnsiChar; 
 function sbuf_next_token(sb: Psbuf; delims: PAnsiChar; cursor: psize_t; out_tok: Psbuf): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_next_token';
 function sbuf_next_field(sb: Psbuf; delim: cchar; cursor: psize_t; out_field: Psbuf): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_next_field';
 function sbuf_split_kv(sb: Psbuf; sep: cchar; out_key: Psbuf; out_val: Psbuf): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_split_kv';
+
+{ --- sbuf_w.h --- }
+function sbuf_init_w(initial_capacity: size_t): Psbuf_w; cdecl; external LIBDGLIB_DLL name 'sbuf_init_w';
+function sbuf_from_cstr_w(str: pcwchar): Psbuf_w; cdecl; external LIBDGLIB_DLL name 'sbuf_from_cstr_w';
+function sbuf_from_mem_w(data: pcwchar; len: size_t): Psbuf_w; cdecl; external LIBDGLIB_DLL name 'sbuf_from_mem_w';
+function sbuf_from_utf8_w(utf8: PAnsiChar): Psbuf_w; cdecl; external LIBDGLIB_DLL name 'sbuf_from_utf8_w';
+function sbuf_to_utf8_w(sb: Psbuf_w): Psbuf; cdecl; external LIBDGLIB_DLL name 'sbuf_to_utf8_w';
+function sbuf_clone_w(sb: Psbuf_w): Psbuf_w; cdecl; external LIBDGLIB_DLL name 'sbuf_clone_w';
+function sbuf_substr_w(sb: Psbuf_w; pos: size_t; len: size_t): Psbuf_w; cdecl; external LIBDGLIB_DLL name 'sbuf_substr_w';
+procedure sbuf_clear_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_clear_w';
+procedure sbuf_kill_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_kill_w';
+procedure sbuf_pool_shutdown_w; cdecl; external LIBDGLIB_DLL name 'sbuf_pool_shutdown_w';
+function sbuf_reserve_w(sb: Psbuf_w; additional: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_reserve_w';
+function sbuf_shrink_to_fit_w(sb: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_shrink_to_fit_w';
+function sbuf_append_char_w(sb: Psbuf_w; c: cwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_append_char_w';
+function sbuf_append_cstr_w(sb: Psbuf_w; str: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_append_cstr_w';
+function sbuf_append_mem_w(sb: Psbuf_w; data: pcwchar; len: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_append_mem_w';
+function sbuf_append_sbuf_w(sb: Psbuf_w; other: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_append_sbuf_w';
+function sbuf_append_int_w(sb: Psbuf_w; val: clong): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_append_int_w';
+function sbuf_append_uint_w(sb: Psbuf_w; val: culong): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_append_uint_w';
+function sbuf_append_fmt_w(sb: Psbuf_w; fmt: pcwchar): cint; cdecl; varargs; external LIBDGLIB_DLL name 'sbuf_append_fmt_w';
+function sbuf_insert_w(sb: Psbuf_w; pos: size_t; str: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_insert_w';
+function sbuf_erase_w(sb: Psbuf_w; pos: size_t; count: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_erase_w';
+procedure sbuf_truncate_w(sb: Psbuf_w; new_len: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_truncate_w';
+procedure sbuf_trim_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_trim_w';
+procedure sbuf_left_trim_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_left_trim_w';
+procedure sbuf_right_trim_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_right_trim_w';
+procedure sbuf_left_w(sb: Psbuf_w; count: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_left_w';
+procedure sbuf_right_w(sb: Psbuf_w; count: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_right_w';
+procedure sbuf_mid_w(sb: Psbuf_w; start: size_t; count: size_t); cdecl; external LIBDGLIB_DLL name 'sbuf_mid_w';
+function sbuf_left_justify_w(sb: Psbuf_w; spaces: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_left_justify_w';
+function sbuf_center_w(sb: Psbuf_w; spaces: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_center_w';
+function sbuf_right_justify_w(sb: Psbuf_w; spaces: size_t): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_right_justify_w';
+procedure sbuf_to_lower_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_to_lower_w';
+procedure sbuf_to_upper_w(sb: Psbuf_w); cdecl; external LIBDGLIB_DLL name 'sbuf_to_upper_w';
+function sbuf_replace_w(sb: Psbuf_w; old_sub: pcwchar; new_sub: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_replace_w';
+function sbuf_cstr_w(sb: Psbuf_w): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_cstr_w';
+function sbuf_data_w(sb: Psbuf_w): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_data_w';
+function sbuf_len_w(sb: Psbuf_w): size_t; cdecl; external LIBDGLIB_DLL name 'sbuf_len_w';
+function sbuf_capacity_w(sb: Psbuf_w): size_t; cdecl; external LIBDGLIB_DLL name 'sbuf_capacity_w';
+function sbuf_is_empty_w(sb: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_is_empty_w';
+function sbuf_is_pooled_w(sb: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_is_pooled_w';
+function sbuf_cmp_w(a: Psbuf_w; b: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_cmp_w';
+function sbuf_cmp_cstr_w(sb: Psbuf_w; str: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_cmp_cstr_w';
+function sbuf_starts_with_w(sb: Psbuf_w; prefix: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_starts_with_w';
+function sbuf_ends_with_w(sb: Psbuf_w; suffix: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_ends_with_w';
+function sbuf_strstr_w(sb: Psbuf_w; needle: pcwchar): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_strstr_w';
+function sbuf_strchr_w(sb: Psbuf_w; ch: cwchar): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_strchr_w';
+function sbuf_strrchr_w(sb: Psbuf_w; ch: cwchar): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_strrchr_w';
+function sbuf_strpbrk_w(sb: Psbuf_w; accept: pcwchar): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_strpbrk_w';
+function sbuf_strspn_w(sb: Psbuf_w; accept: pcwchar): size_t; cdecl; external LIBDGLIB_DLL name 'sbuf_strspn_w';
+function sbuf_strcspn_w(sb: Psbuf_w; reject: pcwchar): size_t; cdecl; external LIBDGLIB_DLL name 'sbuf_strcspn_w';
+function sbuf_find_w(sb: Psbuf_w; needle: pcwchar; start_pos: size_t): ssize_t; cdecl; external LIBDGLIB_DLL name 'sbuf_find_w';
+function sbuf_rfind_w(sb: Psbuf_w; needle: pcwchar): ssize_t; cdecl; external LIBDGLIB_DLL name 'sbuf_rfind_w';
+function sbuf_find_char_w(sb: Psbuf_w; ch: cwchar; start_pos: size_t): ssize_t; cdecl; external LIBDGLIB_DLL name 'sbuf_find_char_w';
+function sbuf_rfind_char_w(sb: Psbuf_w; ch: cwchar): ssize_t; cdecl; external LIBDGLIB_DLL name 'sbuf_rfind_char_w';
+function sbuf_strtok_w(sb: Psbuf_w; delims: pcwchar; cursor: psize_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'sbuf_strtok_w';
+function sbuf_next_token_w(sb: Psbuf_w; delims: pcwchar; cursor: psize_t; out_tok: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_next_token_w';
+function sbuf_next_field_w(sb: Psbuf_w; delim: cwchar; cursor: psize_t; out_field: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_next_field_w';
+function sbuf_split_kv_w(sb: Psbuf_w; sep: cwchar; out_key: Psbuf_w; out_val: Psbuf_w): cint; cdecl; external LIBDGLIB_DLL name 'sbuf_split_kv_w';
 
 { --- parray.h --- }
 function parray_init(cmp: parray_cmp; dupes: parray_dupes): Pparray; cdecl; external LIBDGLIB_DLL name 'parray_init';
@@ -3505,6 +3609,7 @@ function dg_strndup(s: PAnsiChar; n: size_t): PAnsiChar; cdecl; external LIBDGLI
 function dg_strndup_w(s: pcwchar; n: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strndup_w';
 function dg_memdup(src: Pointer; n: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_memdup';
 procedure dg_strfree(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_strfree';
+procedure dg_strfree_w(ptr: pcwchar); cdecl; external LIBDGLIB_DLL name 'dg_strfree_w';
 function dg_strtok_r(str: PAnsiChar; delim: PAnsiChar; saveptr: ppcchar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strtok_r';
 function dg_strtok_r_w(str: pcwchar; delim: pcwchar; saveptr: ppcwchar): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strtok_r_w';
 function dg_strtok(str: PAnsiChar; delim: PAnsiChar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strtok';
@@ -3555,6 +3660,18 @@ function dg_strmid(s: PAnsiChar; start: size_t; count: size_t): PAnsiChar; cdecl
 function dg_strmid_w(s: pcwchar; start: size_t; count: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strmid_w';
 function dg_strinsert(s: PAnsiChar; pos: size_t; ins: PAnsiChar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strinsert';
 function dg_strinsert_w(s: pcwchar; pos: size_t; ins: pcwchar): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strinsert_w';
+function dg_strleft_justify_ip(dst: PAnsiChar; dst_size: size_t; spaces: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strleft_justify_ip';
+function dg_strleft_justify_ip_w(dst: pcwchar; dst_units: size_t; spaces: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strleft_justify_ip_w';
+function dg_strcenter_ip(dst: PAnsiChar; dst_size: size_t; spaces: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strcenter_ip';
+function dg_strcenter_ip_w(dst: pcwchar; dst_units: size_t; spaces: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strcenter_ip_w';
+function dg_strright_justify_ip(dst: PAnsiChar; dst_size: size_t; spaces: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strright_justify_ip';
+function dg_strright_justify_ip_w(dst: pcwchar; dst_units: size_t; spaces: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strright_justify_ip_w';
+function dg_strleft_justify(s: PAnsiChar; spaces: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strleft_justify';
+function dg_strleft_justify_w(s: pcwchar; spaces: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strleft_justify_w';
+function dg_strcenter(s: PAnsiChar; spaces: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strcenter';
+function dg_strcenter_w(s: pcwchar; spaces: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strcenter_w';
+function dg_strright_justify(s: PAnsiChar; spaces: size_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strright_justify';
+function dg_strright_justify_w(s: pcwchar; spaces: size_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_strright_justify_w';
 
 { --- cconv.h --- }
 function dg_cconv_parse_name(name_: PAnsiChar): cconv_encoding; cdecl; external LIBDGLIB_DLL name 'dg_cconv_parse_name';
@@ -4206,6 +4323,30 @@ function dg_regsplit(re: Pdg_pcre2_code; subject: PAnsiChar; len: size_t; max_sp
 procedure dg_regsplit_free(parts: ppcchar; count: size_t); cdecl; external LIBDGLIB_DLL name 'dg_regsplit_free';
 function dg_regescape(literal: PAnsiChar; len: size_t; out_len: psize_t): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_regescape';
 procedure dg_regstrfree(str: PAnsiChar); cdecl; external LIBDGLIB_DLL name 'dg_regstrfree';
+
+{ --- regexp_w.h --- }
+function dg_regcompile_w(pattern: pcwchar; options: dg_pcre2_uint32; err: Pdg_regexp_error_w): Pdg_regexp_w; cdecl; external LIBDGLIB_DLL name 'dg_regcompile_w';
+function dg_regcompile_len_w(pattern: pcwchar; pattern_len: size_t; options: dg_pcre2_uint32; err: Pdg_regexp_error_w): Pdg_regexp_w; cdecl; external LIBDGLIB_DLL name 'dg_regcompile_len_w';
+procedure dg_regfree_w(re: Pdg_regexp_w); cdecl; external LIBDGLIB_DLL name 'dg_regfree_w';
+function dg_regcapture_count_w(re: Pdg_regexp_w): cint; cdecl; external LIBDGLIB_DLL name 'dg_regcapture_count_w';
+function dg_regnamed_group_w(re: Pdg_regexp_w; name_: pcwchar): cint; cdecl; external LIBDGLIB_DLL name 'dg_regnamed_group_w';
+procedure dg_regset_match_limit_w(re: Pdg_regexp_w; max_steps: culong); cdecl; external LIBDGLIB_DLL name 'dg_regset_match_limit_w';
+procedure dg_regset_dfa_cache_limit_w(re: Pdg_regexp_w; max_states: culong); cdecl; external LIBDGLIB_DLL name 'dg_regset_dfa_cache_limit_w';
+function dg_regis_dfa_eligible_w(re: Pdg_regexp_w): cint; cdecl; external LIBDGLIB_DLL name 'dg_regis_dfa_eligible_w';
+function dg_regmatch_dfa_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; start_offset: size_t; exec_opts: dg_pcre2_uint32; out_start: psize_t; out_end: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_regmatch_dfa_w';
+function dg_regsearch_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; start_offset: size_t; exec_opts: dg_pcre2_uint32; match: Pdg_regexp_match_w): cint; cdecl; external LIBDGLIB_DLL name 'dg_regsearch_w';
+function dg_regsearch_cstr_w(re: Pdg_regexp_w; subject: pcwchar; match: Pdg_regexp_match_w): cint; cdecl; external LIBDGLIB_DLL name 'dg_regsearch_cstr_w';
+function dg_regmatch_start_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; exec_opts: dg_pcre2_uint32; match: Pdg_regexp_match_w): cint; cdecl; external LIBDGLIB_DLL name 'dg_regmatch_start_w';
+function dg_regfind_all_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; exec_opts: dg_pcre2_uint32; cb: dg_regexp_iter_fn_w; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dg_regfind_all_w';
+function dg_reggroup_slice_w(match: Pdg_regexp_match_w; group: cint; subject: pcwchar; out_ptr: ppcwchar; out_len: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_reggroup_slice_w';
+function dg_reggroup_copy_w(match: Pdg_regexp_match_w; group: cint; subject: pcwchar; dst: pcwchar; dst_size: size_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_reggroup_copy_w';
+function dg_regreplace_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; replacement: pcwchar; global_: cint; exec_opts: dg_pcre2_uint32; out_len: psize_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_regreplace_w';
+function dg_regreplace_cb_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; cb: dg_regexp_replace_fn_w; user_ctx: Pointer; global_: cint; exec_opts: dg_pcre2_uint32; out_len: psize_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_regreplace_cb_w';
+function dg_regsplit_w(re: Pdg_regexp_w; subject: pcwchar; len: size_t; max_splits: size_t; exec_opts: dg_pcre2_uint32; out_count: psize_t): ppcwchar; cdecl; external LIBDGLIB_DLL name 'dg_regsplit_w';
+procedure dg_regsplit_free_w(parts: ppcwchar; count: size_t); cdecl; external LIBDGLIB_DLL name 'dg_regsplit_free_w';
+function dg_regescape_w(literal: pcwchar; len: size_t; out_len: psize_t): pcwchar; cdecl; external LIBDGLIB_DLL name 'dg_regescape_w';
+procedure dg_regstrfree_w(str: pcwchar); cdecl; external LIBDGLIB_DLL name 'dg_regstrfree_w';
+function dg_regerror_msg_w(errorcode: cint; buffer: pcwchar; bufflen: size_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_regerror_msg_w';
 function dg_utf8_validate(src: pcuchar; len: size_t; err_offset: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_utf8_validate';
 function dg_utf16_validate(src: Pdg_pcre2_uchar16; len: size_t; err_offset: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_utf16_validate';
 function dg_utf8_decode_one(src: pcuchar; len: size_t; out_cp: Pdg_pcre2_uint32): cint; cdecl; external LIBDGLIB_DLL name 'dg_utf8_decode_one';

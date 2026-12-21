@@ -318,6 +318,15 @@ void EXPORT *dg_memdup(const void *src, size_t n);
  */
 void EXPORT dg_strfree(void *ptr);
 
+/**
+ * @brief Typed wide-character counterpart to dg_strfree().
+ *
+ * Safe across Windows DLL CRT boundaries; passing @c NULL is a no-op.
+ *
+ * @param ptr Wide string pointer to release.
+ */
+void EXPORT dg_strfree_w(wchar_t *ptr);
+
 /* =========================================================================
  * Reentrant tokenization & field splitting
  * ========================================================================= */
@@ -761,6 +770,84 @@ char EXPORT *dg_strerase_ip(char *s, size_t pos, size_t count);
  */
 wchar_t EXPORT *dg_strerase_ip_w(wchar_t *s, size_t pos, size_t count);
 
+/**
+ * @brief Left-justify @p dst in-place within @p spaces columns by padding trailing spaces
+ *        (zero allocation, overflow-proof).
+ *
+ * Target width @p spaces is safely clamped to @p dst_size - 1. If the existing
+ * string is already at least @p spaces bytes long, @p dst is unchanged.
+ *
+ * @param dst      Mutable destination string buffer.
+ * @param dst_size Total capacity of @p dst in bytes (including NUL).
+ * @param spaces   Target field width in bytes.
+ * @return @p dst, or @c NULL if @p dst is @c NULL or @p dst_size == 0.
+ * @sa dg_strleft_justify()
+ */
+char EXPORT *dg_strleft_justify_ip(char *dst, size_t dst_size, const size_t spaces);
+
+/**
+ * @brief Wide counterpart to dg_strleft_justify_ip() (in-place, zero allocation).
+ *
+ * @param dst       Mutable destination wide string buffer.
+ * @param dst_units Total capacity of @p dst in @c wchar_t units (including NUL).
+ * @param spaces    Target field width in @c wchar_t units.
+ * @return @p dst, or @c NULL if @p dst is @c NULL or @p dst_units == 0.
+ * @sa dg_strleft_justify_w()
+ */
+wchar_t EXPORT *dg_strleft_justify_ip_w(wchar_t *dst, size_t dst_units, const size_t spaces);
+
+/**
+ * @brief Center @p dst in-place within @p spaces columns by padding spaces on both sides
+ *        (zero allocation, overflow-proof).
+ *
+ * Target width @p spaces is safely clamped to @p dst_size - 1. When total
+ * padding is odd, the extra space is placed on the right.
+ *
+ * @param dst      Mutable destination string buffer.
+ * @param dst_size Total capacity of @p dst in bytes (including NUL).
+ * @param spaces   Target field width in bytes.
+ * @return @p dst, or @c NULL if @p dst is @c NULL or @p dst_size == 0.
+ * @sa dg_strcenter()
+ */
+char EXPORT *dg_strcenter_ip(char *dst, size_t dst_size, const size_t spaces);
+
+/**
+ * @brief Wide counterpart to dg_strcenter_ip() (in-place, zero allocation).
+ *
+ * @param dst       Mutable destination wide string buffer.
+ * @param dst_units Total capacity of @p dst in @c wchar_t units (including NUL).
+ * @param spaces    Target field width in @c wchar_t units.
+ * @return @p dst, or @c NULL if @p dst is @c NULL or @p dst_units == 0.
+ * @sa dg_strcenter_w()
+ */
+wchar_t EXPORT *dg_strcenter_ip_w(wchar_t *dst, size_t dst_units, const size_t spaces);
+
+/**
+ * @brief Right-justify @p dst in-place within @p spaces columns by padding leading spaces
+ *        (zero allocation, overflow-proof).
+ *
+ * Target width @p spaces is safely clamped to @p dst_size - 1. If the existing
+ * string is already at least @p spaces bytes long, @p dst is unchanged.
+ *
+ * @param dst      Mutable destination string buffer.
+ * @param dst_size Total capacity of @p dst in bytes (including NUL).
+ * @param spaces   Target field width in bytes.
+ * @return @p dst, or @c NULL if @p dst is @c NULL or @p dst_size == 0.
+ * @sa dg_strright_justify()
+ */
+char EXPORT *dg_strright_justify_ip(char *dst, size_t dst_size, const size_t spaces);
+
+/**
+ * @brief Wide counterpart to dg_strright_justify_ip() (in-place, zero allocation).
+ *
+ * @param dst       Mutable destination wide string buffer.
+ * @param dst_units Total capacity of @p dst in @c wchar_t units (including NUL).
+ * @param spaces    Target field width in @c wchar_t units.
+ * @return @p dst, or @c NULL if @p dst is @c NULL or @p dst_units == 0.
+ * @sa dg_strright_justify_w()
+ */
+wchar_t EXPORT *dg_strright_justify_ip_w(wchar_t *dst, size_t dst_units, const size_t spaces);
+
 /* =========================================================================
  * BASIC-style slicing & insertion (heap-allocated; free with dg_strfree)
  * ========================================================================= */
@@ -861,6 +948,81 @@ char EXPORT *dg_strinsert(const char *s, size_t pos, const char *ins);
  * @return Newly allocated NUL-terminated wide result, or @c NULL on overflow/OOM.
  */
 wchar_t EXPORT *dg_strinsert_w(const wchar_t *s, size_t pos, const wchar_t *ins);
+
+/**
+ * @brief Return a newly allocated copy of @p s left-justified in @p spaces columns.
+ *
+ * Pads with trailing ASCII spaces when @c strlen(s) < @p spaces; otherwise
+ * duplicates @p s unchanged. Release the returned string with dg_strfree().
+ *
+ * @param s      Source NUL-terminated string (returns @c NULL if @c NULL).
+ * @param spaces Target field width in bytes.
+ * @return Newly allocated NUL-terminated string, or @c NULL on overflow/OOM.
+ * @sa dg_strleft_justify_ip()
+ */
+char EXPORT *dg_strleft_justify(const char *s, const size_t spaces);
+
+/**
+ * @brief Wide counterpart to dg_strleft_justify().
+ *
+ * Release the returned wide string with dg_strfree() or dg_strfree_w().
+ *
+ * @param s      Source NUL-terminated wide string (returns @c NULL if @c NULL).
+ * @param spaces Target field width in @c wchar_t units.
+ * @return Newly allocated NUL-terminated wide string, or @c NULL on overflow/OOM.
+ * @sa dg_strleft_justify_ip_w()
+ */
+wchar_t EXPORT *dg_strleft_justify_w(const wchar_t *s, const size_t spaces);
+
+/**
+ * @brief Return a newly allocated copy of @p s centered in @p spaces columns.
+ *
+ * Pads with ASCII spaces on both sides (`left_pad = pad / 2`, `right_pad = pad - left_pad`)
+ * when @c strlen(s) < @p spaces; otherwise duplicates @p s unchanged. Release with dg_strfree().
+ *
+ * @param s      Source NUL-terminated string (returns @c NULL if @c NULL).
+ * @param spaces Target field width in bytes.
+ * @return Newly allocated NUL-terminated string, or @c NULL on overflow/OOM.
+ * @sa dg_strcenter_ip()
+ */
+char EXPORT *dg_strcenter(const char *s, const size_t spaces);
+
+/**
+ * @brief Wide counterpart to dg_strcenter().
+ *
+ * Release the returned wide string with dg_strfree() or dg_strfree_w().
+ *
+ * @param s      Source NUL-terminated wide string (returns @c NULL if @c NULL).
+ * @param spaces Target field width in @c wchar_t units.
+ * @return Newly allocated NUL-terminated wide string, or @c NULL on overflow/OOM.
+ * @sa dg_strcenter_ip_w()
+ */
+wchar_t EXPORT *dg_strcenter_w(const wchar_t *s, const size_t spaces);
+
+/**
+ * @brief Return a newly allocated copy of @p s right-justified in @p spaces columns.
+ *
+ * Pads with leading ASCII spaces when @c strlen(s) < @p spaces; otherwise
+ * duplicates @p s unchanged. Release the returned string with dg_strfree().
+ *
+ * @param s      Source NUL-terminated string (returns @c NULL if @c NULL).
+ * @param spaces Target field width in bytes.
+ * @return Newly allocated NUL-terminated string, or @c NULL on overflow/OOM.
+ * @sa dg_strright_justify_ip()
+ */
+char EXPORT *dg_strright_justify(const char *s, const size_t spaces);
+
+/**
+ * @brief Wide counterpart to dg_strright_justify().
+ *
+ * Release the returned wide string with dg_strfree() or dg_strfree_w().
+ *
+ * @param s      Source NUL-terminated wide string (returns @c NULL if @c NULL).
+ * @param spaces Target field width in @c wchar_t units.
+ * @return Newly allocated NUL-terminated wide string, or @c NULL on overflow/OOM.
+ * @sa dg_strright_justify_ip_w()
+ */
+wchar_t EXPORT *dg_strright_justify_w(const wchar_t *s, const size_t spaces);
 
 #ifdef __cplusplus
 }
@@ -988,7 +1150,25 @@ wchar_t EXPORT *dg_strinsert_w(const wchar_t *s, size_t pos, const wchar_t *ins)
 #    define strinsert_ip   dg_strinsert_ip   /**< Fallback alias for dg_strinsert_ip(). */
 #  endif
 #  ifndef HAVE_STRERASE_IP
-#    define strerase_ip    dg_strerase_ip    /**< Fallback alias for dg_strerase_ip(). */
+#    define strerase_ip         dg_strerase_ip         /**< Fallback alias for dg_strerase_ip(). */
+#  endif
+#  ifndef HAVE_STRLEFT_JUSTIFY
+#    define strleft_justify     dg_strleft_justify     /**< Fallback alias for dg_strleft_justify(). */
+#  endif
+#  ifndef HAVE_STRCENTER
+#    define strcenter           dg_strcenter           /**< Fallback alias for dg_strcenter(). */
+#  endif
+#  ifndef HAVE_STRRIGHT_JUSTIFY
+#    define strright_justify    dg_strright_justify    /**< Fallback alias for dg_strright_justify(). */
+#  endif
+#  ifndef HAVE_STRLEFT_JUSTIFY_IP
+#    define strleft_justify_ip  dg_strleft_justify_ip  /**< Fallback alias for dg_strleft_justify_ip(). */
+#  endif
+#  ifndef HAVE_STRCENTER_IP
+#    define strcenter_ip        dg_strcenter_ip        /**< Fallback alias for dg_strcenter_ip(). */
+#  endif
+#  ifndef HAVE_STRRIGHT_JUSTIFY_IP
+#    define strright_justify_ip dg_strright_justify_ip /**< Fallback alias for dg_strright_justify_ip(). */
 #  endif
 /** @} */
 
@@ -1113,7 +1293,25 @@ wchar_t EXPORT *dg_strinsert_w(const wchar_t *s, size_t pos, const wchar_t *ins)
 #    define wcsinsert_ip   dg_strinsert_ip_w /**< Fallback alias for dg_strinsert_ip_w(). */
 #  endif
 #  ifndef HAVE_WCSERASE_IP
-#    define wcserase_ip    dg_strerase_ip_w  /**< Fallback alias for dg_strerase_ip_w(). */
+#    define wcserase_ip         dg_strerase_ip_w         /**< Fallback alias for dg_strerase_ip_w(). */
+#  endif
+#  ifndef HAVE_WCSLEFT_JUSTIFY
+#    define wcsleft_justify     dg_strleft_justify_w     /**< Fallback alias for dg_strleft_justify_w(). */
+#  endif
+#  ifndef HAVE_WCSCENTER
+#    define wcscenter           dg_strcenter_w           /**< Fallback alias for dg_strcenter_w(). */
+#  endif
+#  ifndef HAVE_WCSRIGHT_JUSTIFY
+#    define wcsright_justify    dg_strright_justify_w    /**< Fallback alias for dg_strright_justify_w(). */
+#  endif
+#  ifndef HAVE_WCSLEFT_JUSTIFY_IP
+#    define wcsleft_justify_ip  dg_strleft_justify_ip_w  /**< Fallback alias for dg_strleft_justify_ip_w(). */
+#  endif
+#  ifndef HAVE_WCSCENTER_IP
+#    define wcscenter_ip        dg_strcenter_ip_w        /**< Fallback alias for dg_strcenter_ip_w(). */
+#  endif
+#  ifndef HAVE_WCSRIGHT_JUSTIFY_IP
+#    define wcsright_justify_ip dg_strright_justify_ip_w /**< Fallback alias for dg_strright_justify_ip_w(). */
 #  endif
 /** @} */
 #endif /* DG_STR_NO_COMPAT */

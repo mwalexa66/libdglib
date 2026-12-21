@@ -156,7 +156,13 @@
     <ClCompile Include="..\src\regexp.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\regexp_w.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\sbuf.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\sbuf_w.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\src\skiplist.c">
@@ -329,7 +335,13 @@
     <ClInclude Include="..\src\regexp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\regexp_w.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\sbuf.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sbuf_w.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\src\skiplist.h">

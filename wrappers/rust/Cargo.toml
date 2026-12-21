@@ -1,0 +1,10 @@
+[package]
+name = "libdglib"
+version = "1.2.1"
+edition = "2021"
+license = "MIT"
+description = "Safe Rust FFI wrapper for the Dogging God 89 (libdglib) strict ANSI C89 library"
+
+[lib]
+name = "libdglib"
+path = "src/lib.rs"

@@ -257,6 +257,77 @@ void EXPORT sbuf_truncate(sbuf *sb, size_t new_len);
 void EXPORT sbuf_trim(sbuf *sb);
 
 /**
+ * @brief Strip leading ASCII whitespace in-place.
+ * @param sb Target string buffer (no-op if NULL or empty).
+ */
+void EXPORT sbuf_left_trim(sbuf *sb);
+
+/**
+ * @brief Strip trailing ASCII whitespace in-place.
+ * @param sb Target string buffer (no-op if NULL or empty).
+ */
+void EXPORT sbuf_right_trim(sbuf *sb);
+
+/**
+ * @brief Keep at most @p count leftmost bytes in-place (BASIC @c LEFT$).
+ * @param sb    Target string buffer (no-op if NULL or count >= sbuf_len(sb)).
+ * @param count Maximum number of leading bytes to retain.
+ */
+void EXPORT sbuf_left(sbuf *sb, size_t count);
+
+/**
+ * @brief Keep at most @p count rightmost bytes in-place (BASIC @c RIGHT$).
+ * @param sb    Target string buffer (no-op if NULL or count >= sbuf_len(sb)).
+ * @param count Maximum number of trailing bytes to retain.
+ */
+void EXPORT sbuf_right(sbuf *sb, size_t count);
+
+/**
+ * @brief Keep up to @p count bytes starting at 0-based @p start in-place (BASIC @c MID$).
+ *
+ * Clears @p sb to empty if @p start >= sbuf_len(sb) or @p count == 0.
+ *
+ * @param sb    Target string buffer (no-op if NULL).
+ * @param start Zero-based starting byte offset.
+ * @param count Maximum number of bytes to retain.
+ */
+void EXPORT sbuf_mid(sbuf *sb, size_t start, size_t count);
+
+/**
+ * @brief Left-justify @p sb in a field of @p spaces characters by padding trailing spaces.
+ *
+ * If sbuf_len(sb) >= @p spaces, the buffer is left unchanged and @c 0 is returned.
+ *
+ * @param sb     Target string buffer.
+ * @param spaces Target total field width in bytes.
+ * @return @c 0 on success, or @c -1 if @p sb is NULL or allocation fails.
+ */
+int EXPORT sbuf_left_justify(sbuf *sb, const size_t spaces);
+
+/**
+ * @brief Center @p sb in a field of @p spaces characters by padding spaces on both sides.
+ *
+ * When the total padding count is odd, the extra space is placed on the right
+ * (`left_pad = pad / 2`, `right_pad = pad - left_pad`). No-op if sbuf_len(sb) >= @p spaces.
+ *
+ * @param sb     Target string buffer.
+ * @param spaces Target total field width in bytes.
+ * @return @c 0 on success, or @c -1 if @p sb is NULL or allocation fails.
+ */
+int EXPORT sbuf_center(sbuf *sb, const size_t spaces);
+
+/**
+ * @brief Right-justify @p sb in a field of @p spaces characters by padding leading spaces.
+ *
+ * If sbuf_len(sb) >= @p spaces, the buffer is left unchanged and @c 0 is returned.
+ *
+ * @param sb     Target string buffer.
+ * @param spaces Target total field width in bytes.
+ * @return @c 0 on success, or @c -1 if @p sb is NULL or allocation fails.
+ */
+int EXPORT sbuf_right_justify(sbuf *sb, const size_t spaces);
+
+/**
  * @brief Convert ASCII uppercase characters in the buffer to lowercase in-place.
  * @param sb Target string buffer (no-op if NULL).
  */

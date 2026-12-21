@@ -155,8 +155,23 @@ static int demo_copy_dup_transform(void)
         dg_strright_ip(ip3, 4);
         dg_strinsert_ip(ip4, sizeof(ip4), 5, "GOMES-");
         dg_strerase_ip(ip5, 4, 4);
-        printf("In-place (_ip)    : left=\"%s\", mid=\"%s\", right=\"%s\", ins=\"%s\", erase=\"%s\"\n\n",
+        printf("In-place (_ip)    : left=\"%s\", mid=\"%s\", right=\"%s\", ins=\"%s\", erase=\"%s\"\n",
                ip1, ip2, ip3, ip4, ip5);
+
+        /* Justification (heap + zero-allocation _ip) */
+        {
+            char *jl = dg_strleft_justify("DG", 6);
+            char *jc = dg_strcenter("DG", 6);
+            char *jr = dg_strright_justify("DG", 6);
+            char jip[16];
+            dg_strlcpy(jip, "DG", sizeof(jip));
+            dg_strcenter_ip(jip, sizeof(jip), 6);
+            printf("Justify (narrow)  : left=\"%s\", center=\"%s\", right=\"%s\", center_ip=\"%s\"\n\n",
+                   jl, jc, jr, jip);
+            dg_strfree(jl);
+            dg_strfree(jc);
+            dg_strfree(jr);
+        }
     }
 
     dg_strfree(dup);
@@ -316,12 +331,28 @@ static int demo_wide_strings(void)
             dg_strright_ip_w(wip3, 4);
             dg_strinsert_ip_w(wip4, 32, 5, L"GOMES-");
             dg_strerase_ip_w(wip5, 4, 4);
-            printf("Wide in-place (_ip_w): left=%s, mid=%s, right=%s, ins=%s, erase=%s\n\n",
+            printf("Wide in-place (_ip_w): left=%s, mid=%s, right=%s, ins=%s, erase=%s\n",
                    dg_wcscmp(wip1, L"VTBS") == 0 ? "OK" : "FAIL",
                    dg_wcscmp(wip2, L"GOMES") == 0 ? "OK" : "FAIL",
                    dg_wcscmp(wip3, L"VTSP") == 0 ? "OK" : "FAIL",
                    dg_wcscmp(wip4, L"VTBS-GOMES-VTSP") == 0 ? "OK" : "FAIL",
                    dg_wcscmp(wip5, L"VTBS-GOMES-VTSP") == 0 ? "OK" : "FAIL");
+            {
+                wchar_t *wjl = dg_strleft_justify_w(L"DG", 6);
+                wchar_t *wjc = dg_strcenter_w(L"DG", 6);
+                wchar_t *wjr = dg_strright_justify_w(L"DG", 6);
+                wchar_t wjip[16];
+                (void)dg_strlcpy_w(wjip, L"DG", 16);
+                dg_strright_justify_ip_w(wjip, 16, 6);
+                printf("Wide justify (_w)    : left=%s, center=%s, right=%s, right_ip=%s\n\n",
+                       dg_wcscmp(wjl, L"DG    ") == 0 ? "OK" : "FAIL",
+                       dg_wcscmp(wjc, L"  DG  ") == 0 ? "OK" : "FAIL",
+                       dg_wcscmp(wjr, L"    DG") == 0 ? "OK" : "FAIL",
+                       dg_wcscmp(wjip, L"    DG") == 0 ? "OK" : "FAIL");
+                dg_strfree_w(wjl);
+                dg_strfree_w(wjc);
+                dg_strfree_w(wjr);
+            }
         }
     }
 

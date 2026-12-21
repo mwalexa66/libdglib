@@ -8,8 +8,8 @@
 // TO CHANGE VERSION INFORMATION, EDIT PROJECT OPTIONS...
 //
 1 VERSIONINFO
-FILEVERSION 1,2,0,1
-PRODUCTVERSION 1,2,0,1
+FILEVERSION 1,3,0,0
+PRODUCTVERSION 1,3,0,0
 FILETYPE VFT_DLL
 {
   BLOCK "StringFileInfo"
@@ -17,14 +17,14 @@ FILETYPE VFT_DLL
     BLOCK "040904E4"
     {
       VALUE "CompanyName", "Dogging God in Thailand"
-      VALUE "FileVersion", "1.2.0.1"
+      VALUE "FileVersion", "1.3.0.0"
       VALUE "FileDescription", "Dogging God 89 Library (Dynamic Linked Library)"
       VALUE "InternalName", "lidglib"
       VALUE "LegalCopyright", "(C) 1989-2026 Dogging God in Thailand"
       VALUE "LegalTrademarks", ""
       VALUE "OriginalFilename", "libdglib.dll"
       VALUE "ProductName", "Dogging God 89 Library (MIT OpenSource)"
-      VALUE "ProductVersion", "1.2.0.1"
+      VALUE "ProductVersion", "1.3.0.0"
     }
   }
   BLOCK "VarFileInfo"

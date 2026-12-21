@@ -4,18 +4,20 @@
 
 ## Highlights
 
-- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **56 core modules** (**1,663** exported DLL symbols).
+- **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **58 core modules** (**1,764** exported DLL symbols).
 - **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll` + `libdglib.dll.a` + `libdglib_def.def`), MSVC static/DLL libraries (`msvc/libdglib.sln`), POSIX/Linux versioned shared library (`libdglib.so.1.2.0.0`), or static archive (`libdglib_static.a`).
-- **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `dom`, `parray`, `htab`), iterative traversals, and one-call global teardown via `dglib_shutdown()`.
+- **Memory-safe & Valgrind-clean** — intrusive single-allocation containers, tiered slab pools (`sbuf`, `sbuf_w`, `dom`, `parray`, `htab`), iterative traversals, and one-call global teardown via `dglib_shutdown()`.
 - **Multi-language ready**:
-  - **C++11–C++20**: header-only RAII wrapper [`wrappers/libdgcpp.h`](wrappers/libdgcpp.h) wrapping all 56 modules inline under `namespace dg`.
+  - **C++11–C++20**: header-only RAII wrapper [`wrappers/libdgcpp.h`](wrappers/libdgcpp.h) wrapping all 58 modules inline under `namespace dg`.
+  - **Rust (Edition 2021)**: zero-dependency Cargo FFI crate [`wrappers/rust/`](wrappers/rust/) with safe RAII wrappers (`Sbuf`, `SbufW`, `Str`, `RegexW`, `Regex`, `Password`, `Hash`, `E6b`, `LibraryGuard`).
+  - **Java (JDK 22+ FFM)**: zero-dependency Foreign Function & Memory API binding [`wrappers/java/`](wrappers/java/) (no JNI glue or external JARs; zero-transcoding UTF-16 `SbufW` & `RegexW` on Windows NT).
   - **Delphi & Free Pascal**: compiler-verified DLL import unit [`wrappers/libdglib.pas`](wrappers/libdglib.pas) (`$POINTERMATH OFF`, C ABI alignment verified across Win32 & Win64, native `TStream` counterparts for all C `FILE *` dump/stream routines).
   - **Standalone Native Pascal E6B**: zero-DLL native Delphi / `{$MODE OBJFPC}` flight computer unit [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas) (`TE6B` class with 280+ inline conversion methods and embedded WMM2005/2020/2025 tables).
 - **Reentrant callbacks everywhere** — mutable `user_ctx` pointers forwarded to all comparators, destructors, SAX parsers, directory walkers, and thread/network/scanner callbacks.
 
 ---
 
-## Module Overview (56 Core Modules)
+## Module Overview (58 Core Modules)
 
 | Category | Modules & Key Capabilities |
 | :--- | :--- |
@@ -24,9 +26,9 @@
 | **Trees, Sets, Heaps & Spatial** | `avl`, `rbtree`, `avlset` (union/intersection/diff/subset), `heap`, `skiplist`, `btree` (file offset indexer), `kdtree` (1-NN/K-NN/radius/box/3D ECEF), `trie`, `dom` |
 | **Graphs & Connectivity** | `digraph` (BFS, DFS, Dijkstra shortest path & TSP), `dsu` (iterative path-halving Union-Find & Kruskal MST) |
 | **Hash, Cache, Bitset & Filters** | `htab` (slab-pooled + load hysteresis), `mmap` (multimap), `lru` (O(1) bounded cache), `bitset` (SBO), `bloom` |
-| **Memory & String Buffers** | `mpool` (fixed-block slab pool), `arena` (chained bump allocator), `sbuf` (256-byte slab-pooled string builder), `dgmem` (host RAM query, heap compaction & `dg_defrag`) |
+| **Memory & String Buffers** | `mpool` (fixed-block slab pool), `arena` (chained bump allocator), `sbuf` (256-byte slab-pooled string builder with `left`/`right`/`mid`, `left_trim`/`right_trim` & `left_justify`/`center`/`right_justify`), `sbuf_w` (native `wchar_t` 256-unit slab-pooled wide string builder for NT UTF-16 & POSIX UTF-32 with UTF-8 bridge, slicing & justification), `dgmem` (host RAM query, heap compaction & `dg_defrag`) |
 | **SAX & DOM Parsers** | `json`, `xml`, `html` (O(1) ID lookup & crawler), `css` (selector matching & minifier), `csv` (RFC-4180 CSV/TSV/DSV), `ini` (Hex/Base64), `netrc`, `httpconf`, `smbconf`, `sqconf` |
-| **Text, Regex, Encoding & Fast I/O** | `regexp` (PCRE2-style NFA + **RE2-style Lazy DFA** & Thompson PikeVM ReDoS-safe engine), `cconv` (UTF-8/16/32, CP125x, ISO-8859, KOI8, CP874), `dgstr` (narrow & `_w`, allocating & zero-alloc `_ip` BASIC helpers, BMH search), `dggetline`, `dgmapline` (multi-GB/s memory-mapped line reader), `dgfilemap` (endian-aware bounds-checked binary mmap reader) |
+| **Text, Regex, Encoding & Fast I/O** | `regexp` (PCRE2-style NFA + **RE2-style Lazy DFA** & Thompson PikeVM ReDoS-safe engine), `regexp_w` (**native `wchar_t` Unicode regex** with zero UTF-8 conversion overhead on Windows NT UTF-16 & POSIX UTF-32, O(n) PikeVM + NFA backrefs/lookaround, named wide groups & replace/split), `cconv` (UTF-8/16/32, CP125x, ISO-8859, KOI8, CP874), `dgstr` (narrow & `_w`, allocating & zero-alloc `_ip` BASIC slicing & `left_justify`/`center`/`right_justify`, BMH search), `dggetline`, `dgmapline` (multi-GB/s memory-mapped line reader), `dgfilemap` (endian-aware bounds-checked binary mmap reader) |
 | **Aeronautical Engineering (`e6b`)** | `e6b` — full E6B flight computer & aviation physics engine (see dedicated section below; also compiles standalone without the rest of the library, plus native zero-DLL Pascal [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas)) |
 | **Filesystem, System, Math & Crypto** | `dgpath` (Delphi `TPath`-style allocating & `_buf` zero-alloc, Win32 32K UNC, `mkdir_p` & `rmdir_r`), `dgdirlist` (iterative `ls`/`find` directory walker with narrow & `_w` `FindFirstFileW`/POSIX backends, glob wildcards, sorting & callbacks), `dggetopt` (GNU `getopt_long` narrow & `_w` + auto `--help`), `dgdatetime` (Delphi `TDateTime`, calendar offsets, Easter/Moon & 64-bit QPC/monotonic ticks), `dgfft` (Radix-2 & prime Bluestein FFT + convolution), `dghash` (CRC-32, Adler-32, FNV-1a, MD5, SHA-1, SHA-256, HMAC-SHA256 & salted RFC-4122 GUIDs), `dgpasswd` (strong Chrome-like & built-in phonetic easy-to-remember password generator with optional upper/symbol/digit salting & entropy estimator, narrow & `_w`) |
 | **Threading, Logging & Networking** | `dgthread` (Win32/POSIX threads, mutex, events, drift-free periodic timer & perf counters), `dglog` (thread-safe 32 KiB buffered file/console/callback logger with append/overwrite modes), `dgnet` (multithreaded TCP & UDP servers/clients), `dgscan` (Angry IP Scanner-style multithreaded IPv4/CIDR & port scanner), `version` (`dglib_shutdown()`) |
@@ -92,7 +94,7 @@ make -f Makefile.static BUILD=release
 
 ## Samples & Valgrind Testing
 
-All **53** modular sample suites can be compiled standalone (`samples/make*.bat` / `samples/make*.sh`) or together via the `dggetopt`-driven all-in-one runner:
+All **55** modular sample suites can be compiled standalone (`samples/make*.bat` / `samples/make*.sh`) or together via the `dggetopt`-driven all-in-one runner:
 
 ```bat
 cd samples
@@ -107,6 +109,8 @@ cd samples
 sh ./makeall.sh
 sh ./makedgdirlist.sh      # Valgrind check for iterative directory lister (narrow & _w)
 sh ./makedgpasswd.sh       # Valgrind check for strong & phonetic password generator (narrow & _w)
+sh ./makeregexp_w.sh       # Valgrind check & benchmark for native wchar_t Unicode regex engine
+sh ./makesbuf_w.sh         # Valgrind check for native wchar_t sbuf_w & dgstr justification
 sh ./makee6b.sh            # Standalone E6B flight computer + Valgrind check
 ```
 
@@ -119,6 +123,8 @@ Standalone CLI tools included in `samples/`:
 ## Wrappers & Documentation
 
 - **C++11–C++20**: `#include "wrappers/libdgcpp.h"` (header-only inline classes in `namespace dg` with `dg::LibraryGuard` RAII teardown).
+- **Rust**: `cd wrappers/rust && cargo run --example demo` (zero-dependency FFI crate in [`wrappers/rust/`](wrappers/rust/)).
+- **Java (JDK 22+ FFM)**: `cd wrappers/java && build_and_run.bat` (or `sh ./build_and_run.sh`) — zero-dependency FFM binding in [`wrappers/java/`](wrappers/java/).
 - **Delphi / Free Pascal (DLL)**: add `wrappers/libdglib.pas` to your `uses` clause and deploy `libdglib.dll` (or `libdglib.so` / `libdglib.dylib`).
 - **Delphi / Free Pascal (Standalone E6B, Zero DLL)**: add `wrappers/dg.math.e6b.pas` to your `uses` clause and call `TE6B.*` class methods directly.
 - **Doxygen HTML API Reference**:
@@ -126,7 +132,7 @@ Standalone CLI tools included in `samples/`:
   cd help
   doxygen Doxyfile
   ```
-  Generates cross-linked documentation for all 56 modules and all examples at `help/html/index.html` with 0 warnings.
+  Generates cross-linked documentation for all 58 modules and all examples at `help/html/index.html` with 0 warnings.
 
 ---
 

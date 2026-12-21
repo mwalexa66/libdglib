@@ -215,6 +215,27 @@ static int demo_editing_and_slicing(void)
         printf("Substr   : \"%s\" (uppercased slice, original untouched: \"%s\")\n",
                sbuf_cstr(slice), sbuf_cstr(copy));
     }
+
+    /* Left/right trim, in-place BASIC slicing (left/right/mid), and justification */
+    {
+        sbuf *jt = sbuf_from_cstr("   VTBS-GOMES-VTSP   ");
+        if (jt != NULL) {
+            sbuf_left_trim(jt);
+            sbuf_right_trim(jt);
+            sbuf_mid(jt, 5, 5); /* "GOMES" */
+            (void)sbuf_center(jt, 9);
+            printf("Center   : \"%s\" (len=%lu)\n", sbuf_cstr(jt), (unsigned long)sbuf_len(jt));
+            sbuf_trim(jt);
+            sbuf_left(jt, 3); /* "GOM" */
+            (void)sbuf_left_justify(jt, 6);
+            printf("LJustify : \"%s\" | ", sbuf_cstr(jt));
+            sbuf_trim(jt);
+            sbuf_right(jt, 2); /* "OM" */
+            (void)sbuf_right_justify(jt, 6);
+            printf("RJustify: \"%s\"\n", sbuf_cstr(jt));
+            sbuf_kill(jt);
+        }
+    }
     printf("\n");
 
     sbuf_kill(slice);
