@@ -528,21 +528,21 @@ dg_logger EXPORT *dg_log_create(void)
 {
     dg_logger *log;
 
-    log = (dg_logger *)calloc(1, sizeof(dg_logger));
+    log = (dg_logger *)g_dg_alloc.calloc_fn(1, sizeof(dg_logger));
     if (log == NULL) {
         return NULL;
     }
 
     log->mtx = dg_mutex_create();
     if (log->mtx == NULL) {
-        free(log);
+        g_dg_alloc.free_fn(log);
         return NULL;
     }
 
-    log->buf = (char *)malloc(DG_LOG_DEFAULT_BUFSIZE);
+    log->buf = (char *)g_dg_alloc.malloc_fn(DG_LOG_DEFAULT_BUFSIZE);
     if (log->buf == NULL) {
         dg_mutex_destroy(log->mtx);
-        free(log);
+        g_dg_alloc.free_fn(log);
         return NULL;
     }
     log->buf_cap  = DG_LOG_DEFAULT_BUFSIZE;
@@ -565,14 +565,14 @@ void EXPORT dg_log_destroy(dg_logger *log)
 
     dg_log_close_unlocked(log);
     if (log->buf != NULL) {
-        free(log->buf);
+        g_dg_alloc.free_fn(log->buf);
         log->buf = NULL;
     }
     if (log->mtx != NULL) {
         dg_mutex_destroy(log->mtx);
         log->mtx = NULL;
     }
-    free(log);
+    g_dg_alloc.free_fn(log);
 }
 
 dg_logger EXPORT *dg_log_default(void)
@@ -726,7 +726,7 @@ int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int app
     while (filename[wlen] != (wchar_t)0) {
         wlen++;
     }
-    narrow = (char *)malloc(wlen * 4 + 1);
+    narrow = (char *)g_dg_alloc.malloc_fn(wlen * 4 + 1);
     if (narrow == NULL) {
         return DG_LOG_ERR_NOMEM;
     }
@@ -753,7 +753,7 @@ int EXPORT dg_log_create_file_w(dg_logger *log, const wchar_t *filename, int app
         narrow[pos] = '\0';
     }
     rc = dg_log_create_file(l, narrow, do_append);
-    free(narrow);
+    g_dg_alloc.free_fn(narrow);
     return rc;
 #endif
 }

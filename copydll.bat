@@ -1,0 +1,1 @@
+copy D:\Dropbox\prog\cfiles\cdata\msvc\bin\x64\Release\libdglib.dll c:\libs

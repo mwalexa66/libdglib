@@ -609,7 +609,7 @@ dg_tcp_client EXPORT *dg_tcp_client_connect(const char *host, unsigned short por
         return NULL;
     }
 
-    client = (dg_tcp_client *)calloc(1, sizeof(dg_tcp_client));
+    client = (dg_tcp_client *)g_dg_alloc.calloc_fn(1, sizeof(dg_tcp_client));
     if (client == NULL) {
         dg_sock_close_raw(sock);
         dg_net_shutdown();
@@ -729,7 +729,7 @@ void EXPORT dg_tcp_client_close(dg_tcp_client *client)
         dg_sock_close_raw(client->sock);
         client->sock = DG_INVALID_SOCK;
     }
-    free(client);
+    g_dg_alloc.free_fn(client);
     dg_net_shutdown();
 }
 
@@ -823,7 +823,7 @@ static int dg_tcp_worker_loop(dg_thread *th, void *user_ctx)
             dg_sock_close_raw(conn->sock);
             conn->sock = DG_INVALID_SOCK;
         }
-        free(conn);
+        g_dg_alloc.free_fn(conn);
 
         dg_mutex_lock(srv->stats_mtx);
         if (srv->stats.active_conns > 0) {
@@ -882,7 +882,7 @@ static int dg_tcp_accept_loop(dg_thread *th, void *user_ctx)
                 (void)dg_sock_set_timeout_opt(csock, SO_SNDTIMEO, srv->io_timeout_ms);
             }
 
-            conn = (dg_tcp_conn *)calloc(1, sizeof(dg_tcp_conn));
+            conn = (dg_tcp_conn *)g_dg_alloc.calloc_fn(1, sizeof(dg_tcp_conn));
             if (conn == NULL) {
                 dg_sock_close_raw(csock);
                 dg_tcp_server_report_error(srv, DG_NET_ERR_NOMEM, 0);
@@ -939,7 +939,7 @@ dg_tcp_server EXPORT *dg_tcp_server_create(const dg_tcp_server_config *cfg)
         return NULL;
     }
 
-    srv = (dg_tcp_server *)calloc(1, sizeof(dg_tcp_server));
+    srv = (dg_tcp_server *)g_dg_alloc.calloc_fn(1, sizeof(dg_tcp_server));
     if (srv == NULL) {
         dg_net_shutdown();
         return NULL;
@@ -970,7 +970,7 @@ dg_tcp_server EXPORT *dg_tcp_server_create(const dg_tcp_server_config *cfg)
     srv->q_mtx     = dg_mutex_create();
     srv->stats_mtx = dg_mutex_create();
     srv->q_ev      = dg_event_create(1, 0); /* manual-reset event */
-    srv->workers   = (dg_thread **)calloc(srv->worker_count, sizeof(dg_thread *));
+    srv->workers   = (dg_thread **)g_dg_alloc.calloc_fn(srv->worker_count, sizeof(dg_thread *));
 
     if (srv->q_mtx == NULL || srv->stats_mtx == NULL ||
         srv->q_ev == NULL || srv->workers == NULL) {
@@ -1109,7 +1109,7 @@ void EXPORT dg_tcp_server_stop(dg_tcp_server *srv)
             if (c->sock != DG_INVALID_SOCK) {
                 dg_sock_close_raw(c->sock);
             }
-            free(c);
+            g_dg_alloc.free_fn(c);
         }
         srv->q_tail = NULL;
         dg_mutex_unlock(srv->q_mtx);
@@ -1125,7 +1125,7 @@ void EXPORT dg_tcp_server_destroy(dg_tcp_server *srv)
     }
     dg_tcp_server_stop(srv);
     if (srv->workers != NULL) {
-        free(srv->workers);
+        g_dg_alloc.free_fn(srv->workers);
     }
     if (srv->q_ev != NULL) {
         dg_event_destroy(srv->q_ev);
@@ -1136,7 +1136,7 @@ void EXPORT dg_tcp_server_destroy(dg_tcp_server *srv)
     if (srv->stats_mtx != NULL) {
         dg_mutex_destroy(srv->stats_mtx);
     }
-    free(srv);
+    g_dg_alloc.free_fn(srv);
     dg_net_shutdown();
 }
 
@@ -1300,7 +1300,7 @@ dg_udp_client EXPORT *dg_udp_client_create(int family)
         return NULL;
     }
 
-    client = (dg_udp_client *)calloc(1, sizeof(dg_udp_client));
+    client = (dg_udp_client *)g_dg_alloc.calloc_fn(1, sizeof(dg_udp_client));
     if (client == NULL) {
         dg_sock_close_raw(s);
         dg_net_shutdown();
@@ -1454,7 +1454,7 @@ void EXPORT dg_udp_client_close(dg_udp_client *client)
         dg_sock_close_raw(client->sock);
         client->sock = DG_INVALID_SOCK;
     }
-    free(client);
+    g_dg_alloc.free_fn(client);
     dg_net_shutdown();
 }
 
@@ -1543,7 +1543,7 @@ static int dg_udp_worker_loop(dg_thread *th, void *user_ctx)
         if (srv->on_datagram != (dg_udp_handler_fn)0) {
             srv->on_datagram(srv, &pkt->sender, pkt->data, pkt->len, srv->user_ctx);
         }
-        free(pkt);
+        g_dg_alloc.free_fn(pkt);
     }
 
     return 0;
@@ -1555,7 +1555,7 @@ static int dg_udp_recv_loop(dg_thread *th, void *user_ctx)
     unsigned char *scratch;
     (void)th;
 
-    scratch = (unsigned char *)malloc(srv->max_dgram_size);
+    scratch = (unsigned char *)g_dg_alloc.malloc_fn(srv->max_dgram_size);
     if (scratch == NULL) {
         dg_udp_server_report_error(srv, DG_NET_ERR_NOMEM, 0);
         return -1;
@@ -1618,7 +1618,7 @@ static int dg_udp_recv_loop(dg_thread *th, void *user_ctx)
             }
             dg_mutex_unlock(srv->q_mtx);
 
-            pkt = (dg_udp_packet *)malloc(sizeof(dg_udp_packet) + (size_t)n);
+            pkt = (dg_udp_packet *)g_dg_alloc.malloc_fn(sizeof(dg_udp_packet) + (size_t)n);
             if (pkt == NULL) {
                 dg_mutex_lock(srv->stats_mtx);
                 srv->stats.datagrams_dropped++;
@@ -1647,7 +1647,7 @@ static int dg_udp_recv_loop(dg_thread *th, void *user_ctx)
         }
     }
 
-    free(scratch);
+    g_dg_alloc.free_fn(scratch);
     return 0;
 }
 
@@ -1678,7 +1678,7 @@ dg_udp_server EXPORT *dg_udp_server_create(const dg_udp_server_config *cfg)
         return NULL;
     }
 
-    srv = (dg_udp_server *)calloc(1, sizeof(dg_udp_server));
+    srv = (dg_udp_server *)g_dg_alloc.calloc_fn(1, sizeof(dg_udp_server));
     if (srv == NULL) {
         dg_net_shutdown();
         return NULL;
@@ -1713,7 +1713,7 @@ dg_udp_server EXPORT *dg_udp_server_create(const dg_udp_server_config *cfg)
     srv->send_mtx  = dg_mutex_create();
     srv->stats_mtx = dg_mutex_create();
     srv->q_ev      = dg_event_create(1, 0);
-    srv->workers   = (dg_thread **)calloc(srv->worker_count, sizeof(dg_thread *));
+    srv->workers   = (dg_thread **)g_dg_alloc.calloc_fn(srv->worker_count, sizeof(dg_thread *));
 
     if (srv->q_mtx == NULL || srv->send_mtx == NULL || srv->stats_mtx == NULL ||
         srv->q_ev == NULL || srv->workers == NULL) {
@@ -1843,7 +1843,7 @@ void EXPORT dg_udp_server_stop(dg_udp_server *srv)
         while (srv->q_head != NULL) {
             pkt = srv->q_head;
             srv->q_head = pkt->next;
-            free(pkt);
+            g_dg_alloc.free_fn(pkt);
         }
         srv->q_tail = NULL;
         srv->q_len  = 0;
@@ -1860,7 +1860,7 @@ void EXPORT dg_udp_server_destroy(dg_udp_server *srv)
     }
     dg_udp_server_stop(srv);
     if (srv->workers != NULL) {
-        free(srv->workers);
+        g_dg_alloc.free_fn(srv->workers);
     }
     if (srv->q_ev != NULL) {
         dg_event_destroy(srv->q_ev);
@@ -1874,7 +1874,7 @@ void EXPORT dg_udp_server_destroy(dg_udp_server *srv)
     if (srv->stats_mtx != NULL) {
         dg_mutex_destroy(srv->stats_mtx);
     }
-    free(srv);
+    g_dg_alloc.free_fn(srv);
     dg_net_shutdown();
 }
 

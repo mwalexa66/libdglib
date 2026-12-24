@@ -36,13 +36,13 @@
 
 /* Optional custom allocator hooks (override at compile time for leak testing) */
 #ifndef DG_GETLINE_MALLOC
-#  define DG_GETLINE_MALLOC(sz) malloc(sz)
+#  define DG_GETLINE_MALLOC(sz) g_dg_alloc.malloc_fn(sz)
 #endif
 #ifndef DG_GETLINE_REALLOC
-#  define DG_GETLINE_REALLOC(ptr, sz) realloc(ptr, sz)
+#  define DG_GETLINE_REALLOC(ptr, sz) g_dg_alloc.realloc_fn(ptr, sz)
 #endif
 #ifndef DG_GETLINE_FREE
-#  define DG_GETLINE_FREE(ptr) free(ptr)
+#  define DG_GETLINE_FREE(ptr) g_dg_alloc.free_fn(ptr)
 #endif
 
 #define DG_GETLINE_INIT_CAP 128

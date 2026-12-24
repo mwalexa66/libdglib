@@ -198,6 +198,27 @@ const
   DG_FFT_WIN_HANN = 1;
   DG_FFT_WIN_HAMMING = 2;
   DG_FFT_WIN_BLACKMAN = 3;
+  { --- dgmatrix.h --- }
+  DG_MAT_OK = 0;
+  DG_MAT_ERR = -1;
+  DG_MAT_ERR_DIM = -2;
+  DG_MAT_ERR_SINGULAR = -3;
+  DG_MAT_ERR_NOMEM = -4;
+  DG_MAT_DEFAULT_EPS = 1.0e-12;
+  DG_MAT_KIND_NONE          = $0000;
+  DG_MAT_KIND_NULL          = $0001;
+  DG_MAT_KIND_DIAGONAL      = $0002;
+  DG_MAT_KIND_SCALAR        = $0004;
+  DG_MAT_KIND_IDENTITY      = $0008;
+  DG_MAT_KIND_UPPER_TRI     = $0010;
+  DG_MAT_KIND_LOWER_TRI     = $0020;
+  DG_MAT_KIND_STAIRCASE     = $0040;
+  DG_MAT_KIND_SYMMETRIC     = $0080;
+  DG_MAT_KIND_ANTISYMMETRIC = $0100;
+  DG_MAT_KIND_INVERTIBLE    = $0200;
+  DG_MAT_KIND_SPARSE        = $0400;
+  DG_MAT_KIND_DENSE         = $0800;
+  DG_MAT_KIND_SQUARE        = $1000;
   { --- dghash.h --- }
   DG_MD5_DIGEST_LEN = 16;
   DG_MD5_HEX_LEN = 33;
@@ -1127,6 +1148,10 @@ type
   PPdg_getopt_data_w = ^Pdg_getopt_data_w;
   Pdg_complex = ^dg_complex;
   PPdg_complex = ^Pdg_complex;
+  Pdg_mat2d = ^dg_mat2d;
+  PPdg_mat2d = ^Pdg_mat2d;
+  Pdg_mat3d = ^dg_mat3d;
+  PPdg_mat3d = ^Pdg_mat3d;
   Pdg_md5_ctx = ^dg_md5_ctx;
   PPdg_md5_ctx = ^Pdg_md5_ctx;
   Pdg_sha1_ctx = ^dg_sha1_ctx;
@@ -1581,6 +1606,19 @@ type
     alloc_count: size_t;
     auto_grow: cint;
     user_ctx: Pointer;
+  end;
+
+  { --- dgalloc.h --- }
+  dg_malloc_fn = function(size: size_t): Pointer; cdecl;
+  dg_calloc_fn = function(nmemb: size_t; size: size_t): Pointer; cdecl;
+  dg_realloc_fn = function(ptr: Pointer; size: size_t): Pointer; cdecl;
+  dg_free_fn = procedure(ptr: Pointer); cdecl;
+  Pdg_allocator = ^dg_allocator;
+  dg_allocator = record
+    malloc_fn: dg_malloc_fn;
+    calloc_fn: dg_calloc_fn;
+    realloc_fn: dg_realloc_fn;
+    free_fn: dg_free_fn;
   end;
 
   { --- sbuf.h --- }
@@ -2058,6 +2096,43 @@ type
   dg_complex = record
     re: cdouble;
     im: cdouble;
+  end;
+
+  { --- dgmatrix.h --- }
+  dg_mat_storage = (
+    DG_MAT_DENSE = 0,
+    DG_MAT_SPARSE = 1
+  );
+
+  dg_mat2d = record
+    rows: size_t;
+    cols: size_t;
+    storage: dg_mat_storage;
+    data: pcdouble;
+    data_cap: size_t;
+    sp_keys: psize_t;
+    sp_vals: pcdouble;
+    sp_nnz: size_t;
+    sp_cap: size_t;
+    pool_mode: cint;
+    hdr_pooled: cint;
+    buf_pooled: cint;
+  end;
+
+  dg_mat3d = record
+    depth: size_t;
+    rows: size_t;
+    cols: size_t;
+    storage: dg_mat_storage;
+    data: pcdouble;
+    data_cap: size_t;
+    sp_keys: psize_t;
+    sp_vals: pcdouble;
+    sp_nnz: size_t;
+    sp_cap: size_t;
+    pool_mode: cint;
+    hdr_pooled: cint;
+    buf_pooled: cint;
   end;
 
   { --- dghash.h --- }
@@ -2859,6 +2934,18 @@ function libdglib_getversion(buff: PAnsiChar): PAnsiChar; cdecl; external LIBDGL
 function libdglib_getname(buff: PAnsiChar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'libdglib_getname';
 function libdglib_getdescription(buff: PAnsiChar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'libdglib_getdescription';
 procedure dglib_shutdown; cdecl; external LIBDGLIB_DLL name 'dglib_shutdown';
+
+{ --- dgalloc.h --- }
+procedure dg_alloc_init; cdecl; external LIBDGLIB_DLL name 'dg_alloc_init';
+procedure dg_alloc_set(alloc: Pdg_allocator); cdecl; external LIBDGLIB_DLL name 'dg_alloc_set';
+procedure dg_alloc_set_hooks(malloc_fn: dg_malloc_fn; calloc_fn: dg_calloc_fn; realloc_fn: dg_realloc_fn; free_fn: dg_free_fn); cdecl; external LIBDGLIB_DLL name 'dg_alloc_set_hooks';
+procedure dg_alloc_get(out_alloc: Pdg_allocator); cdecl; external LIBDGLIB_DLL name 'dg_alloc_get';
+procedure dg_alloc_reset; cdecl; external LIBDGLIB_DLL name 'dg_alloc_reset';
+function dg_alloc_is_custom: cint; cdecl; external LIBDGLIB_DLL name 'dg_alloc_is_custom';
+
+{ Route all libdglib allocations through Delphi / Free Pascal GetMem/AllocMem/ReallocMem/FreeMem
+  (exposes DLL/.so heap allocations directly to the Pascal memory manager and Valgrind). }
+procedure dg_alloc_use_pascal_mm;
 
 { --- mpool.h --- }
 function mpool_init(block_size: size_t; blocks_per_chunk: size_t): Pmpool; cdecl; external LIBDGLIB_DLL name 'mpool_init';
@@ -3959,6 +4046,22 @@ function dg_getopt_long_only_r_w(argc: cint; argv: ppcwchar; optstring: pcwchar;
 function dg_getopt_format_help_w(buf: pcwchar; cap: size_t; prog_name: pcwchar; usage_suffix: pcwchar; longopts: Pdgoption_w): size_t; cdecl; external LIBDGLIB_DLL name 'dg_getopt_format_help_w';
 
 { --- dgfft.h --- }
+function dg_complex_make(re: cdouble; im: cdouble): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_make';
+function dg_complex_from_polar(mag: cdouble; phase_rad: cdouble): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_from_polar';
+function dg_complex_add(a: dg_complex; b: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_add';
+function dg_complex_sub(a: dg_complex; b: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_sub';
+function dg_complex_mul(a: dg_complex; b: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_mul';
+function dg_complex_div(a: dg_complex; b: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_div';
+function dg_complex_div_safe(a: dg_complex; b: dg_complex; out_: Pdg_complex): cint; cdecl; external LIBDGLIB_DLL name 'dg_complex_div_safe';
+function dg_complex_scale(a: dg_complex; s: cdouble): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_scale';
+function dg_complex_neg(a: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_neg';
+function dg_complex_conj(a: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_conj';
+function dg_complex_abs(a: dg_complex): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_complex_abs';
+function dg_complex_norm(a: dg_complex): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_complex_norm';
+function dg_complex_arg(a: dg_complex): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_complex_arg';
+function dg_complex_sqrt(a: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_sqrt';
+function dg_complex_exp(a: dg_complex): dg_complex; cdecl; external LIBDGLIB_DLL name 'dg_complex_exp';
+function dg_complex_eq(a: dg_complex; b: dg_complex; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_complex_eq';
 function dg_fft_is_pow2(n: size_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_fft_is_pow2';
 function dg_fft_next_pow2(n: size_t): size_t; cdecl; external LIBDGLIB_DLL name 'dg_fft_next_pow2';
 function dg_fft_plan_create(n: size_t): Pdg_fft_plan; cdecl; external LIBDGLIB_DLL name 'dg_fft_plan_create';
@@ -3973,6 +4076,117 @@ function dg_fft_magnitude(spec: Pdg_complex; out_mag: pcdouble; n: size_t): cint
 function dg_fft_power(spec: Pdg_complex; out_pow: pcdouble; n: size_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_fft_power';
 function dg_fft_apply_window(samples: pcdouble; n: size_t; window_type: cint): cint; cdecl; external LIBDGLIB_DLL name 'dg_fft_apply_window';
 function dg_fft_convolve(a: pcdouble; na: size_t; b: pcdouble; nb: size_t; out_: pcdouble; out_len: size_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_fft_convolve';
+
+{ --- dgmatrix.h --- }
+procedure dg_matrix_pool_shutdown; cdecl; external LIBDGLIB_DLL name 'dg_matrix_pool_shutdown';
+function dg_mat2d_init(rows: size_t; cols: size_t; storage: dg_mat_storage): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_init';
+function dg_mat2d_init_pooled(rows: size_t; cols: size_t; storage: dg_mat_storage): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_init_pooled';
+function dg_mat2d_use_pool(m: Pdg_mat2d; use_pool: cint): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_use_pool';
+function dg_mat2d_is_pooled(m: Pdg_mat2d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_pooled';
+procedure dg_mat2d_kill(m: Pdg_mat2d); cdecl; external LIBDGLIB_DLL name 'dg_mat2d_kill';
+function dg_mat2d_clone(src: Pdg_mat2d): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_clone';
+function dg_mat2d_from_array(rows: size_t; cols: size_t; values: pcdouble; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_from_array';
+function dg_mat2d_null(rows: size_t; cols: size_t; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_null';
+function dg_mat2d_identity(n: size_t; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_identity';
+function dg_mat2d_scalar(n: size_t; value: cdouble; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_scalar';
+function dg_mat2d_diagonal(diag_vals: pcdouble; n: size_t; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_diagonal';
+function dg_mat2d_upper_tri(rows: size_t; cols: size_t; values: pcdouble; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_upper_tri';
+function dg_mat2d_lower_tri(rows: size_t; cols: size_t; values: pcdouble; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_lower_tri';
+function dg_mat2d_symmetric(n: size_t; values: pcdouble; from_upper: cint; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_symmetric';
+function dg_mat2d_antisymmetric(n: size_t; values: pcdouble; from_upper: cint; storage: dg_mat_storage; pooled: cint): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_antisymmetric';
+function dg_mat2d_rows(m: Pdg_mat2d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_rows';
+function dg_mat2d_cols(m: Pdg_mat2d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_cols';
+function dg_mat2d_nnz(m: Pdg_mat2d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_nnz';
+function dg_mat2d_density(m: Pdg_mat2d): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_density';
+function dg_mat2d_is_sparse(m: Pdg_mat2d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_sparse';
+function dg_mat2d_is_dense(m: Pdg_mat2d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_dense';
+function dg_mat2d_data(m: Pdg_mat2d): pcdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_data';
+function dg_mat2d_get(m: Pdg_mat2d; row: size_t; col: size_t): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_get';
+function dg_mat2d_set(m: Pdg_mat2d; row: size_t; col: size_t; val: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_set';
+procedure dg_mat2d_clear(m: Pdg_mat2d); cdecl; external LIBDGLIB_DLL name 'dg_mat2d_clear';
+function dg_mat2d_fill(m: Pdg_mat2d; val: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_fill';
+function dg_mat2d_to_sparse(m: Pdg_mat2d; eps: cdouble): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_to_sparse';
+function dg_mat2d_to_dense(m: Pdg_mat2d): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_to_dense';
+function dg_mat2d_bsearch_row(m: Pdg_mat2d; row: size_t; target: cdouble; eps: cdouble; out_col: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_bsearch_row';
+function dg_mat2d_is_square(m: Pdg_mat2d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_square';
+function dg_mat2d_is_null(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_null';
+function dg_mat2d_is_diagonal(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_diagonal';
+function dg_mat2d_is_scalar(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_scalar';
+function dg_mat2d_is_identity(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_identity';
+function dg_mat2d_is_upper_tri(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_upper_tri';
+function dg_mat2d_is_lower_tri(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_lower_tri';
+function dg_mat2d_is_staircase(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_staircase';
+function dg_mat2d_is_symmetric(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_symmetric';
+function dg_mat2d_is_antisymmetric(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_antisymmetric';
+function dg_mat2d_is_transpose_of(a: Pdg_mat2d; b: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_transpose_of';
+function dg_mat2d_is_invertible(m: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_is_invertible';
+function dg_mat2d_classify(m: Pdg_mat2d; eps: cdouble): cuint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_classify';
+function dg_mat2d_add(a: Pdg_mat2d; b: Pdg_mat2d): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_add';
+function dg_mat2d_sub(a: Pdg_mat2d; b: Pdg_mat2d): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_sub';
+function dg_mat2d_scale(m: Pdg_mat2d; s: cdouble): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_scale';
+procedure dg_mat2d_scale_inplace(m: Pdg_mat2d; s: cdouble); cdecl; external LIBDGLIB_DLL name 'dg_mat2d_scale_inplace';
+function dg_mat2d_mul(a: Pdg_mat2d; b: Pdg_mat2d): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_mul';
+function dg_mat2d_mul_vec(m: Pdg_mat2d; vec: pcdouble; out_vec: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_mul_vec';
+function dg_mat2d_transpose(m: Pdg_mat2d): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_transpose';
+function dg_mat2d_transpose_inplace(m: Pdg_mat2d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_transpose_inplace';
+function dg_mat2d_trace(m: Pdg_mat2d): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_trace';
+function dg_mat2d_frobenius_norm(m: Pdg_mat2d): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_frobenius_norm';
+function dg_mat2d_det(m: Pdg_mat2d; eps: cdouble; out_det: pcdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_det';
+function dg_mat2d_inverse(m: Pdg_mat2d; eps: cdouble): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_inverse';
+function dg_mat2d_solve(a: Pdg_mat2d; b: pcdouble; x_out: pcdouble; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_solve';
+function dg_mat2d_to_staircase(m: Pdg_mat2d; eps: cdouble): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_to_staircase';
+function dg_mat2d_rank(m: Pdg_mat2d; eps: cdouble): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_rank';
+function dg_mat2d_equals(a: Pdg_mat2d; b: Pdg_mat2d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat2d_equals';
+function dg_mat3d_init(depth: size_t; rows: size_t; cols: size_t; storage: dg_mat_storage): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_init';
+function dg_mat3d_init_pooled(depth: size_t; rows: size_t; cols: size_t; storage: dg_mat_storage): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_init_pooled';
+function dg_mat3d_use_pool(m: Pdg_mat3d; use_pool: cint): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_use_pool';
+function dg_mat3d_is_pooled(m: Pdg_mat3d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_pooled';
+procedure dg_mat3d_kill(m: Pdg_mat3d); cdecl; external LIBDGLIB_DLL name 'dg_mat3d_kill';
+function dg_mat3d_clone(src: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_clone';
+function dg_mat3d_from_array(depth: size_t; rows: size_t; cols: size_t; values: pcdouble; storage: dg_mat_storage; pooled: cint): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_from_array';
+function dg_mat3d_null(depth: size_t; rows: size_t; cols: size_t; storage: dg_mat_storage; pooled: cint): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_null';
+function dg_mat3d_identity(depth: size_t; n: size_t; storage: dg_mat_storage; pooled: cint): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_identity';
+function dg_mat3d_scalar(depth: size_t; n: size_t; value: cdouble; storage: dg_mat_storage; pooled: cint): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_scalar';
+function dg_mat3d_diagonal(depth: size_t; diag_vals: pcdouble; n: size_t; storage: dg_mat_storage; pooled: cint): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_diagonal';
+function dg_mat3d_depth(m: Pdg_mat3d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_depth';
+function dg_mat3d_rows(m: Pdg_mat3d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_rows';
+function dg_mat3d_cols(m: Pdg_mat3d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_cols';
+function dg_mat3d_nnz(m: Pdg_mat3d): size_t; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_nnz';
+function dg_mat3d_density(m: Pdg_mat3d): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_density';
+function dg_mat3d_is_sparse(m: Pdg_mat3d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_sparse';
+function dg_mat3d_is_dense(m: Pdg_mat3d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_dense';
+function dg_mat3d_data(m: Pdg_mat3d): pcdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_data';
+function dg_mat3d_get(m: Pdg_mat3d; z: size_t; row: size_t; col: size_t): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_get';
+function dg_mat3d_set(m: Pdg_mat3d; z: size_t; row: size_t; col: size_t; val: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_set';
+procedure dg_mat3d_clear(m: Pdg_mat3d); cdecl; external LIBDGLIB_DLL name 'dg_mat3d_clear';
+function dg_mat3d_fill(m: Pdg_mat3d; val: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_fill';
+function dg_mat3d_to_sparse(m: Pdg_mat3d; eps: cdouble): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_to_sparse';
+function dg_mat3d_to_dense(m: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_to_dense';
+function dg_mat3d_bsearch_row(m: Pdg_mat3d; z: size_t; row: size_t; target: cdouble; eps: cdouble; out_col: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_bsearch_row';
+function dg_mat3d_extract_slice(m: Pdg_mat3d; z: size_t): Pdg_mat2d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_extract_slice';
+function dg_mat3d_set_slice(m: Pdg_mat3d; z: size_t; slice: Pdg_mat2d): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_set_slice';
+function dg_mat3d_add(a: Pdg_mat3d; b: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_add';
+function dg_mat3d_sub(a: Pdg_mat3d; b: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_sub';
+function dg_mat3d_hadamard(a: Pdg_mat3d; b: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_hadamard';
+function dg_mat3d_scale(m: Pdg_mat3d; s: cdouble): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_scale';
+procedure dg_mat3d_scale_inplace(m: Pdg_mat3d; s: cdouble); cdecl; external LIBDGLIB_DLL name 'dg_mat3d_scale_inplace';
+function dg_mat3d_batch_mul(a: Pdg_mat3d; b: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_batch_mul';
+function dg_mat3d_transpose_slices(m: Pdg_mat3d): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_transpose_slices';
+function dg_mat3d_permute(m: Pdg_mat3d; axis0: cint; axis1: cint; axis2: cint): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_permute';
+function dg_mat3d_inverse_slices(m: Pdg_mat3d; eps: cdouble): Pdg_mat3d; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_inverse_slices';
+function dg_mat3d_frobenius_norm(m: Pdg_mat3d): cdouble; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_frobenius_norm';
+function dg_mat3d_equals(a: Pdg_mat3d; b: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_equals';
+function dg_mat3d_classify(m: Pdg_mat3d; eps: cdouble): cuint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_classify';
+function dg_mat3d_is_null(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_null';
+function dg_mat3d_is_diagonal(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_diagonal';
+function dg_mat3d_is_scalar(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_scalar';
+function dg_mat3d_is_identity(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_identity';
+function dg_mat3d_is_upper_tri(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_upper_tri';
+function dg_mat3d_is_lower_tri(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_lower_tri';
+function dg_mat3d_is_staircase(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_staircase';
+function dg_mat3d_is_symmetric(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_symmetric';
+function dg_mat3d_is_antisymmetric(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_antisymmetric';
+function dg_mat3d_is_invertible(m: Pdg_mat3d; eps: cdouble): cint; cdecl; external LIBDGLIB_DLL name 'dg_mat3d_is_invertible';
 
 { --- dghash.h --- }
 function dg_crc32_update(crc: dg_hash_u32; data: Pointer; len: size_t): dg_hash_u32; cdecl; external LIBDGLIB_DLL name 'dg_crc32_update';
@@ -4711,6 +4925,8 @@ procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: Tdg
 procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn = nil; print_e: TdgStreamPrintFn = nil);
 procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn = nil; print_val: TdgStreamPrintFn = nil);
 procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure dg_mat2d_dump(m: Pdg_mat2d; Stream: TStream);
+procedure dg_mat3d_dump(m: Pdg_mat3d; Stream: TStream);
 
 { --- Parser Stream Loaders, Serializers & Tree Dumpers (TStream) --- }
 function  json_sax_parse_stream(Stream: TStream; cb: Pjson_sax_callbacks; user_ctx: Pointer; encoding: cint): cint;
@@ -6018,6 +6234,122 @@ end;
 function dg_getline_w(Stream: TStream; out Line: UnicodeString): ssize_t;
 begin
   Result := dg_getdelim_w(Stream, cwchar(#10), Line);
+end;
+
+{ ==============================================================================
+  Pascal Memory Manager Bridge for dgalloc (Delphi & Free Pascal / Valgrind)
+  ============================================================================== }
+
+function dg_pascal_malloc(size: size_t): Pointer; cdecl;
+begin
+  if size = 0 then
+    size := 1;
+  GetMem(Result, NativeInt(size));
+end;
+
+function dg_pascal_calloc(nmemb: size_t; size: size_t): Pointer; cdecl;
+var
+  total: size_t;
+begin
+  if (nmemb <> 0) and (size > High(size_t) div nmemb) then
+  begin
+    Result := nil;
+    Exit;
+  end;
+  total := nmemb * size;
+  if total = 0 then
+    total := 1;
+  Result := AllocMem(NativeInt(total));
+end;
+
+function dg_pascal_realloc(ptr: Pointer; size: size_t): Pointer; cdecl;
+begin
+  Result := ptr;
+  ReallocMem(Result, NativeInt(size));
+end;
+
+procedure dg_pascal_free(ptr: Pointer); cdecl;
+begin
+  if ptr <> nil then
+    FreeMem(ptr);
+end;
+
+procedure dg_alloc_use_pascal_mm;
+begin
+  dg_alloc_set_hooks(dg_pascal_malloc, dg_pascal_calloc,
+                     dg_pascal_realloc, dg_pascal_free);
+end;
+
+procedure dg_mat2d_dump(m: Pdg_mat2d; Stream: TStream);
+var
+  r, c, rows, cols: size_t;
+  s: AnsiString;
+  modeStr: string;
+begin
+  if Stream = nil then Exit;
+  if m = nil then
+  begin
+    s := 'dg_mat2d(NULL)' + AnsiString(sLineBreak);
+    Stream.WriteBuffer(s[1], Length(s));
+    Exit;
+  end;
+  rows := dg_mat2d_rows(m);
+  cols := dg_mat2d_cols(m);
+  if dg_mat2d_is_sparse(m) <> 0 then modeStr := 'sparse' else modeStr := 'dense';
+  s := AnsiString(Format('dg_mat2d[%d x %d] (%s, pooled=%d, nnz=%d):%s',
+    [NativeInt(rows), NativeInt(cols), modeStr, dg_mat2d_is_pooled(m),
+     NativeInt(dg_mat2d_nnz(m)), sLineBreak]));
+  Stream.WriteBuffer(s[1], Length(s));
+  for r := 0 to rows - 1 do
+  begin
+    s := '  [';
+    for c := 0 to cols - 1 do
+    begin
+      if c > 0 then s := s + ', ';
+      s := s + AnsiString(Format('%8.4f', [dg_mat2d_get(m, r, c)]));
+    end;
+    s := s + ']' + AnsiString(sLineBreak);
+    Stream.WriteBuffer(s[1], Length(s));
+  end;
+end;
+
+procedure dg_mat3d_dump(m: Pdg_mat3d; Stream: TStream);
+var
+  z, r, c, depth, rows, cols: size_t;
+  s: AnsiString;
+  modeStr: string;
+begin
+  if Stream = nil then Exit;
+  if m = nil then
+  begin
+    s := 'dg_mat3d(NULL)' + AnsiString(sLineBreak);
+    Stream.WriteBuffer(s[1], Length(s));
+    Exit;
+  end;
+  depth := dg_mat3d_depth(m);
+  rows := dg_mat3d_rows(m);
+  cols := dg_mat3d_cols(m);
+  if dg_mat3d_is_sparse(m) <> 0 then modeStr := 'sparse' else modeStr := 'dense';
+  s := AnsiString(Format('dg_mat3d[%d x %d x %d] (%s, pooled=%d, nnz=%d):%s',
+    [NativeInt(depth), NativeInt(rows), NativeInt(cols), modeStr,
+     dg_mat3d_is_pooled(m), NativeInt(dg_mat3d_nnz(m)), sLineBreak]));
+  Stream.WriteBuffer(s[1], Length(s));
+  for z := 0 to depth - 1 do
+  begin
+    s := AnsiString(Format('  Slice z=%d:%s', [NativeInt(z), sLineBreak]));
+    Stream.WriteBuffer(s[1], Length(s));
+    for r := 0 to rows - 1 do
+    begin
+      s := '    [';
+      for c := 0 to cols - 1 do
+      begin
+        if c > 0 then s := s + ', ';
+        s := s + AnsiString(Format('%8.4f', [dg_mat3d_get(m, z, r, c)]));
+      end;
+      s := s + ']' + AnsiString(sLineBreak);
+      Stream.WriteBuffer(s[1], Length(s));
+    end;
+  end;
 end;
 
 end.

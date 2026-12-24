@@ -31,7 +31,7 @@
  */
 queue *queue_init(void)
 {
-	return (queue *)calloc(1, sizeof(queue));
+	return (queue *)g_dg_alloc.calloc_fn(1, sizeof(queue));
 }
 
 /**
@@ -47,7 +47,7 @@ void *queue_newnode(int size)
 	if (size < 0)
 		return NULL;
 
-	node = (queue_node *)calloc(1, sizeof(queue_node) + (size_t)size);
+	node = (queue_node *)g_dg_alloc.calloc_fn(1, sizeof(queue_node) + (size_t)size);
 	if (node)
 		return QUEUE_USERSPACE(node);
 	return NULL;
@@ -65,7 +65,7 @@ void queue_freenode(void *ptr)
 	if (ptr)
 	{
 		node = QUEUE_HEADER(ptr);
-		free(node);
+		g_dg_alloc.free_fn(node);
 	}
 }
 
@@ -98,7 +98,7 @@ void queue_clear(queue *q, queue_free fn)
 		if (fn != NULL)
 			fn(QUEUE_USERSPACE(p), q->user_ctx);
 		else
-			free(p);
+			g_dg_alloc.free_fn(p);
 	}
 
 	q->top = NULL;
@@ -117,7 +117,7 @@ void queue_kill(queue *q, queue_free fn)
 	if (q)
 	{
 		queue_clear(q, fn);
-		free(q);
+		g_dg_alloc.free_fn(q);
 	}
 }
 

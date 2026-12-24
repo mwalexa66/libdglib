@@ -857,7 +857,7 @@ int EXPORT html_sax_parse_str(const char *src, size_t len,
     script_src = sbuf_init(128);
     attr_cap = 16;
     attr_count = 0;
-    attrs = (html_sax_attr_tmp *)calloc(attr_cap, sizeof(html_sax_attr_tmp));
+    attrs = (html_sax_attr_tmp *)g_dg_alloc.calloc_fn(attr_cap, sizeof(html_sax_attr_tmp));
 
     if (tag_buf == NULL || attr_name == NULL || attr_val_raw == NULL ||
         attr_val_dec == NULL || text_buf == NULL || rel_hint == NULL ||
@@ -1256,7 +1256,7 @@ int EXPORT html_sax_parse_str(const char *src, size_t len,
                     size_t new_cap;
 
                     new_cap = attr_cap * 2;
-                    grown = (html_sax_attr_tmp *)realloc(
+                    grown = (html_sax_attr_tmp *)g_dg_alloc.realloc_fn(
                         attrs, new_cap * sizeof(html_sax_attr_tmp));
                     if (grown == NULL) {
                         rc = HTML_ERR_NOMEM;
@@ -1483,7 +1483,7 @@ cleanup:
                 sbuf_kill(attrs[k].value);
             }
         }
-        free(attrs);
+        g_dg_alloc.free_fn(attrs);
     }
     sbuf_kill(tag_buf);
     sbuf_kill(attr_name);
@@ -1794,7 +1794,7 @@ void EXPORT html_kill(html_doc *doc)
     if (doc->base_url != NULL) {
         sbuf_kill(doc->base_url);
     }
-    free(doc);
+    g_dg_alloc.free_fn(doc);
 }
 
 static int html_doc_add_resource(html_doc *doc, html_res_type type,
@@ -2286,7 +2286,7 @@ html_doc EXPORT *html_parse_str(const char *src, size_t len,
         return NULL;
     }
 
-    doc = (html_doc *)calloc(1, sizeof(html_doc));
+    doc = (html_doc *)g_dg_alloc.calloc_fn(1, sizeof(html_doc));
     if (doc == NULL) {
         if (err != NULL) {
             err->code = HTML_ERR_NOMEM;
@@ -3116,7 +3116,7 @@ html_uri EXPORT *html_uri_init(void)
 {
     html_uri *u;
 
-    u = (html_uri *)calloc(1, sizeof(html_uri));
+    u = (html_uri *)g_dg_alloc.calloc_fn(1, sizeof(html_uri));
     if (u == NULL) {
         return NULL;
     }
@@ -3168,7 +3168,7 @@ void EXPORT html_uri_kill(html_uri *uri)
     sbuf_kill(uri->path);
     sbuf_kill(uri->query);
     sbuf_kill(uri->fragment);
-    free(uri);
+    g_dg_alloc.free_fn(uri);
 }
 
 static int html_is_scheme_char(char c)
@@ -4149,14 +4149,14 @@ int EXPORT html_uri_make_relative(const char *from_file, const char *to_file,
 static void html_free_htab_key(void *ptr, void *user_ctx)
 {
     (void)user_ctx;
-    free(ptr);
+    g_dg_alloc.free_fn(ptr);
 }
 
 html_crawl_set EXPORT *html_crawl_set_init(void)
 {
     html_crawl_set *cs;
 
-    cs = (html_crawl_set *)calloc(1, sizeof(html_crawl_set));
+    cs = (html_crawl_set *)g_dg_alloc.calloc_fn(1, sizeof(html_crawl_set));
     if (cs == NULL) {
         return NULL;
     }
@@ -4187,7 +4187,7 @@ void EXPORT html_crawl_set_kill(html_crawl_set *cs)
     if (cs->url_to_id != NULL) {
         htab_kill(cs->url_to_id, html_free_htab_key, NULL);
     }
-    free(cs);
+    g_dg_alloc.free_fn(cs);
 }
 
 int EXPORT html_crawl_set_allow_type(html_crawl_set *cs, html_res_type type, int enabled)
@@ -4232,14 +4232,14 @@ int EXPORT html_crawl_set_mark_visited(html_crawl_set *cs, const char *url)
 
     id = cs->next_id++;
     ulen = strlen(url);
-    key_copy = (char *)malloc(ulen + 1);
+    key_copy = (char *)g_dg_alloc.malloc_fn(ulen + 1);
     if (key_copy == NULL) {
         return -1;
     }
     memcpy(key_copy, url, ulen + 1);
 
     if (htab_insert(cs->url_to_id, key_copy, (void *)id, NULL) < 0) {
-        free(key_copy);
+        g_dg_alloc.free_fn(key_copy);
         return -1;
     }
     if (bitset_set_grow(cs->visited_bits, id) != 0) {

@@ -123,7 +123,7 @@ int EXPORT dg_mem_compact_heap(void)
     /* Compact all heaps owned by this process (default + CRT heaps) */
     count = GetProcessHeaps(32, stack_heaps);
     if (count > 32) {
-        heaps = (HANDLE *)malloc((size_t)count * sizeof(HANDLE));
+        heaps = (HANDLE *)g_dg_alloc.malloc_fn((size_t)count * sizeof(HANDLE));
         if (heaps != NULL) {
             count = GetProcessHeaps(count, heaps);
         } else {
@@ -137,7 +137,7 @@ int EXPORT dg_mem_compact_heap(void)
         }
     }
     if (heaps != stack_heaps) {
-        free(heaps);
+        g_dg_alloc.free_fn(heaps);
     }
 
     /* Trim process working set back to OS standby/free list */
@@ -342,7 +342,7 @@ static void *dg_mem_os_alloc(size_t bytes)
     void *p = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, (off_t)0);
     return (p == MAP_FAILED) ? NULL : p;
 #else
-    return malloc(bytes);
+    return g_dg_alloc.malloc_fn(bytes);
 #endif
 }
 
@@ -355,7 +355,7 @@ static void dg_mem_os_free(void *ptr, size_t bytes)
     (void)munmap(ptr, bytes);
 #else
     (void)bytes;
-    free(ptr);
+    g_dg_alloc.free_fn(ptr);
 #endif
 }
 
@@ -464,11 +464,11 @@ int EXPORT dg_defrag(size_t amount_to_defrag, size_t cur_avail, size_t max_avail
         return DG_MEM_ERR_NOMEM;
     }
 
-    chunks      = (void **)calloc(max_chunks, sizeof(void *));
-    chunk_sizes = (size_t *)calloc(max_chunks, sizeof(size_t));
+    chunks      = (void **)g_dg_alloc.calloc_fn(max_chunks, sizeof(void *));
+    chunk_sizes = (size_t *)g_dg_alloc.calloc_fn(max_chunks, sizeof(size_t));
     if (chunks == NULL || chunk_sizes == NULL) {
-        free(chunks);
-        free(chunk_sizes);
+        g_dg_alloc.free_fn(chunks);
+        g_dg_alloc.free_fn(chunk_sizes);
         return DG_MEM_ERR_NOMEM;
     }
 
@@ -501,8 +501,8 @@ int EXPORT dg_defrag(size_t amount_to_defrag, size_t cur_avail, size_t max_avail
     for (i = 0; i < allocated_chunks; i++) {
         dg_mem_os_free(chunks[i], chunk_sizes[i]);
     }
-    free(chunks);
-    free(chunk_sizes);
+    g_dg_alloc.free_fn(chunks);
+    g_dg_alloc.free_fn(chunk_sizes);
 
     /* Stage 2: Compact process heaps & trim working set */
     (void)dg_mem_compact_heap();

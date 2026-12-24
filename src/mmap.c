@@ -482,7 +482,7 @@ multimap EXPORT *mmap_init(mmap_cmp_fn cmp, mmap_free_fn freekey, mmap_free_fn f
         return NULL;
     }
 
-    mm = (multimap *)malloc(sizeof(multimap));
+    mm = (multimap *)g_dg_alloc.malloc_fn(sizeof(multimap));
     if (mm != NULL) {
         mm->root = NULL;
         mm->key_count = 0;
@@ -552,7 +552,7 @@ void EXPORT mmap_kill(multimap *mm)
 {
     if (mm != NULL) {
         mmap_clear(mm);
-        free(mm);
+        g_dg_alloc.free_fn(mm);
     }
 }
 
@@ -574,7 +574,7 @@ void EXPORT *mmap_newkey(size_t size)
         return NULL;
     }
 
-    knode = (mmap_key_node *)malloc(sizeof(mmap_key_node) + size);
+    knode = (mmap_key_node *)g_dg_alloc.malloc_fn(sizeof(mmap_key_node) + size);
     if (knode != NULL) {
         memset(knode, 0, sizeof(mmap_key_node));
     }
@@ -590,7 +590,7 @@ void EXPORT *mmap_newkey(size_t size)
 void EXPORT mmap_freekey(void *key)
 {
     if (key != NULL) {
-        free(MMAP_KEY_HEADER(key));
+        g_dg_alloc.free_fn(MMAP_KEY_HEADER(key));
     }
 }
 
@@ -614,7 +614,7 @@ void EXPORT *mmap_newval(size_t size)
         return NULL;
     }
 
-    vnode = (mmap_val_node *)malloc(sizeof(mmap_val_node) + size);
+    vnode = (mmap_val_node *)g_dg_alloc.malloc_fn(sizeof(mmap_val_node) + size);
     if (vnode != NULL) {
         memset(vnode, 0, sizeof(mmap_val_node));
     }
@@ -630,7 +630,7 @@ void EXPORT *mmap_newval(size_t size)
 void EXPORT mmap_freeval(void *val)
 {
     if (val != NULL) {
-        free(MMAP_VAL_HEADER(val));
+        g_dg_alloc.free_fn(MMAP_VAL_HEADER(val));
     }
 }
 

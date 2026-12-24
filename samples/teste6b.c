@@ -902,6 +902,7 @@ int main(int argc, char *argv[])
     long_opts[3].val     = 0;
     long_opts[3].desc    = NULL;
 
+    dg_alloc_init();
     dg_getopt_init(NULL);
     while ((opt = dg_getopt_long(argc, argv, "tah", long_opts, NULL)) != -1) {
         if (opt == '?') {

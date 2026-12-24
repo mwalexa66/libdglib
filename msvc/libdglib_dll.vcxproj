@@ -151,6 +151,7 @@
     <ClCompile Include="..\src\cconv.c" />
     <ClCompile Include="..\src\css.c" />
     <ClCompile Include="..\src\csv.c" />
+    <ClCompile Include="..\src\dgalloc.c" />
     <ClCompile Include="..\src\dgdatetime.c" />
     <ClCompile Include="..\src\dgdirlist.c" />
     <ClCompile Include="..\src\dgfft.c" />
@@ -160,6 +161,7 @@
     <ClCompile Include="..\src\dghash.c" />
     <ClCompile Include="..\src\dglog.c" />
     <ClCompile Include="..\src\dgmapline.c" />
+    <ClCompile Include="..\src\dgmatrix.c" />
     <ClCompile Include="..\src\dgmem.c" />
     <ClCompile Include="..\src\dgnet.c" />
     <ClCompile Include="..\src\dgpasswd.c" />
@@ -212,6 +214,7 @@
     <ClInclude Include="..\src\cconv.h" />
     <ClInclude Include="..\src\css.h" />
     <ClInclude Include="..\src\csv.h" />
+    <ClInclude Include="..\src\dgalloc.h" />
     <ClInclude Include="..\src\dgdatetime.h" />
     <ClInclude Include="..\src\dgdirlist.h" />
     <ClInclude Include="..\src\dgfft.h" />
@@ -221,6 +224,7 @@
     <ClInclude Include="..\src\dghash.h" />
     <ClInclude Include="..\src\dglog.h" />
     <ClInclude Include="..\src\dgmapline.h" />
+    <ClInclude Include="..\src\dgmatrix.h" />
     <ClInclude Include="..\src\dgmem.h" />
     <ClInclude Include="..\src\dgnet.h" />
     <ClInclude Include="..\src\dgpasswd.h" />

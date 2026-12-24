@@ -134,7 +134,7 @@ static parray_pool_chunk *parray_slab_new_chunk(size_t stride, size_t blocks)
         return NULL;
     }
 
-    chunk = (parray_pool_chunk *)malloc(PARRAY_CHUNK_HDR_SIZE + (blocks * stride));
+    chunk = (parray_pool_chunk *)g_dg_alloc.malloc_fn(PARRAY_CHUNK_HDR_SIZE + (blocks * stride));
     if (chunk != NULL) {
         chunk->next = NULL;
         chunk->capacity = blocks;
@@ -208,7 +208,7 @@ static void parray_slab_destroy(parray_slab_pool *p)
     curr = p->chunks;
     while (curr != NULL) {
         next = curr->next;
-        free(curr);
+        g_dg_alloc.free_fn(curr);
         curr = next;
     }
 
@@ -236,7 +236,7 @@ static void parray_free_buffer(void **buf, size_t cap, int is_pooled)
         }
     }
 
-    free(buf);
+    g_dg_alloc.free_fn(buf);
 }
 
 /* reallocate backing pointer buffer to new_cap using either pool or heap */
@@ -284,7 +284,7 @@ static int parray_realloc_buffer(parray *arr, size_t new_cap)
     if (new_items == NULL) {
         /* use standard realloc when both old and new buffers are on the heap */
         if (!arr->buf_pooled && arr->items != NULL) {
-            new_items = (void **)realloc(arr->items, actual_cap * sizeof(void *));
+            new_items = (void **)g_dg_alloc.realloc_fn(arr->items, actual_cap * sizeof(void *));
             if (new_items == NULL) {
                 return PARRAY_ERR;
             }
@@ -293,7 +293,7 @@ static int parray_realloc_buffer(parray *arr, size_t new_cap)
             return PARRAY_OK;
         }
 
-        new_items = (void **)malloc(actual_cap * sizeof(void *));
+        new_items = (void **)g_dg_alloc.malloc_fn(actual_cap * sizeof(void *));
         if (new_items == NULL) {
             return PARRAY_ERR;
         }
@@ -567,7 +567,7 @@ static parray *parray_create_internal(parray_cmp cmp, parray_dupes dupes, int po
         memset(arr, 0, sizeof(parray));
         arr->hdr_pooled = 1;
     } else {
-        arr = (parray *)calloc(1, sizeof(parray));
+        arr = (parray *)g_dg_alloc.calloc_fn(1, sizeof(parray));
         if (arr == NULL) {
             return NULL;
         }
@@ -722,7 +722,7 @@ void parray_kill(parray *arr, parray_free_fn free_fn)
     if (was_hdr_pooled) {
         parray_slab_free(&g_hdr_pool, arr);
     } else {
-        free(arr);
+        g_dg_alloc.free_fn(arr);
     }
 }
 

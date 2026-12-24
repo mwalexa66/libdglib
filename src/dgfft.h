@@ -22,7 +22,8 @@
 
 /**
  * @file dgfft.h
- * @brief Portable strict ANSI C89 O(N log N) Fast Fourier Transform (FFT) module.
+ * @brief Portable strict ANSI C89 O(N log N) Fast Fourier Transform (FFT) and
+ *        double-precision complex arithmetic (@c dg_complex) module.
  *
  * Supports arbitrary transform lengths @c N >= 1 in guaranteed O(N log N) time:
  *  - Power-of-two lengths use an iterative in-place Cooley-Tukey Radix-2
@@ -32,9 +33,12 @@
  *    Bluestein's Chirp-Z algorithm backed by a reusable padded Radix-2 plan,
  *    preserving full IEEE-754 double precision and O(N log N) complexity.
  *
- * Also provides one-shot complex/real FFT & IFFT helpers, spectral magnitude
- * and power functions, window functions (Hann, Hamming, Blackman), and fast
- * O((N+M) log(N+M)) linear convolution.
+ * Also provides a complete @c dg_complex arithmetic toolkit (construction,
+ * polar conversion, add, sub, mul, Smith's overflow-safe div & div_safe,
+ * scale, conjugate, negation, scaled abs, norm-squared, arg, sqrt, exp, and
+ * epsilon equality), one-shot complex/real FFT & IFFT helpers, spectral
+ * magnitude/power functions, window functions (Hann, Hamming, Blackman), and
+ * fast O((N+M) log(N+M)) linear convolution.
  */
 
 #ifndef DGFFT_H
@@ -87,6 +91,154 @@ typedef struct dg_fft_plan dg_fft_plan;
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* =========================================================================
+ * Complex number arithmetic (dg_complex)
+ * ========================================================================= */
+
+/**
+ * @brief Construct a ::dg_complex value from Cartesian components.
+ *
+ * @param re Real part.
+ * @param im Imaginary part.
+ * @return Complex number @c re + @c i*im.
+ */
+dg_complex EXPORT dg_complex_make(double re, double im);
+
+/**
+ * @brief Construct a ::dg_complex value from polar coordinates.
+ *
+ * @param mag       Magnitude (radius).
+ * @param phase_rad Phase angle in radians.
+ * @return Complex number @c mag * (cos(phase_rad) + i*sin(phase_rad)).
+ */
+dg_complex EXPORT dg_complex_from_polar(double mag, double phase_rad);
+
+/**
+ * @brief Add two complex numbers: @c a + @c b.
+ *
+ * @param a First operand.
+ * @param b Second operand.
+ * @return Sum @c (a.re + b.re, a.im + b.im).
+ */
+dg_complex EXPORT dg_complex_add(dg_complex a, dg_complex b);
+
+/**
+ * @brief Subtract two complex numbers: @c a - @c b.
+ *
+ * @param a Minuend.
+ * @param b Subtrahend.
+ * @return Difference @c (a.re - b.re, a.im - b.im).
+ */
+dg_complex EXPORT dg_complex_sub(dg_complex a, dg_complex b);
+
+/**
+ * @brief Multiply two complex numbers: @c a * @c b.
+ *
+ * @param a First factor.
+ * @param b Second factor.
+ * @return Product @c (a.re*b.re - a.im*b.im, a.re*b.im + a.im*b.re).
+ */
+dg_complex EXPORT dg_complex_mul(dg_complex a, dg_complex b);
+
+/**
+ * @brief Divide two complex numbers (@c a / @c b) using Smith's overflow-safe algorithm.
+ *
+ * Avoids intermediate overflow/underflow for very large or very small divisors.
+ * Returns @c {0.0, 0.0} when @p b is exact zero (use dg_complex_div_safe() if
+ * explicit division-by-zero detection is required).
+ *
+ * @param a Numerator.
+ * @param b Denominator.
+ * @return Quotient @c a / @c b, or @c {0.0, 0.0} if @p b == 0.
+ */
+dg_complex EXPORT dg_complex_div(dg_complex a, dg_complex b);
+
+/**
+ * @brief Overflow-safe complex division with explicit zero-divisor error checking.
+ *
+ * @param a   Numerator.
+ * @param b   Denominator.
+ * @param out Output receiving @c a / @c b (must not be @c NULL).
+ * @return ::DG_FFT_OK on success, or ::DG_FFT_ERR_INVALID if @p out is @c NULL
+ *         or @p b is exact zero.
+ */
+int EXPORT dg_complex_div_safe(dg_complex a, dg_complex b, dg_complex *out);
+
+/**
+ * @brief Scale a complex number by a real scalar: @c s * @c a.
+ *
+ * @param a Complex operand.
+ * @param s Real scale factor.
+ * @return Scaled complex number @c (a.re * s, a.im * s).
+ */
+dg_complex EXPORT dg_complex_scale(dg_complex a, double s);
+
+/**
+ * @brief Negate a complex number: @c -a.
+ *
+ * @param a Complex operand.
+ * @return Negated value @c (-a.re, -a.im).
+ */
+dg_complex EXPORT dg_complex_neg(dg_complex a);
+
+/**
+ * @brief Compute the complex conjugate: @c (a.re, -a.im).
+ *
+ * @param a Complex operand.
+ * @return Complex conjugate.
+ */
+dg_complex EXPORT dg_complex_conj(dg_complex a);
+
+/**
+ * @brief Compute the overflow-safe modulus (magnitude) @c |a|.
+ *
+ * @param a Complex operand.
+ * @return Non-negative Euclidean magnitude @c sqrt(re^2 + im^2).
+ */
+double EXPORT dg_complex_abs(dg_complex a);
+
+/**
+ * @brief Compute the squared magnitude (norm) @c re^2 + @c im^2.
+ *
+ * @param a Complex operand.
+ * @return Squared modulus.
+ */
+double EXPORT dg_complex_norm(dg_complex a);
+
+/**
+ * @brief Compute the principal argument (phase angle) in radians (@c [-pi, pi]).
+ *
+ * @param a Complex operand.
+ * @return @c atan2(a.im, a.re).
+ */
+double EXPORT dg_complex_arg(dg_complex a);
+
+/**
+ * @brief Compute the principal complex square root @c sqrt(a) without cancellation.
+ *
+ * @param a Complex operand.
+ * @return Principal square root with non-negative real part.
+ */
+dg_complex EXPORT dg_complex_sqrt(dg_complex a);
+
+/**
+ * @brief Compute the complex exponential @c exp(a) = @c e^re * (cos(im) + i*sin(im)).
+ *
+ * @param a Complex exponent.
+ * @return Complex exponential value.
+ */
+dg_complex EXPORT dg_complex_exp(dg_complex a);
+
+/**
+ * @brief Compare two complex numbers within component-wise tolerance @p eps.
+ *
+ * @param a   First complex value.
+ * @param b   Second complex value.
+ * @param eps Maximum allowed absolute difference per component (>= 0).
+ * @return @c 1 if @c |a.re - b.re| <= @p eps and @c |a.im - b.im| <= @p eps, @c 0 otherwise.
+ */
+int EXPORT dg_complex_eq(dg_complex a, dg_complex b, double eps);
 
 /* =========================================================================
  * Size helpers & reusable FFT plans

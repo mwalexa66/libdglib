@@ -47,7 +47,7 @@ static mpool_chunk *mpool_new_chunk(size_t stride, size_t blocks)
     }
 
     data_bytes = blocks * stride;
-    chunk = (mpool_chunk *)malloc(MPOOL_CHUNK_HEADER_SIZE + data_bytes);
+    chunk = (mpool_chunk *)g_dg_alloc.malloc_fn(MPOOL_CHUNK_HEADER_SIZE + data_bytes);
     if (chunk != NULL) {
         chunk->next = NULL;
         chunk->capacity = blocks;
@@ -90,14 +90,14 @@ mpool *mpool_init(size_t block_size, size_t blocks_per_chunk)
 
     blocks = (blocks_per_chunk == 0) ? MPOOL_DEFAULT_BLOCKS : blocks_per_chunk;
 
-    p = (mpool *)calloc(1, sizeof(mpool));
+    p = (mpool *)g_dg_alloc.calloc_fn(1, sizeof(mpool));
     if (p == NULL) {
         return NULL;
     }
 
     first = mpool_new_chunk(stride, blocks);
     if (first == NULL) {
-        free(p);
+        g_dg_alloc.free_fn(p);
         return NULL;
     }
 
@@ -153,11 +153,11 @@ void mpool_kill(mpool *p)
     curr = p->chunks;
     while (curr != NULL) {
         next = curr->next;
-        free(curr);
+        g_dg_alloc.free_fn(curr);
         curr = next;
     }
 
-    free(p);
+    g_dg_alloc.free_fn(p);
 }
 
 /****************************************************************************

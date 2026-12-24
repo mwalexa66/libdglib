@@ -32,7 +32,7 @@
  */
 dlist *dlist_init(void)
 {
-    dlist *ptr = (dlist *)calloc(1, sizeof(dlist));
+    dlist *ptr = (dlist *)g_dg_alloc.calloc_fn(1, sizeof(dlist));
     if (ptr != NULL) {
         ptr->head = NULL;
         ptr->tail = NULL;
@@ -64,7 +64,7 @@ void dlist_clear(dlist *l, dlist_free fn)
         if (fn != NULL) {
             fn(DLST_USERSPACE(curr), l->user_ctx);
         } else {
-            free(curr);
+            g_dg_alloc.free_fn(curr);
         }
         curr = next;
     }
@@ -84,7 +84,7 @@ void dlist_kill(dlist *l, dlist_free fn)
 {
     if (l != NULL) {
         dlist_clear(l, fn);
-        free(l);
+        g_dg_alloc.free_fn(l);
     }
 }
 
@@ -160,7 +160,7 @@ void *dlist_newnode(size_t size)
         return NULL;
     }
 
-    node = (dlist_node *)calloc(1, sizeof(dlist_node) + size);
+    node = (dlist_node *)g_dg_alloc.calloc_fn(1, sizeof(dlist_node) + size);
     return DLST_USERSPACE(node);
 }
 
@@ -173,7 +173,7 @@ void dlist_freenode(void *ptr)
 {
     dlist_node *node = DLST_HEADER(ptr);
     if (node != NULL) {
-        free(node);
+        g_dg_alloc.free_fn(node);
     }
 }
 

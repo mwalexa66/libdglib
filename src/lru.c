@@ -172,7 +172,7 @@ lru *lru_init_ex(size_t max_entries,
                       : LRU_DEFAULT_SLAB_MAX;
     }
 
-    cache = (lru *)calloc(1, sizeof(lru));
+    cache = (lru *)g_dg_alloc.calloc_fn(1, sizeof(lru));
     if (cache == NULL) {
         return NULL;
     }
@@ -181,14 +181,14 @@ lru *lru_init_ex(size_t max_entries,
     init_buckets = max_entries + (max_entries >> 1) + 1;
     cache->map = htab_init(init_buckets, hash_fn, cmp_fn);
     if (cache->map == NULL) {
-        free(cache);
+        g_dg_alloc.free_fn(cache);
         return NULL;
     }
 
     cache->order = dlist_init();
     if (cache->order == NULL) {
         htab_kill(cache->map, NULL, NULL);
-        free(cache);
+        g_dg_alloc.free_fn(cache);
         return NULL;
     }
 
@@ -196,7 +196,7 @@ lru *lru_init_ex(size_t max_entries,
     if (cache->pool == NULL) {
         dlist_kill(cache->order, NULL);
         htab_kill(cache->map, NULL, NULL);
-        free(cache);
+        g_dg_alloc.free_fn(cache);
         return NULL;
     }
 
@@ -274,7 +274,7 @@ void lru_kill(lru *cache)
     mpool_kill(cache->pool);
     dlist_kill(cache->order, lru_noop_free);
     htab_kill(cache->map, NULL, NULL);
-    free(cache);
+    g_dg_alloc.free_fn(cache);
 }
 
 /**

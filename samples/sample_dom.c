@@ -484,6 +484,7 @@ int dom_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return dom_test(argc, argv);
 }
 #endif

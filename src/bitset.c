@@ -100,7 +100,7 @@ bitset *bitset_init(size_t num_bits)
     bitset *bs;
     size_t nwords;
 
-    bs = (bitset *)calloc(1, sizeof(bitset));
+    bs = (bitset *)g_dg_alloc.calloc_fn(1, sizeof(bitset));
     if (bs == NULL) {
         return NULL;
     }
@@ -110,9 +110,9 @@ bitset *bitset_init(size_t num_bits)
         bs->words = bs->inline_words;
         bs->cap_words = BITSET_INLINE_WORDS;
     } else {
-        bs->words = (unsigned long *)calloc(nwords, sizeof(unsigned long));
+        bs->words = (unsigned long *)g_dg_alloc.calloc_fn(nwords, sizeof(unsigned long));
         if (bs->words == NULL) {
-            free(bs);
+            g_dg_alloc.free_fn(bs);
             return NULL;
         }
         bs->cap_words = nwords;
@@ -188,7 +188,7 @@ int bitset_resize(bitset *bs, size_t new_num_bits)
         }
 
         if (bitset_is_inline(bs)) {
-            buf = (unsigned long *)malloc(new_cap * sizeof(unsigned long));
+            buf = (unsigned long *)g_dg_alloc.malloc_fn(new_cap * sizeof(unsigned long));
             if (buf == NULL) {
                 return -1;
             }
@@ -200,7 +200,7 @@ int bitset_resize(bitset *bs, size_t new_num_bits)
             bs->words = buf;
             bs->cap_words = new_cap;
         } else {
-            buf = (unsigned long *)realloc(bs->words, new_cap * sizeof(unsigned long));
+            buf = (unsigned long *)g_dg_alloc.realloc_fn(bs->words, new_cap * sizeof(unsigned long));
             if (buf == NULL) {
                 return -1;
             }
@@ -262,9 +262,9 @@ void bitset_kill(bitset *bs)
     }
 
     if (bs->words != NULL && !bitset_is_inline(bs)) {
-        free(bs->words);
+        g_dg_alloc.free_fn(bs->words);
     }
-    free(bs);
+    g_dg_alloc.free_fn(bs);
 }
 
 /****************************************************************************

@@ -97,7 +97,7 @@ static int heap_resize(heap *h, size_t new_capacity)
         return -1;
     }
 
-    new_items = (heap_node **)realloc(h->items, new_capacity * sizeof(heap_node *));
+    new_items = (heap_node **)g_dg_alloc.realloc_fn(h->items, new_capacity * sizeof(heap_node *));
     if (new_items == NULL) {
         return -1;
     }
@@ -148,14 +148,14 @@ heap *heap_init(size_t initial_capacity, heap_cmp cmp)
         return NULL;
     }
 
-    h = (heap *)calloc(1, sizeof(heap));
+    h = (heap *)g_dg_alloc.calloc_fn(1, sizeof(heap));
     if (h == NULL) {
         return NULL;
     }
 
-    h->items = (heap_node **)calloc(cap, sizeof(heap_node *));
+    h->items = (heap_node **)g_dg_alloc.calloc_fn(cap, sizeof(heap_node *));
     if (h->items == NULL) {
-        free(h);
+        g_dg_alloc.free_fn(h);
         return NULL;
     }
 
@@ -190,7 +190,7 @@ void heap_clear(heap *h, heap_free freenode)
                 if (freenode != NULL) {
                     freenode(HEAP_USERSPACE(node), h->user_ctx);
                 } else {
-                    free(node);
+                    g_dg_alloc.free_fn(node);
                 }
             }
         }
@@ -209,11 +209,11 @@ void heap_kill(heap *h, heap_free freenode)
 {
     if (h != NULL) {
         heap_clear(h, freenode);
-        free(h->items);
+        g_dg_alloc.free_fn(h->items);
         h->items = NULL;
         h->capacity = 0;
         h->cmp = NULL;
-        free(h);
+        g_dg_alloc.free_fn(h);
     }
 }
 
@@ -235,7 +235,7 @@ void *heap_newnode(size_t size)
         return NULL;
     }
 
-    node = (heap_node *)calloc(1, sizeof(heap_node) + size);
+    node = (heap_node *)g_dg_alloc.calloc_fn(1, sizeof(heap_node) + size);
     if (node != NULL) {
         node->index = HEAP_INVALID_INDEX;
     }
@@ -254,7 +254,7 @@ void heap_freenode(void *ptr)
     node = HEAP_HEADER(ptr);
     if (node != NULL) {
         node->index = HEAP_INVALID_INDEX;
-        free(node);
+        g_dg_alloc.free_fn(node);
     }
 }
 

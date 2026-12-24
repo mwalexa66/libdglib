@@ -597,7 +597,7 @@ int EXPORT dg_shellsort(void *base,
     if (size <= DG_SORT_STACK_ELEM_MAX) {
         tmp = stack_tmp;
     } else {
-        tmp = (unsigned char *)malloc(size);
+        tmp = (unsigned char *)g_dg_alloc.malloc_fn(size);
         if (tmp == NULL) {
             return 0;
         }
@@ -677,7 +677,7 @@ int EXPORT dg_shellsort(void *base,
     }
 
     if (heap_tmp) {
-        free(tmp);
+        g_dg_alloc.free_fn(tmp);
     }
     return 1;
 }
@@ -834,13 +834,13 @@ int EXPORT dg_mergesort(void *base,
         return dg_mergesort_buf(base, nmemb, size, stack_buf, cmp, user_ctx);
     }
 
-    scratch = malloc(total_bytes);
+    scratch = g_dg_alloc.malloc_fn(total_bytes);
     if (scratch == NULL) {
         return 0;
     }
 
     rc = dg_mergesort_buf(base, nmemb, size, scratch, cmp, user_ctx);
-    free(scratch);
+    g_dg_alloc.free_fn(scratch);
     return rc;
 }
 

@@ -86,7 +86,7 @@ static dom_mpool_chunk *dom_mpool_new_chunk(size_t stride, size_t blocks)
         return NULL;
     }
 
-    chunk = (dom_mpool_chunk *)malloc(DOM_CHUNK_HEADER_SIZE + (blocks * stride));
+    chunk = (dom_mpool_chunk *)g_dg_alloc.malloc_fn(DOM_CHUNK_HEADER_SIZE + (blocks * stride));
     if (chunk != NULL) {
         chunk->next = NULL;
         chunk->capacity = blocks;
@@ -225,7 +225,7 @@ static void dom_mpool_destroy(dom_mpool *p)
     curr = p->chunks;
     while (curr != NULL) {
         next = curr->next;
-        free(curr);
+        g_dg_alloc.free_fn(curr);
         curr = next;
     }
 

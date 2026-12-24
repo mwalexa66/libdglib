@@ -645,6 +645,7 @@ int main(int argc, char *argv[])
         { NULL,      0,                    NULL, 0,   NULL }
     };
 
+    dg_alloc_init();
     dg_getopt_init(&gopt);
     while ((rc = dg_getopt_long_r(argc, argv, "o:fvh", options, &longindex, &gopt)) != -1) {
         switch (rc) {

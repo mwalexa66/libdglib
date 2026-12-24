@@ -489,6 +489,51 @@ static int dgfft_part5_benchmark(void)
     return 0;
 }
 
+static int dgfft_part0_complex(void)
+{
+    dg_complex a = dg_complex_make(3.0, 4.0);
+    dg_complex b = dg_complex_make(1.0, -2.0);
+    dg_complex sum, diff, prod, quot, rt, sq, ex, big_a, big_b, big_q;
+    dg_complex zero = dg_complex_make(0.0, 0.0);
+
+    printf("=== Part 0: Complex Arithmetic (dg_complex) ===\n");
+    sum  = dg_complex_add(a, b);
+    diff = dg_complex_sub(a, b);
+    prod = dg_complex_mul(a, b);
+    quot = dg_complex_div(a, b);
+    rt   = dg_complex_mul(quot, b);
+    sq   = dg_complex_sqrt(dg_complex_make(-1.0, 0.0));
+    ex   = dg_complex_exp(dg_complex_make(0.0, 3.14159265358979323846));
+
+    /* Smith's overflow-safe division check at 1e200 scale */
+    big_a = dg_complex_make(3.0e200, 4.0e200);
+    big_b = dg_complex_make(1.0e200, -2.0e200);
+    big_q = dg_complex_div(big_a, big_b);
+
+    if (!dg_complex_eq(sum,  dg_complex_make(4.0, 2.0), 1e-12) ||
+        !dg_complex_eq(diff, dg_complex_make(2.0, 6.0), 1e-12) ||
+        !dg_complex_eq(prod, dg_complex_make(11.0, -2.0), 1e-12) ||
+        !dg_complex_eq(quot, dg_complex_make(-1.0, 2.0), 1e-12) ||
+        !dg_complex_eq(rt, a, 1e-12) ||
+        !dg_complex_eq(big_q, dg_complex_make(-1.0, 2.0), 1e-12) ||
+        fabs(dg_complex_abs(a) - 5.0) > 1e-12 ||
+        fabs(dg_complex_norm(a) - 25.0) > 1e-12 ||
+        !dg_complex_eq(dg_complex_conj(a), dg_complex_make(3.0, -4.0), 1e-12) ||
+        !dg_complex_eq(dg_complex_neg(a), dg_complex_make(-3.0, -4.0), 1e-12) ||
+        !dg_complex_eq(dg_complex_scale(a, 2.0), dg_complex_make(6.0, 8.0), 1e-12) ||
+        !dg_complex_eq(sq, dg_complex_make(0.0, 1.0), 1e-12) ||
+        !dg_complex_eq(ex, dg_complex_make(-1.0, 0.0), 1e-12) ||
+        dg_complex_div_safe(a, zero, &rt) != DG_FFT_ERR_INVALID) {
+        fprintf(stderr, "[FAIL] dg_complex arithmetic verification failed\n");
+        return -1;
+    }
+
+    printf("  a=(%.1f%+.1fi), b=(%.1f%+.1fi): a+b=(%.1f%+.1fi), a-b=(%.1f%+.1fi), a*b=(%.1f%+.1fi), a/b=(%.1f%+.1fi) | PASS\n\n",
+           a.re, a.im, b.re, b.im,
+           sum.re, sum.im, diff.re, diff.im, prod.re, prod.im, quot.re, quot.im);
+    return 0;
+}
+
 int dgfft_test(int argc, char *argv[])
 {
     dg_dt_u64 t_start_us;
@@ -502,7 +547,10 @@ int dgfft_test(int argc, char *argv[])
     t_start_ms = dg_dt_tick_count64();
 
     rc = 0;
-    if (dgfft_part1_spectrum() != 0) {
+    if (dgfft_part0_complex() != 0) {
+        rc = -1;
+    }
+    if (rc == 0 && dgfft_part1_spectrum() != 0) {
         rc = -1;
     }
     if (rc == 0 && dgfft_part2_windows() != 0) {
@@ -528,6 +576,7 @@ int dgfft_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return dgfft_test(argc, argv);
 }
 #endif

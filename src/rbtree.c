@@ -336,7 +336,7 @@ rbtree *rb_init(rb_cmp cmp)
         return NULL;
     }
 
-    t = (rbtree *)calloc(1, sizeof(rbtree));
+    t = (rbtree *)g_dg_alloc.calloc_fn(1, sizeof(rbtree));
     if (t != NULL) {
         t->root = NULL;
         t->size = 0;
@@ -389,7 +389,7 @@ void rb_clear(rbtree *t, rb_free fn)
             if (fn != NULL) {
                 fn(RB_USERSPACE(curr), t->user_ctx);
             } else {
-                free(curr);
+                g_dg_alloc.free_fn(curr);
             }
             curr = parent;
         }
@@ -409,7 +409,7 @@ void rb_kill(rbtree *t, rb_free fn)
 {
     if (t != NULL) {
         rb_clear(t, fn);
-        free(t);
+        g_dg_alloc.free_fn(t);
     }
 }
 
@@ -431,7 +431,7 @@ void *rb_newnode(size_t size)
         return NULL;
     }
 
-    node = (rb_node *)calloc(1, sizeof(rb_node) + size);
+    node = (rb_node *)g_dg_alloc.calloc_fn(1, sizeof(rb_node) + size);
     return RB_USERSPACE(node);
 }
 
@@ -444,7 +444,7 @@ void rb_freenode(void *ptr)
 {
     rb_node *node = RB_HEADER(ptr);
     if (node != NULL) {
-        free(node);
+        g_dg_alloc.free_fn(node);
     }
 }
 
@@ -709,7 +709,7 @@ static int rb_stack_grow(rb_node ***stack, rb_node **inline_buf, size_t *cap)
 
     new_cap = (*cap) << 1;
     if (*stack == inline_buf) {
-        grown = (rb_node **)malloc(new_cap * sizeof(rb_node *));
+        grown = (rb_node **)g_dg_alloc.malloc_fn(new_cap * sizeof(rb_node *));
         if (grown == NULL) {
             return -1;
         }
@@ -717,7 +717,7 @@ static int rb_stack_grow(rb_node ***stack, rb_node **inline_buf, size_t *cap)
             grown[i] = inline_buf[i];
         }
     } else {
-        grown = (rb_node **)realloc(*stack, new_cap * sizeof(rb_node *));
+        grown = (rb_node **)g_dg_alloc.realloc_fn(*stack, new_cap * sizeof(rb_node *));
         if (grown == NULL) {
             return -1;
         }
@@ -859,7 +859,7 @@ int rb_traverse(const rbtree *t, int order, rb_visit_fn visit, void *user_ctx)
 
 cleanup:
     if (stack != stack_inline) {
-        free(stack);
+        g_dg_alloc.free_fn(stack);
     }
     return rc;
 }

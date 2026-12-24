@@ -445,7 +445,7 @@ static size_t dg_dl_wlen(const wchar_t *s)
 static char *dg_dl_strdup_a(const char *s)
 {
     size_t n = strlen(s);
-    char *out = (char *)malloc(n + 1);
+    char *out = (char *)g_dg_alloc.malloc_fn(n + 1);
     if (out != NULL) {
         memcpy(out, s, n + 1);
     }
@@ -455,7 +455,7 @@ static char *dg_dl_strdup_a(const char *s)
 static wchar_t *dg_dl_strdup_w(const wchar_t *s)
 {
     size_t n = dg_dl_wlen(s);
-    wchar_t *out = (wchar_t *)malloc((n + 1) * sizeof(wchar_t));
+    wchar_t *out = (wchar_t *)g_dg_alloc.malloc_fn((n + 1) * sizeof(wchar_t));
     if (out != NULL) {
         memcpy(out, s, (n + 1) * sizeof(wchar_t));
     }
@@ -477,7 +477,7 @@ static char *dg_dl_join_a(const char *dir, const char *name, char sep)
     size_t dlen = strlen(dir);
     size_t nlen = strlen(name);
     int need_sep = (dlen > 0 && !dg_dl_is_sep_a(dir[dlen - 1])) ? 1 : 0;
-    char *out = (char *)malloc(dlen + (size_t)need_sep + nlen + 1);
+    char *out = (char *)g_dg_alloc.malloc_fn(dlen + (size_t)need_sep + nlen + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -497,7 +497,7 @@ static wchar_t *dg_dl_join_w(const wchar_t *dir, const wchar_t *name, wchar_t se
     size_t dlen = dg_dl_wlen(dir);
     size_t nlen = dg_dl_wlen(name);
     int need_sep = (dlen > 0 && !dg_dl_is_sep_w(dir[dlen - 1])) ? 1 : 0;
-    wchar_t *out = (wchar_t *)malloc((dlen + (size_t)need_sep + nlen + 1) * sizeof(wchar_t));
+    wchar_t *out = (wchar_t *)g_dg_alloc.malloc_fn((dlen + (size_t)need_sep + nlen + 1) * sizeof(wchar_t));
     if (out == NULL) {
         return NULL;
     }
@@ -617,9 +617,9 @@ static int dg_dl_stack_push_a(dg_dl_stack_a *st, char *owned_path, size_t depth)
 {
     if (st->len == st->cap) {
         size_t new_cap = (st->cap == 0) ? 16 : (st->cap * 2);
-        dg_dl_frame_a *nd = (dg_dl_frame_a *)realloc(st->data, new_cap * sizeof(dg_dl_frame_a));
+        dg_dl_frame_a *nd = (dg_dl_frame_a *)g_dg_alloc.realloc_fn(st->data, new_cap * sizeof(dg_dl_frame_a));
         if (nd == NULL) {
-            free(owned_path);
+            g_dg_alloc.free_fn(owned_path);
             return 0;
         }
         st->data = nd;
@@ -635,9 +635,9 @@ static void dg_dl_stack_free_a(dg_dl_stack_a *st)
 {
     size_t i;
     for (i = 0; i < st->len; i++) {
-        free(st->data[i].path);
+        g_dg_alloc.free_fn(st->data[i].path);
     }
-    free(st->data);
+    g_dg_alloc.free_fn(st->data);
     st->data = NULL;
     st->len  = 0;
     st->cap  = 0;
@@ -647,9 +647,9 @@ static int dg_dl_stack_push_w(dg_dl_stack_w *st, wchar_t *owned_path, size_t dep
 {
     if (st->len == st->cap) {
         size_t new_cap = (st->cap == 0) ? 16 : (st->cap * 2);
-        dg_dl_frame_w *nd = (dg_dl_frame_w *)realloc(st->data, new_cap * sizeof(dg_dl_frame_w));
+        dg_dl_frame_w *nd = (dg_dl_frame_w *)g_dg_alloc.realloc_fn(st->data, new_cap * sizeof(dg_dl_frame_w));
         if (nd == NULL) {
-            free(owned_path);
+            g_dg_alloc.free_fn(owned_path);
             return 0;
         }
         st->data = nd;
@@ -665,9 +665,9 @@ static void dg_dl_stack_free_w(dg_dl_stack_w *st)
 {
     size_t i;
     for (i = 0; i < st->len; i++) {
-        free(st->data[i].path);
+        g_dg_alloc.free_fn(st->data[i].path);
     }
-    free(st->data);
+    g_dg_alloc.free_fn(st->data);
     st->data = NULL;
     st->len  = 0;
     st->cap  = 0;
@@ -677,20 +677,20 @@ static void dg_dl_items_free_a(dg_dl_item_a *items, size_t count)
 {
     size_t i;
     for (i = 0; i < count; i++) {
-        free(items[i].name_own);
-        free(items[i].full_own);
+        g_dg_alloc.free_fn(items[i].name_own);
+        g_dg_alloc.free_fn(items[i].full_own);
     }
-    free(items);
+    g_dg_alloc.free_fn(items);
 }
 
 static void dg_dl_items_free_w(dg_dl_item_w *items, size_t count)
 {
     size_t i;
     for (i = 0; i < count; i++) {
-        free(items[i].name_own);
-        free(items[i].full_own);
+        g_dg_alloc.free_fn(items[i].name_own);
+        g_dg_alloc.free_fn(items[i].full_own);
     }
-    free(items);
+    g_dg_alloc.free_fn(items);
 }
 
 static int dg_dl_cmp_item_a(const void *a, const void *b, void *user_ctx)
@@ -835,7 +835,7 @@ static wchar_t *dg_dl_win_search_w(const wchar_t *dir)
                   ((dir[0] >= L'A' && dir[0] <= L'Z') || (dir[0] >= L'a' && dir[0] <= L'z')) &&
                   dir[1] == L':' && dg_dl_is_sep_w(dir[2])) ? 1 : 0;
     size_t extra = is_unc ? 6 : (is_drv ? 4 : 0);
-    wchar_t *out = (wchar_t *)malloc((len + extra + (has_sep ? 0 : 1) + 2) * sizeof(wchar_t));
+    wchar_t *out = (wchar_t *)g_dg_alloc.malloc_fn((len + extra + (has_sep ? 0 : 1) + 2) * sizeof(wchar_t));
     size_t pos = 0;
     size_t i;
 
@@ -870,7 +870,7 @@ static char *dg_dl_win_search_a(const char *dir)
 {
     size_t len = strlen(dir);
     int has_sep = (len > 0 && dg_dl_is_sep_a(dir[len - 1])) ? 1 : 0;
-    char *out = (char *)malloc(len + (has_sep ? 0 : 1) + 2);
+    char *out = (char *)g_dg_alloc.malloc_fn(len + (has_sep ? 0 : 1) + 2);
     size_t pos = 0;
     size_t i;
 
@@ -912,7 +912,7 @@ static int dg_dl_read_dir_a(const char *dir_path,
     }
 
     h = FindFirstFileA(search, &fd);
-    free(search);
+    g_dg_alloc.free_fn(search);
     if (h == INVALID_HANDLE_VALUE) {
         DWORD err = GetLastError();
         if (err == ERROR_FILE_NOT_FOUND || err == ERROR_NO_MORE_FILES) {
@@ -940,7 +940,7 @@ static int dg_dl_read_dir_a(const char *dir_path,
 
         if (count == cap) {
             size_t new_cap = (cap == 0) ? 32 : (cap * 2);
-            dg_dl_item_a *ni = (dg_dl_item_a *)realloc(items, new_cap * sizeof(dg_dl_item_a));
+            dg_dl_item_a *ni = (dg_dl_item_a *)g_dg_alloc.realloc_fn(items, new_cap * sizeof(dg_dl_item_a));
             if (ni == NULL) {
                 FindClose(h);
                 dg_dl_items_free_a(items, count);
@@ -956,8 +956,8 @@ static int dg_dl_read_dir_a(const char *dir_path,
         it->name_own = dg_dl_strdup_a(name);
         it->full_own = dg_dl_join_a(dir_path, name, '\\');
         if (it->name_own == NULL || it->full_own == NULL) {
-            free(it->name_own);
-            free(it->full_own);
+            g_dg_alloc.free_fn(it->name_own);
+            g_dg_alloc.free_fn(it->full_own);
             FindClose(h);
             dg_dl_items_free_a(items, count);
             *out_os_err = ENOMEM;
@@ -1017,7 +1017,7 @@ static int dg_dl_read_dir_w(const wchar_t *dir_path,
     }
 
     h = FindFirstFileW(search, &fd);
-    free(search);
+    g_dg_alloc.free_fn(search);
     if (h == INVALID_HANDLE_VALUE) {
         DWORD err = GetLastError();
         if (err == ERROR_FILE_NOT_FOUND || err == ERROR_NO_MORE_FILES) {
@@ -1046,7 +1046,7 @@ static int dg_dl_read_dir_w(const wchar_t *dir_path,
 
         if (count == cap) {
             size_t new_cap = (cap == 0) ? 32 : (cap * 2);
-            dg_dl_item_w *ni = (dg_dl_item_w *)realloc(items, new_cap * sizeof(dg_dl_item_w));
+            dg_dl_item_w *ni = (dg_dl_item_w *)g_dg_alloc.realloc_fn(items, new_cap * sizeof(dg_dl_item_w));
             if (ni == NULL) {
                 FindClose(h);
                 dg_dl_items_free_w(items, count);
@@ -1062,8 +1062,8 @@ static int dg_dl_read_dir_w(const wchar_t *dir_path,
         it->name_own = dg_dl_strdup_w(name);
         it->full_own = dg_dl_join_w(dir_path, name, L'\\');
         if (it->name_own == NULL || it->full_own == NULL) {
-            free(it->name_own);
-            free(it->full_own);
+            g_dg_alloc.free_fn(it->name_own);
+            g_dg_alloc.free_fn(it->full_own);
             FindClose(h);
             dg_dl_items_free_w(items, count);
             *out_os_err = ENOMEM;
@@ -1104,7 +1104,7 @@ static int dg_dl_read_dir_w(const wchar_t *dir_path,
 static char *dg_dl_wide_to_utf8(const wchar_t *ws)
 {
     size_t len = dg_dl_wlen(ws);
-    char *out = (char *)malloc((len * 4) + 1);
+    char *out = (char *)g_dg_alloc.malloc_fn((len * 4) + 1);
     size_t i;
     size_t pos = 0;
 
@@ -1138,7 +1138,7 @@ static char *dg_dl_wide_to_utf8(const wchar_t *ws)
 static wchar_t *dg_dl_utf8_to_wide(const char *s)
 {
     size_t len = strlen(s);
-    wchar_t *out = (wchar_t *)malloc((len + 1) * sizeof(wchar_t));
+    wchar_t *out = (wchar_t *)g_dg_alloc.malloc_fn((len + 1) * sizeof(wchar_t));
     size_t i = 0;
     size_t pos = 0;
 
@@ -1220,7 +1220,7 @@ static int dg_dl_read_dir_a(const char *dir_path,
 
         if (count == cap) {
             size_t new_cap = (cap == 0) ? 32 : (cap * 2);
-            dg_dl_item_a *ni = (dg_dl_item_a *)realloc(items, new_cap * sizeof(dg_dl_item_a));
+            dg_dl_item_a *ni = (dg_dl_item_a *)g_dg_alloc.realloc_fn(items, new_cap * sizeof(dg_dl_item_a));
             if (ni == NULL) {
                 closedir(dp);
                 dg_dl_items_free_a(items, count);
@@ -1236,8 +1236,8 @@ static int dg_dl_read_dir_a(const char *dir_path,
         it->name_own = dg_dl_strdup_a(name);
         it->full_own = dg_dl_join_a(dir_path, name, '/');
         if (it->name_own == NULL || it->full_own == NULL) {
-            free(it->name_own);
-            free(it->full_own);
+            g_dg_alloc.free_fn(it->name_own);
+            g_dg_alloc.free_fn(it->full_own);
             closedir(dp);
             dg_dl_items_free_a(items, count);
             *out_os_err = ENOMEM;
@@ -1308,13 +1308,13 @@ static int dg_dl_read_dir_w(const wchar_t *dir_path,
     }
 
     rc = dg_dl_read_dir_a(dir_u8, depth, flags, &items_a, &count_a, out_os_err);
-    free(dir_u8);
+    g_dg_alloc.free_fn(dir_u8);
     if (rc <= 0 || count_a == 0) {
         dg_dl_items_free_a(items_a, count_a);
         return rc;
     }
 
-    items_w = (dg_dl_item_w *)malloc(count_a * sizeof(dg_dl_item_w));
+    items_w = (dg_dl_item_w *)g_dg_alloc.malloc_fn(count_a * sizeof(dg_dl_item_w));
     if (items_w == NULL) {
         dg_dl_items_free_a(items_a, count_a);
         *out_os_err = ENOMEM;
@@ -1326,8 +1326,8 @@ static int dg_dl_read_dir_w(const wchar_t *dir_path,
         items_w[i].name_own = dg_dl_utf8_to_wide(items_a[i].name_own);
         items_w[i].full_own = dg_dl_utf8_to_wide(items_a[i].full_own);
         if (items_w[i].name_own == NULL || items_w[i].full_own == NULL) {
-            free(items_w[i].name_own);
-            free(items_w[i].full_own);
+            g_dg_alloc.free_fn(items_w[i].name_own);
+            g_dg_alloc.free_fn(items_w[i].full_own);
             dg_dl_items_free_w(items_w, i);
             dg_dl_items_free_a(items_a, count_a);
             *out_os_err = ENOMEM;
@@ -1422,7 +1422,7 @@ int EXPORT dg_dirlist_scan(const char *root_dir,
         rrc = dg_dl_read_dir_a(cur_dir, cur_depth, flags, &items, &count, &os_err);
         if (rrc < 0) {
             /* Fatal OOM */
-            free(cur_dir);
+            g_dg_alloc.free_fn(cur_dir);
             ok = 0;
             break;
         }
@@ -1432,16 +1432,16 @@ int EXPORT dg_dirlist_scan(const char *root_dir,
                 int erc = opts->on_error(cur_dir, os_err, opts->user_ctx);
                 if (erc == DG_DIRLIST_STOP) {
                     stats.aborted = 1;
-                    free(cur_dir);
+                    g_dg_alloc.free_fn(cur_dir);
                     break;
                 }
             }
             if (cur_depth == 0 && stats.dirs_visited == 0) {
-                free(cur_dir);
+                g_dg_alloc.free_fn(cur_dir);
                 ok = 0;
                 break;
             }
-            free(cur_dir);
+            g_dg_alloc.free_fn(cur_dir);
             continue;
         }
 
@@ -1522,7 +1522,7 @@ int EXPORT dg_dirlist_scan(const char *root_dir,
         }
 
         dg_dl_items_free_a(items, count);
-        free(cur_dir);
+        g_dg_alloc.free_fn(cur_dir);
 
         if (!ok || stats.aborted) {
             break;
@@ -1595,7 +1595,7 @@ int EXPORT dg_dirlist_scan_w(const wchar_t *root_dir,
 
         rrc = dg_dl_read_dir_w(cur_dir, cur_depth, flags, &items, &count, &os_err);
         if (rrc < 0) {
-            free(cur_dir);
+            g_dg_alloc.free_fn(cur_dir);
             ok = 0;
             break;
         }
@@ -1605,16 +1605,16 @@ int EXPORT dg_dirlist_scan_w(const wchar_t *root_dir,
                 int erc = opts->on_error(cur_dir, os_err, opts->user_ctx);
                 if (erc == DG_DIRLIST_STOP) {
                     stats.aborted = 1;
-                    free(cur_dir);
+                    g_dg_alloc.free_fn(cur_dir);
                     break;
                 }
             }
             if (cur_depth == 0 && stats.dirs_visited == 0) {
-                free(cur_dir);
+                g_dg_alloc.free_fn(cur_dir);
                 ok = 0;
                 break;
             }
-            free(cur_dir);
+            g_dg_alloc.free_fn(cur_dir);
             continue;
         }
 
@@ -1694,7 +1694,7 @@ int EXPORT dg_dirlist_scan_w(const wchar_t *root_dir,
         }
 
         dg_dl_items_free_w(items, count);
-        free(cur_dir);
+        g_dg_alloc.free_fn(cur_dir);
 
         if (!ok || stats.aborted) {
             break;

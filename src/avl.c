@@ -277,7 +277,7 @@ avltree *avl_init(avl_cmp cmp)
         return NULL;
     }
 
-    t = (avltree *)calloc(1, sizeof(avltree));
+    t = (avltree *)g_dg_alloc.calloc_fn(1, sizeof(avltree));
     if (t != NULL) {
         t->root = NULL;
         t->size = 0;
@@ -346,7 +346,7 @@ void avl_kill(avltree *t, avl_free fn)
 {
     if (t != NULL) {
         avl_clear(t, fn);
-        free(t);
+        g_dg_alloc.free_fn(t);
     }
 }
 
@@ -368,7 +368,7 @@ void *avl_newnode(size_t size)
         return NULL;
     }
 
-    node = (avl_node *)calloc(1, sizeof(avl_node) + size);
+    node = (avl_node *)g_dg_alloc.calloc_fn(1, sizeof(avl_node) + size);
     return AVL_USERSPACE(node);
 }
 
@@ -380,7 +380,7 @@ void *avl_newnode(size_t size)
 void avl_freenode(void *ptr)
 {
     if (ptr != NULL) {
-        free(AVL_HEADER(ptr));
+        g_dg_alloc.free_fn(AVL_HEADER(ptr));
     }
 }
 
@@ -641,7 +641,7 @@ static int avl_stack_grow(avl_node ***stack, avl_node **inline_buf, size_t *cap)
 
     new_cap = (*cap) << 1;
     if (*stack == inline_buf) {
-        grown = (avl_node **)malloc(new_cap * sizeof(avl_node *));
+        grown = (avl_node **)g_dg_alloc.malloc_fn(new_cap * sizeof(avl_node *));
         if (grown == NULL) {
             return -1;
         }
@@ -649,7 +649,7 @@ static int avl_stack_grow(avl_node ***stack, avl_node **inline_buf, size_t *cap)
             grown[i] = inline_buf[i];
         }
     } else {
-        grown = (avl_node **)realloc(*stack, new_cap * sizeof(avl_node *));
+        grown = (avl_node **)g_dg_alloc.realloc_fn(*stack, new_cap * sizeof(avl_node *));
         if (grown == NULL) {
             return -1;
         }
@@ -791,7 +791,7 @@ int avl_traverse(const avltree *t, int order, avl_visit_fn visit, void *user_ctx
 
 cleanup:
     if (stack != stack_inline) {
-        free(stack);
+        g_dg_alloc.free_fn(stack);
     }
     return rc;
 }

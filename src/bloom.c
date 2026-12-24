@@ -80,14 +80,14 @@ bloom_filter EXPORT *bloom_init_raw(size_t num_bits, unsigned int num_hashes)
         return NULL;
     }
 
-    bf = (bloom_filter *)malloc(sizeof(bloom_filter));
+    bf = (bloom_filter *)g_dg_alloc.malloc_fn(sizeof(bloom_filter));
     if (bf == NULL) {
         return NULL;
     }
 
     bf->bits = bitset_init(num_bits);
     if (bf->bits == NULL) {
-        free(bf);
+        g_dg_alloc.free_fn(bf);
         return NULL;
     }
 
@@ -138,14 +138,14 @@ bloom_filter EXPORT *bloom_clone(const bloom_filter *bf)
         return NULL;
     }
 
-    out = (bloom_filter *)malloc(sizeof(bloom_filter));
+    out = (bloom_filter *)g_dg_alloc.malloc_fn(sizeof(bloom_filter));
     if (out == NULL) {
         return NULL;
     }
 
     out->bits = bitset_clone(bf->bits);
     if (out->bits == NULL) {
-        free(out);
+        g_dg_alloc.free_fn(out);
         return NULL;
     }
 
@@ -174,7 +174,7 @@ void EXPORT bloom_kill(bloom_filter *bf)
         bitset_kill(bf->bits);
         bf->bits = NULL;
     }
-    free(bf);
+    g_dg_alloc.free_fn(bf);
 }
 
 int EXPORT bloom_add(bloom_filter *bf, const void *data, size_t len)

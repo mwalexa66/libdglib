@@ -36,7 +36,7 @@ dsu EXPORT *dsu_init(size_t n)
     dsu *d;
     size_t i;
 
-    d = (dsu *)malloc(sizeof(dsu));
+    d = (dsu *)g_dg_alloc.malloc_fn(sizeof(dsu));
     if (d == NULL) {
         return NULL;
     }
@@ -50,15 +50,15 @@ dsu EXPORT *dsu_init(size_t n)
 
     if (n > 0) {
         if (n > ((size_t)-1) / sizeof(size_t)) {
-            free(d);
+            g_dg_alloc.free_fn(d);
             return NULL;
         }
-        d->parent = (size_t *)malloc(n * sizeof(size_t));
-        d->sz     = (size_t *)malloc(n * sizeof(size_t));
+        d->parent = (size_t *)g_dg_alloc.malloc_fn(n * sizeof(size_t));
+        d->sz     = (size_t *)g_dg_alloc.malloc_fn(n * sizeof(size_t));
         if (d->parent == NULL || d->sz == NULL) {
-            free(d->parent);
-            free(d->sz);
-            free(d);
+            g_dg_alloc.free_fn(d->parent);
+            g_dg_alloc.free_fn(d->sz);
+            g_dg_alloc.free_fn(d);
             return NULL;
         }
         for (i = 0; i < n; i++) {
@@ -80,7 +80,7 @@ dsu EXPORT *dsu_clone(const dsu *src)
         return NULL;
     }
 
-    out = (dsu *)malloc(sizeof(dsu));
+    out = (dsu *)g_dg_alloc.malloc_fn(sizeof(dsu));
     if (out == NULL) {
         return NULL;
     }
@@ -93,12 +93,12 @@ dsu EXPORT *dsu_clone(const dsu *src)
     out->user_ctx   = src->user_ctx;
 
     if (src->count > 0) {
-        out->parent = (size_t *)malloc(src->count * sizeof(size_t));
-        out->sz     = (size_t *)malloc(src->count * sizeof(size_t));
+        out->parent = (size_t *)g_dg_alloc.malloc_fn(src->count * sizeof(size_t));
+        out->sz     = (size_t *)g_dg_alloc.malloc_fn(src->count * sizeof(size_t));
         if (out->parent == NULL || out->sz == NULL) {
-            free(out->parent);
-            free(out->sz);
-            free(out);
+            g_dg_alloc.free_fn(out->parent);
+            g_dg_alloc.free_fn(out->sz);
+            g_dg_alloc.free_fn(out);
             return NULL;
         }
         memcpy(out->parent, src->parent, src->count * sizeof(size_t));
@@ -126,9 +126,9 @@ void EXPORT dsu_kill(dsu *d)
     if (d == NULL) {
         return;
     }
-    free(d->parent);
-    free(d->sz);
-    free(d);
+    g_dg_alloc.free_fn(d->parent);
+    g_dg_alloc.free_fn(d->sz);
+    g_dg_alloc.free_fn(d);
 }
 
 int EXPORT dsu_reserve(dsu *d, size_t min_cap)
@@ -156,11 +156,11 @@ int EXPORT dsu_reserve(dsu *d, size_t min_cap)
         return -1;
     }
 
-    new_parent = (size_t *)malloc(new_cap * sizeof(size_t));
-    new_sz     = (size_t *)malloc(new_cap * sizeof(size_t));
+    new_parent = (size_t *)g_dg_alloc.malloc_fn(new_cap * sizeof(size_t));
+    new_sz     = (size_t *)g_dg_alloc.malloc_fn(new_cap * sizeof(size_t));
     if (new_parent == NULL || new_sz == NULL) {
-        free(new_parent);
-        free(new_sz);
+        g_dg_alloc.free_fn(new_parent);
+        g_dg_alloc.free_fn(new_sz);
         return -1;
     }
 
@@ -168,8 +168,8 @@ int EXPORT dsu_reserve(dsu *d, size_t min_cap)
         memcpy(new_parent, d->parent, d->count * sizeof(size_t));
         memcpy(new_sz,     d->sz,     d->count * sizeof(size_t));
     }
-    free(d->parent);
-    free(d->sz);
+    g_dg_alloc.free_fn(d->parent);
+    g_dg_alloc.free_fn(d->sz);
     d->parent   = new_parent;
     d->sz       = new_sz;
     d->capacity = new_cap;

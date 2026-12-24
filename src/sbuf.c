@@ -70,7 +70,7 @@ static sbuf_pool_chunk *sbuf_pool_new_chunk(size_t stride, size_t blocks)
         return NULL;
     }
 
-    chunk = (sbuf_pool_chunk *)malloc(sizeof(sbuf_pool_chunk) + (blocks * stride));
+    chunk = (sbuf_pool_chunk *)g_dg_alloc.malloc_fn(sizeof(sbuf_pool_chunk) + (blocks * stride));
     if (chunk != NULL) {
         chunk->next = NULL;
         chunk->capacity = blocks;
@@ -169,7 +169,7 @@ static void sbuf_pool_destroy(sbuf_pool *p)
     curr = p->chunks;
     while (curr != NULL) {
         next = curr->next;
-        free(curr);
+        g_dg_alloc.free_fn(curr);
         curr = next;
     }
 
@@ -216,7 +216,7 @@ sbuf *sbuf_init(size_t initial_capacity)
         sb->capacity = SBUF_POOL_BUF_SIZE;
         sb->is_pooled = 1;
     } else {
-        sb->data = (char *)malloc(req);
+        sb->data = (char *)g_dg_alloc.malloc_fn(req);
         if (sb->data == NULL) {
             sbuf_pool_free(&g_hdr_pool, sb);
             return NULL;
@@ -311,7 +311,7 @@ void sbuf_kill(sbuf *sb)
         if (sb->is_pooled) {
             sbuf_pool_free(&g_buf_pool, sb->data);
         } else {
-            free(sb->data);
+            g_dg_alloc.free_fn(sb->data);
         }
         sb->data = NULL;
     }
@@ -360,7 +360,7 @@ int sbuf_reserve(sbuf *sb, size_t additional)
     }
 
     if (sb->is_pooled) {
-        new_buf = (char *)malloc(new_cap);
+        new_buf = (char *)g_dg_alloc.malloc_fn(new_cap);
         if (new_buf == NULL) {
             return -1;
         }
@@ -374,7 +374,7 @@ int sbuf_reserve(sbuf *sb, size_t additional)
         sb->capacity = new_cap;
         sb->is_pooled = 0;
     } else {
-        new_buf = (char *)realloc(sb->data, new_cap);
+        new_buf = (char *)g_dg_alloc.realloc_fn(sb->data, new_cap);
         if (new_buf == NULL) {
             return -1;
         }
@@ -406,7 +406,7 @@ int sbuf_shrink_to_fit(sbuf *sb)
         buf = (char *)sbuf_pool_alloc(&g_buf_pool);
         if (buf != NULL) {
             memcpy(buf, sb->data, needed);
-            free(sb->data);
+            g_dg_alloc.free_fn(sb->data);
             sb->data = buf;
             sb->capacity = SBUF_POOL_BUF_SIZE;
             sb->is_pooled = 1;
@@ -415,7 +415,7 @@ int sbuf_shrink_to_fit(sbuf *sb)
     }
 
     if (needed < sb->capacity) {
-        buf = (char *)realloc(sb->data, needed);
+        buf = (char *)g_dg_alloc.realloc_fn(sb->data, needed);
         if (buf == NULL) {
             return -1;
         }
@@ -1090,7 +1090,7 @@ int sbuf_replace(sbuf *sb, const char *old_sub, const char *new_sub)
         out_cap = SBUF_POOL_BUF_SIZE;
     } else {
         out_cap = final_len + 1;
-        out = (char *)malloc(out_cap);
+        out = (char *)g_dg_alloc.malloc_fn(out_cap);
         if (out == NULL) {
             return -1;
         }
@@ -1122,7 +1122,7 @@ int sbuf_replace(sbuf *sb, const char *old_sub, const char *new_sub)
     if (sb->is_pooled) {
         sbuf_pool_free(&g_buf_pool, sb->data);
     } else {
-        free(sb->data);
+        g_dg_alloc.free_fn(sb->data);
     }
 
     sb->data = out;

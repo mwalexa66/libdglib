@@ -330,7 +330,9 @@ int dgdirlist_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
-    int rc = dgdirlist_test(argc, argv);
+    int rc;
+    dg_alloc_init();
+    rc = dgdirlist_test(argc, argv);
     dglib_shutdown();
     return rc;
 }

@@ -79,6 +79,15 @@ stress/*
 !stress/*.md
 !stress/Makefile*
 
+# RAD Studio / Delphi IDE build outputs & local history
+__history/
+__recovery/
+delphi_demo/Win32/
+delphi_demo/Win64/
+*.dproj.local
+*.tvsconfig
+*.stat
+
 # Temporary test outputs, logs, and OS/IDE noise
 *.log
 *.tmp

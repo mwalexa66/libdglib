@@ -64,7 +64,7 @@ struct dg_event {
 
 dg_mutex EXPORT *dg_mutex_create(void)
 {
-    dg_mutex *mtx = (dg_mutex *)malloc(sizeof(dg_mutex));
+    dg_mutex *mtx = (dg_mutex *)g_dg_alloc.malloc_fn(sizeof(dg_mutex));
     if (mtx == NULL) {
         return NULL;
     }
@@ -78,7 +78,7 @@ void EXPORT dg_mutex_destroy(dg_mutex *mtx)
         return;
     }
     DeleteCriticalSection(&mtx->cs);
-    free(mtx);
+    g_dg_alloc.free_fn(mtx);
 }
 
 void EXPORT dg_mutex_lock(dg_mutex *mtx)
@@ -105,7 +105,7 @@ void EXPORT dg_mutex_unlock(dg_mutex *mtx)
 
 dg_event EXPORT *dg_event_create(int manual_reset, int initial_state)
 {
-    dg_event *ev = (dg_event *)malloc(sizeof(dg_event));
+    dg_event *ev = (dg_event *)g_dg_alloc.malloc_fn(sizeof(dg_event));
     if (ev == NULL) {
         return NULL;
     }
@@ -114,7 +114,7 @@ dg_event EXPORT *dg_event_create(int manual_reset, int initial_state)
                               initial_state ? TRUE : FALSE,
                               NULL);
     if (ev->handle == NULL) {
-        free(ev);
+        g_dg_alloc.free_fn(ev);
         return NULL;
     }
     return ev;
@@ -129,7 +129,7 @@ void EXPORT dg_event_destroy(dg_event *ev)
         CloseHandle(ev->handle);
         ev->handle = NULL;
     }
-    free(ev);
+    g_dg_alloc.free_fn(ev);
 }
 
 int EXPORT dg_event_set(dg_event *ev)
@@ -193,12 +193,12 @@ struct dg_event {
 
 dg_mutex EXPORT *dg_mutex_create(void)
 {
-    dg_mutex *m = (dg_mutex *)malloc(sizeof(dg_mutex));
+    dg_mutex *m = (dg_mutex *)g_dg_alloc.malloc_fn(sizeof(dg_mutex));
     if (m == NULL) {
         return NULL;
     }
     if (pthread_mutex_init(&m->mtx, NULL) != 0) {
-        free(m);
+        g_dg_alloc.free_fn(m);
         return NULL;
     }
     return m;
@@ -210,7 +210,7 @@ void EXPORT dg_mutex_destroy(dg_mutex *mtx)
         return;
     }
     pthread_mutex_destroy(&mtx->mtx);
-    free(mtx);
+    g_dg_alloc.free_fn(mtx);
 }
 
 void EXPORT dg_mutex_lock(dg_mutex *mtx)
@@ -241,17 +241,17 @@ dg_event EXPORT *dg_event_create(int manual_reset, int initial_state)
     pthread_condattr_t attr;
     int mono = 0;
 
-    ev = (dg_event *)malloc(sizeof(dg_event));
+    ev = (dg_event *)g_dg_alloc.malloc_fn(sizeof(dg_event));
     if (ev == NULL) {
         return NULL;
     }
     if (pthread_mutex_init(&ev->mtx, NULL) != 0) {
-        free(ev);
+        g_dg_alloc.free_fn(ev);
         return NULL;
     }
     if (pthread_condattr_init(&attr) != 0) {
         pthread_mutex_destroy(&ev->mtx);
-        free(ev);
+        g_dg_alloc.free_fn(ev);
         return NULL;
     }
 #if defined(CLOCK_MONOTONIC) && !defined(__APPLE__)
@@ -262,7 +262,7 @@ dg_event EXPORT *dg_event_create(int manual_reset, int initial_state)
     if (pthread_cond_init(&ev->cv, &attr) != 0) {
         pthread_condattr_destroy(&attr);
         pthread_mutex_destroy(&ev->mtx);
-        free(ev);
+        g_dg_alloc.free_fn(ev);
         return NULL;
     }
     pthread_condattr_destroy(&attr);
@@ -280,7 +280,7 @@ void EXPORT dg_event_destroy(dg_event *ev)
     }
     pthread_cond_destroy(&ev->cv);
     pthread_mutex_destroy(&ev->mtx);
-    free(ev);
+    g_dg_alloc.free_fn(ev);
 }
 
 int EXPORT dg_event_set(dg_event *ev)
@@ -692,7 +692,7 @@ dg_thread EXPORT *dg_thread_create(const dg_thread_config *cfg)
         return NULL;
     }
 
-    th = (dg_thread *)calloc(1, sizeof(dg_thread));
+    th = (dg_thread *)g_dg_alloc.calloc_fn(1, sizeof(dg_thread));
     if (th == NULL) {
         return NULL;
     }
@@ -716,7 +716,7 @@ dg_thread EXPORT *dg_thread_create(const dg_thread_config *cfg)
         dg_event_destroy(th->wake_ev);
         dg_mutex_destroy(th->data_mtx);
         dg_mutex_destroy(th->ctrl_mtx);
-        free(th);
+        g_dg_alloc.free_fn(th);
         return NULL;
     }
 
@@ -734,7 +734,7 @@ dg_thread EXPORT *dg_thread_create(const dg_thread_config *cfg)
             dg_event_destroy(th->wake_ev);
             dg_mutex_destroy(th->data_mtx);
             dg_mutex_destroy(th->ctrl_mtx);
-            free(th);
+            g_dg_alloc.free_fn(th);
             return NULL;
         }
         dg_mutex_lock(th->ctrl_mtx);
@@ -757,7 +757,7 @@ dg_thread EXPORT *dg_thread_create(const dg_thread_config *cfg)
             dg_event_destroy(th->wake_ev);
             dg_mutex_destroy(th->data_mtx);
             dg_mutex_destroy(th->ctrl_mtx);
-            free(th);
+            g_dg_alloc.free_fn(th);
             return NULL;
         }
         th->has_os_thread = 1;
@@ -919,7 +919,7 @@ void EXPORT dg_thread_destroy(dg_thread *th)
     dg_event_destroy(th->wake_ev);
     dg_mutex_destroy(th->data_mtx);
     dg_mutex_destroy(th->ctrl_mtx);
-    free(th);
+    g_dg_alloc.free_fn(th);
 }
 
 int EXPORT dg_thread_should_stop(const dg_thread *th)

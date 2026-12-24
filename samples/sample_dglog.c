@@ -319,6 +319,7 @@ int dglog_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return dglog_test(argc, argv);
 }
 #endif

@@ -1,6 +1,6 @@
 #!/bin/sh
 gcc -ansi -pedantic -Wall -Wextra -Werror -g3 -O0 \
-    -I../src sample_regexp.c ../src/regexp.c ../src/queue.c \
+    -I../src sample_regexp.c ../src/dgalloc.c ../src/regexp.c ../src/queue.c \
     ../src/dgdatetime.c -lm -o ./sample_regexp
 
 valgrind --leak-check=full --show-leak-kinds=all \

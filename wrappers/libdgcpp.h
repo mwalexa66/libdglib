@@ -23,7 +23,7 @@
 
 /**
  * @file libdgcpp.h
- * @brief Header-only C++11/14/17/20 object-oriented wrapper for all 54
+ * @brief Header-only C++11/14/17/20 object-oriented wrapper for all 60
  *        @c libdglib modules (100% inline, RAII handles, move semantics).
  *
  * Usage:
@@ -88,6 +88,22 @@ public:
     static inline const char * getname(char * buff) { return ::libdglib_getname(buff); }
     static inline const char * getdescription(char * buff) { return ::libdglib_getdescription(buff); }
     static inline void shutdown() { ::dglib_shutdown(); }
+};
+
+// ===========================================================================
+// Alloc (dgalloc.h - 6 wrapped zero-overhead direct allocator routines)
+// ===========================================================================
+class Alloc {
+public:
+    static inline void init() { ::dg_alloc_init(); }
+    static inline void set(const dg_allocator * alloc) { ::dg_alloc_set(alloc); }
+    static inline void set_hooks(dg_malloc_fn malloc_fn, dg_calloc_fn calloc_fn,
+                                 dg_realloc_fn realloc_fn, dg_free_fn free_fn) {
+        ::dg_alloc_set_hooks(malloc_fn, calloc_fn, realloc_fn, free_fn);
+    }
+    static inline void get(dg_allocator * out_alloc) { ::dg_alloc_get(out_alloc); }
+    static inline void reset() { ::dg_alloc_reset(); }
+    static inline bool is_custom() { return ::dg_alloc_is_custom() != 0; }
 };
 
 // ===========================================================================
@@ -2908,7 +2924,30 @@ public:
 };
 
 // ===========================================================================
-// Fft (dgfft.h - 14 wrapped routines)
+// Complex (dgfft.h - 16 wrapped complex arithmetic routines)
+// ===========================================================================
+class Complex {
+public:
+    static inline dg_complex make(double re, double im) { return ::dg_complex_make(re, im); }
+    static inline dg_complex from_polar(double mag, double phase_rad) { return ::dg_complex_from_polar(mag, phase_rad); }
+    static inline dg_complex add(dg_complex a, dg_complex b) { return ::dg_complex_add(a, b); }
+    static inline dg_complex sub(dg_complex a, dg_complex b) { return ::dg_complex_sub(a, b); }
+    static inline dg_complex mul(dg_complex a, dg_complex b) { return ::dg_complex_mul(a, b); }
+    static inline dg_complex div(dg_complex a, dg_complex b) { return ::dg_complex_div(a, b); }
+    static inline int div_safe(dg_complex a, dg_complex b, dg_complex * out) { return ::dg_complex_div_safe(a, b, out); }
+    static inline dg_complex scale(dg_complex a, double s) { return ::dg_complex_scale(a, s); }
+    static inline dg_complex neg(dg_complex a) { return ::dg_complex_neg(a); }
+    static inline dg_complex conj(dg_complex a) { return ::dg_complex_conj(a); }
+    static inline double abs(dg_complex a) { return ::dg_complex_abs(a); }
+    static inline double norm(dg_complex a) { return ::dg_complex_norm(a); }
+    static inline double arg(dg_complex a) { return ::dg_complex_arg(a); }
+    static inline dg_complex sqrt(dg_complex a) { return ::dg_complex_sqrt(a); }
+    static inline dg_complex exp(dg_complex a) { return ::dg_complex_exp(a); }
+    static inline bool eq(dg_complex a, dg_complex b, double eps = 1.0e-12) { return ::dg_complex_eq(a, b, eps) != 0; }
+};
+
+// ===========================================================================
+// Fft (dgfft.h - 14 wrapped FFT routines)
 // ===========================================================================
 class Fft {
 public:
@@ -2926,6 +2965,159 @@ public:
     static inline int power(const dg_complex * spec, double * out_pow, size_t n) { return ::dg_fft_power(spec, out_pow, n); }
     static inline int apply_window(double * samples, size_t n, int window_type) { return ::dg_fft_apply_window(samples, n, window_type); }
     static inline int convolve(const double * a, size_t na, const double * b, size_t nb, double * out, size_t out_len) { return ::dg_fft_convolve(a, na, b, nb, out, out_len); }
+};
+
+// ===========================================================================
+// Matrix2D & Matrix3D (dgmatrix.h - poolable dense/sparse 2D & 3D matrices)
+// ===========================================================================
+class Matrix2D {
+private:
+    dg_mat2d *handle_;
+    bool owned_;
+public:
+    inline explicit Matrix2D(dg_mat2d *raw = nullptr, bool take_ownership = true) noexcept
+        : handle_(raw), owned_(take_ownership && raw != nullptr) {}
+    inline ~Matrix2D() noexcept { if (owned_ && handle_ != nullptr) { ::dg_mat2d_kill(handle_); } }
+    Matrix2D(const Matrix2D &) = delete;
+    Matrix2D &operator=(const Matrix2D &) = delete;
+    inline Matrix2D(Matrix2D &&o) noexcept : handle_(o.handle_), owned_(o.owned_) { o.handle_ = nullptr; o.owned_ = false; }
+    inline Matrix2D &operator=(Matrix2D &&o) noexcept {
+        if (this != &o) {
+            if (owned_ && handle_ != nullptr) ::dg_mat2d_kill(handle_);
+            handle_ = o.handle_; owned_ = o.owned_;
+            o.handle_ = nullptr; o.owned_ = false;
+        }
+        return *this;
+    }
+
+    inline dg_mat2d *raw() noexcept { return handle_; }
+    inline const dg_mat2d *raw() const noexcept { return handle_; }
+    inline explicit operator bool() const noexcept { return handle_ != nullptr; }
+    inline dg_mat2d *release() noexcept { dg_mat2d *p = handle_; handle_ = nullptr; owned_ = false; return p; }
+
+    static inline void pool_shutdown() { ::dg_matrix_pool_shutdown(); }
+    static inline Matrix2D init(size_t rows, size_t cols, dg_mat_storage st = DG_MAT_DENSE) { return Matrix2D(::dg_mat2d_init(rows, cols, st)); }
+    static inline Matrix2D init_pooled(size_t rows, size_t cols, dg_mat_storage st = DG_MAT_DENSE) { return Matrix2D(::dg_mat2d_init_pooled(rows, cols, st)); }
+    static inline Matrix2D from_array(size_t rows, size_t cols, const double *vals, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_from_array(rows, cols, vals, st, pooled ? 1 : 0)); }
+    static inline Matrix2D null_matrix(size_t rows, size_t cols, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_null(rows, cols, st, pooled ? 1 : 0)); }
+    static inline Matrix2D identity(size_t n, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_identity(n, st, pooled ? 1 : 0)); }
+    static inline Matrix2D scalar(size_t n, double value, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_scalar(n, value, st, pooled ? 1 : 0)); }
+    static inline Matrix2D diagonal(const double *diag, size_t n, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_diagonal(diag, n, st, pooled ? 1 : 0)); }
+    static inline Matrix2D upper_tri(size_t rows, size_t cols, const double *vals, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_upper_tri(rows, cols, vals, st, pooled ? 1 : 0)); }
+    static inline Matrix2D lower_tri(size_t rows, size_t cols, const double *vals, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_lower_tri(rows, cols, vals, st, pooled ? 1 : 0)); }
+    static inline Matrix2D symmetric(size_t n, const double *vals, bool from_upper = true, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_symmetric(n, vals, from_upper ? 1 : 0, st, pooled ? 1 : 0)); }
+    static inline Matrix2D antisymmetric(size_t n, const double *vals, bool from_upper = true, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix2D(::dg_mat2d_antisymmetric(n, vals, from_upper ? 1 : 0, st, pooled ? 1 : 0)); }
+
+    inline int use_pool(bool enable) { return ::dg_mat2d_use_pool(handle_, enable ? 1 : 0); }
+    inline bool is_pooled() const { return ::dg_mat2d_is_pooled(handle_) != 0; }
+    inline Matrix2D clone() const { return Matrix2D(::dg_mat2d_clone(handle_)); }
+    inline size_t rows() const { return ::dg_mat2d_rows(handle_); }
+    inline size_t cols() const { return ::dg_mat2d_cols(handle_); }
+    inline size_t nnz() const { return ::dg_mat2d_nnz(handle_); }
+    inline double density() const { return ::dg_mat2d_density(handle_); }
+    inline bool is_sparse() const { return ::dg_mat2d_is_sparse(handle_) != 0; }
+    inline bool is_dense() const { return ::dg_mat2d_is_dense(handle_) != 0; }
+    inline const double *data() const { return ::dg_mat2d_data(handle_); }
+    inline double get(size_t r, size_t c) const { return ::dg_mat2d_get(handle_, r, c); }
+    inline int set(size_t r, size_t c, double v) { return ::dg_mat2d_set(handle_, r, c, v); }
+    inline void clear() { ::dg_mat2d_clear(handle_); }
+    inline int fill(double v) { return ::dg_mat2d_fill(handle_, v); }
+    inline Matrix2D to_sparse(double eps = DG_MAT_DEFAULT_EPS) const { return Matrix2D(::dg_mat2d_to_sparse(handle_, eps)); }
+    inline Matrix2D to_dense() const { return Matrix2D(::dg_mat2d_to_dense(handle_)); }
+    inline bool bsearch_row(size_t row, double target, size_t *out_col = nullptr, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_bsearch_row(handle_, row, target, eps, out_col) != 0; }
+
+    inline unsigned int classify(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_classify(handle_, eps); }
+    inline bool is_square() const { return ::dg_mat2d_is_square(handle_) != 0; }
+    inline bool is_null(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_null(handle_, eps) != 0; }
+    inline bool is_diagonal(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_diagonal(handle_, eps) != 0; }
+    inline bool is_scalar(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_scalar(handle_, eps) != 0; }
+    inline bool is_identity(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_identity(handle_, eps) != 0; }
+    inline bool is_upper_tri(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_upper_tri(handle_, eps) != 0; }
+    inline bool is_lower_tri(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_lower_tri(handle_, eps) != 0; }
+    inline bool is_staircase(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_staircase(handle_, eps) != 0; }
+    inline bool is_symmetric(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_symmetric(handle_, eps) != 0; }
+    inline bool is_antisymmetric(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_antisymmetric(handle_, eps) != 0; }
+    inline bool is_transpose_of(const Matrix2D &other, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_transpose_of(handle_, other.raw(), eps) != 0; }
+    inline bool is_invertible(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_is_invertible(handle_, eps) != 0; }
+
+    inline Matrix2D add(const Matrix2D &b) const { return Matrix2D(::dg_mat2d_add(handle_, b.raw())); }
+    inline Matrix2D sub(const Matrix2D &b) const { return Matrix2D(::dg_mat2d_sub(handle_, b.raw())); }
+    inline Matrix2D scale(double s) const { return Matrix2D(::dg_mat2d_scale(handle_, s)); }
+    inline void scale_inplace(double s) { ::dg_mat2d_scale_inplace(handle_, s); }
+    inline Matrix2D mul(const Matrix2D &b) const { return Matrix2D(::dg_mat2d_mul(handle_, b.raw())); }
+    inline int mul_vec(const double *vec, double *out_vec) const { return ::dg_mat2d_mul_vec(handle_, vec, out_vec); }
+    inline Matrix2D transpose() const { return Matrix2D(::dg_mat2d_transpose(handle_)); }
+    inline int transpose_inplace() { return ::dg_mat2d_transpose_inplace(handle_); }
+    inline double trace() const { return ::dg_mat2d_trace(handle_); }
+    inline double frobenius_norm() const { return ::dg_mat2d_frobenius_norm(handle_); }
+    inline int det(double *out_det, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_det(handle_, eps, out_det); }
+    inline Matrix2D inverse(double eps = DG_MAT_DEFAULT_EPS) const { return Matrix2D(::dg_mat2d_inverse(handle_, eps)); }
+    inline int solve(const double *b, double *x_out, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_solve(handle_, b, x_out, eps); }
+    inline Matrix2D to_staircase(double eps = DG_MAT_DEFAULT_EPS) const { return Matrix2D(::dg_mat2d_to_staircase(handle_, eps)); }
+    inline size_t rank(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_rank(handle_, eps); }
+    inline bool equals(const Matrix2D &b, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat2d_equals(handle_, b.raw(), eps) != 0; }
+    inline void dump(FILE *fp = stdout) const { ::dg_mat2d_dump(handle_, fp); }
+};
+
+class Matrix3D {
+private:
+    dg_mat3d *handle_;
+    bool owned_;
+public:
+    inline explicit Matrix3D(dg_mat3d *raw = nullptr, bool take_ownership = true) noexcept
+        : handle_(raw), owned_(take_ownership && raw != nullptr) {}
+    inline ~Matrix3D() noexcept { if (owned_ && handle_ != nullptr) { ::dg_mat3d_kill(handle_); } }
+    Matrix3D(const Matrix3D &) = delete;
+    Matrix3D &operator=(const Matrix3D &) = delete;
+    inline Matrix3D(Matrix3D &&o) noexcept : handle_(o.handle_), owned_(o.owned_) { o.handle_ = nullptr; o.owned_ = false; }
+    inline Matrix3D &operator=(Matrix3D &&o) noexcept {
+        if (this != &o) {
+            if (owned_ && handle_ != nullptr) ::dg_mat3d_kill(handle_);
+            handle_ = o.handle_; owned_ = o.owned_;
+            o.handle_ = nullptr; o.owned_ = false;
+        }
+        return *this;
+    }
+
+    inline dg_mat3d *raw() noexcept { return handle_; }
+    inline const dg_mat3d *raw() const noexcept { return handle_; }
+    inline explicit operator bool() const noexcept { return handle_ != nullptr; }
+
+    static inline Matrix3D init(size_t depth, size_t rows, size_t cols, dg_mat_storage st = DG_MAT_DENSE) { return Matrix3D(::dg_mat3d_init(depth, rows, cols, st)); }
+    static inline Matrix3D init_pooled(size_t depth, size_t rows, size_t cols, dg_mat_storage st = DG_MAT_DENSE) { return Matrix3D(::dg_mat3d_init_pooled(depth, rows, cols, st)); }
+    static inline Matrix3D from_array(size_t depth, size_t rows, size_t cols, const double *vals, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix3D(::dg_mat3d_from_array(depth, rows, cols, vals, st, pooled ? 1 : 0)); }
+    static inline Matrix3D identity(size_t depth, size_t n, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix3D(::dg_mat3d_identity(depth, n, st, pooled ? 1 : 0)); }
+    static inline Matrix3D scalar(size_t depth, size_t n, double value, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix3D(::dg_mat3d_scalar(depth, n, value, st, pooled ? 1 : 0)); }
+    static inline Matrix3D diagonal(size_t depth, const double *diag, size_t n, dg_mat_storage st = DG_MAT_DENSE, bool pooled = false) { return Matrix3D(::dg_mat3d_diagonal(depth, diag, n, st, pooled ? 1 : 0)); }
+
+    inline int use_pool(bool enable) { return ::dg_mat3d_use_pool(handle_, enable ? 1 : 0); }
+    inline bool is_pooled() const { return ::dg_mat3d_is_pooled(handle_) != 0; }
+    inline size_t depth() const { return ::dg_mat3d_depth(handle_); }
+    inline size_t rows() const { return ::dg_mat3d_rows(handle_); }
+    inline size_t cols() const { return ::dg_mat3d_cols(handle_); }
+    inline size_t nnz() const { return ::dg_mat3d_nnz(handle_); }
+    inline double density() const { return ::dg_mat3d_density(handle_); }
+    inline bool is_sparse() const { return ::dg_mat3d_is_sparse(handle_) != 0; }
+    inline bool is_dense() const { return ::dg_mat3d_is_dense(handle_) != 0; }
+    inline double get(size_t z, size_t r, size_t c) const { return ::dg_mat3d_get(handle_, z, r, c); }
+    inline int set(size_t z, size_t r, size_t c, double v) { return ::dg_mat3d_set(handle_, z, r, c, v); }
+    inline void clear() { ::dg_mat3d_clear(handle_); }
+    inline Matrix3D to_sparse(double eps = DG_MAT_DEFAULT_EPS) const { return Matrix3D(::dg_mat3d_to_sparse(handle_, eps)); }
+    inline Matrix3D to_dense() const { return Matrix3D(::dg_mat3d_to_dense(handle_)); }
+    inline bool bsearch_row(size_t z, size_t row, double target, size_t *out_col = nullptr, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat3d_bsearch_row(handle_, z, row, target, eps, out_col) != 0; }
+    inline Matrix2D extract_slice(size_t z) const { return Matrix2D(::dg_mat3d_extract_slice(handle_, z)); }
+    inline int set_slice(size_t z, const Matrix2D &slice) { return ::dg_mat3d_set_slice(handle_, z, slice.raw()); }
+    inline Matrix3D add(const Matrix3D &b) const { return Matrix3D(::dg_mat3d_add(handle_, b.raw())); }
+    inline Matrix3D sub(const Matrix3D &b) const { return Matrix3D(::dg_mat3d_sub(handle_, b.raw())); }
+    inline Matrix3D hadamard(const Matrix3D &b) const { return Matrix3D(::dg_mat3d_hadamard(handle_, b.raw())); }
+    inline Matrix3D batch_mul(const Matrix3D &b) const { return Matrix3D(::dg_mat3d_batch_mul(handle_, b.raw())); }
+    inline Matrix3D transpose_slices() const { return Matrix3D(::dg_mat3d_transpose_slices(handle_)); }
+    inline Matrix3D permute(int a0, int a1, int a2) const { return Matrix3D(::dg_mat3d_permute(handle_, a0, a1, a2)); }
+    inline Matrix3D inverse_slices(double eps = DG_MAT_DEFAULT_EPS) const { return Matrix3D(::dg_mat3d_inverse_slices(handle_, eps)); }
+    inline double frobenius_norm() const { return ::dg_mat3d_frobenius_norm(handle_); }
+    inline bool equals(const Matrix3D &b, double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat3d_equals(handle_, b.raw(), eps) != 0; }
+    inline unsigned int classify(double eps = DG_MAT_DEFAULT_EPS) const { return ::dg_mat3d_classify(handle_, eps); }
+    inline void dump(FILE *fp = stdout) const { ::dg_mat3d_dump(handle_, fp); }
 };
 
 // ===========================================================================

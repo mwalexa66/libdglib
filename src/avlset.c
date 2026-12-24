@@ -120,14 +120,14 @@ avlset EXPORT *avlset_init(avlset_cmp cmp, avlset_copy copy_fn, avlset_free free
         return NULL;
     }
 
-    s = (avlset *)malloc(sizeof(avlset));
+    s = (avlset *)g_dg_alloc.malloc_fn(sizeof(avlset));
     if (s == NULL) {
         return NULL;
     }
 
     s->tree = avl_init(avlset_slot_cmp);
     if (s->tree == NULL) {
-        free(s);
+        g_dg_alloc.free_fn(s);
         return NULL;
     }
 
@@ -156,7 +156,7 @@ void EXPORT avlset_kill(avlset *s)
         avl_kill(s->tree, avlset_slot_free);
         s->tree = NULL;
     }
-    free(s);
+    g_dg_alloc.free_fn(s);
 }
 
 avlset EXPORT *avlset_clone(const avlset *s)

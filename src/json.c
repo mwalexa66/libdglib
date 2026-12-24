@@ -344,13 +344,13 @@ static int json_stack_push(json_sax_state *st, int is_array)
         }
         new_words = old_words << 1;
         if (st->stack_words == st->stack_inline) {
-            grown = (unsigned long *)calloc(new_words, sizeof(unsigned long));
+            grown = (unsigned long *)g_dg_alloc.calloc_fn(new_words, sizeof(unsigned long));
             if (grown == NULL) {
                 return -1;
             }
             memcpy(grown, st->stack_inline, old_words * sizeof(unsigned long));
         } else {
-            grown = (unsigned long *)realloc(st->stack_words,
+            grown = (unsigned long *)g_dg_alloc.realloc_fn(st->stack_words,
                                              new_words * sizeof(unsigned long));
             if (grown == NULL) {
                 return -1;
@@ -1005,7 +1005,7 @@ static int json_run_sax(json_reader *rd, const json_sax_callbacks *cb,
 
 done:
     if (st.stack_words != st.stack_inline) {
-        free(st.stack_words);
+        g_dg_alloc.free_fn(st.stack_words);
     }
     sbuf_kill(st.tok_buf);
     return rc;

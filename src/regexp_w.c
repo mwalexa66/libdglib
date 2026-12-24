@@ -287,7 +287,7 @@ static int rew_class_add_range(rew_class *cls, dg_pcre2_uint32 lo,
         dg_pcre2_uint32 rlo = (lo < 128UL) ? 128UL : lo;
         if (cls->range_count >= cls->range_cap) {
             size_t ncap = (cls->range_cap == 0) ? 8 : (cls->range_cap * 2);
-            rew_range *nr = (rew_range *)realloc(cls->ranges, ncap * sizeof(rew_range));
+            rew_range *nr = (rew_range *)g_dg_alloc.realloc_fn(cls->ranges, ncap * sizeof(rew_range));
             if (nr == NULL) {
                 return -2;
             }
@@ -547,7 +547,7 @@ static int rew_emit(rew_compiler *c, unsigned char op, unsigned char flags,
 
     if (len >= cap) {
         size_t ncap = (cap == 0) ? 32 : (cap * 2);
-        arr = (rew_inst *)realloc(*c->code_ptr, ncap * sizeof(rew_inst));
+        arr = (rew_inst *)g_dg_alloc.realloc_fn(*c->code_ptr, ncap * sizeof(rew_inst));
         if (arr == NULL) {
             return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
         }
@@ -570,7 +570,7 @@ static int rew_add_class(rew_compiler *c, rew_class **out_cls)
     dg_regexp_w *re = c->re;
     if (re->class_count >= re->class_cap) {
         size_t ncap = (re->class_cap == 0) ? 8 : (re->class_cap * 2);
-        rew_class *nc = (rew_class *)realloc(re->classes, ncap * sizeof(rew_class));
+        rew_class *nc = (rew_class *)g_dg_alloc.realloc_fn(re->classes, ncap * sizeof(rew_class));
         if (nc == NULL) {
             return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
         }
@@ -587,7 +587,7 @@ static int rew_add_subprog(rew_compiler *c)
     dg_regexp_w *re = c->re;
     if (re->subprog_count >= re->subprog_cap) {
         size_t ncap = (re->subprog_cap == 0) ? 4 : (re->subprog_cap * 2);
-        rew_subprog *ns = (rew_subprog *)realloc(re->subprogs, ncap * sizeof(rew_subprog));
+        rew_subprog *ns = (rew_subprog *)g_dg_alloc.realloc_fn(re->subprogs, ncap * sizeof(rew_subprog));
         if (ns == NULL) {
             return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
         }
@@ -621,7 +621,7 @@ static int rew_add_named_group(rew_compiler *c, const wchar_t *name, size_t nlen
 
     if (re->name_count >= re->name_cap) {
         size_t ncap = (re->name_cap == 0) ? 8 : (re->name_cap * 2);
-        rew_named_group *nn = (rew_named_group *)realloc(re->names, ncap * sizeof(rew_named_group));
+        rew_named_group *nn = (rew_named_group *)g_dg_alloc.realloc_fn(re->names, ncap * sizeof(rew_named_group));
         if (nn == NULL) {
             return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
         }
@@ -978,7 +978,7 @@ static int rew_compile_subprog_from_slice(rew_compiler *c, int slice_start, int 
     }
     sp = &c->re->subprogs[sp_idx];
     count = slice_end - slice_start;
-    sp->code = (rew_inst *)malloc((size_t)(count + 1) * sizeof(rew_inst));
+    sp->code = (rew_inst *)g_dg_alloc.malloc_fn((size_t)(count + 1) * sizeof(rew_inst));
     if (sp->code == NULL) {
         return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
     }
@@ -1604,7 +1604,7 @@ static int rew_parse_seq(rew_compiler *c)
         /* Apply quantifier over [atom_start .. atom_end) */
         {
             int atom_len = atom_end - atom_start;
-            rew_inst *saved_atom = (rew_inst *)malloc((size_t)atom_len * sizeof(rew_inst));
+            rew_inst *saved_atom = (rew_inst *)g_dg_alloc.malloc_fn((size_t)atom_len * sizeof(rew_inst));
             int k;
             int wrap_start = atom_start;
 
@@ -1616,7 +1616,7 @@ static int rew_parse_seq(rew_compiler *c)
 
             if (min_rep > REW_MAX_REPEAT_UNROLL ||
                 (max_rep > 0 && max_rep > REW_MAX_REPEAT_UNROLL)) {
-                free(saved_atom);
+                g_dg_alloc.free_fn(saved_atom);
                 return rew_fail(c, DG_PCRE2_ERROR_QUANTIFIER_TOO_BIG, c->pos);
             }
 
@@ -1630,7 +1630,7 @@ static int rew_parse_seq(rew_compiler *c)
                     if (ins.out1 >= atom_start && ins.out1 <= atom_end) ins.out1 += delta;
                     if (ins.out2 >= atom_start && ins.out2 <= atom_end) ins.out2 += delta;
                     if (rew_emit(c, ins.op, ins.flags, ins.arg, ins.out1, ins.out2) < 0) {
-                        free(saved_atom);
+                        g_dg_alloc.free_fn(saved_atom);
                         return -1;
                     }
                 }
@@ -1645,7 +1645,7 @@ static int rew_parse_seq(rew_compiler *c)
                     int after_pc;
                     int delta;
                     int i;
-                    if (sp_pc < 0) { free(saved_atom); return -1; }
+                    if (sp_pc < 0) { g_dg_alloc.free_fn(saved_atom); return -1; }
                     body_pc = (int)(*c->len_ptr);
                     delta = body_pc - atom_start;
                     for (i = 0; i < atom_len; ++i) {
@@ -1653,7 +1653,7 @@ static int rew_parse_seq(rew_compiler *c)
                         if (ins.out1 >= atom_start && ins.out1 <= atom_end) ins.out1 += delta;
                         if (ins.out2 >= atom_start && ins.out2 <= atom_end) ins.out2 += delta;
                         if (rew_emit(c, ins.op, ins.flags, ins.arg, ins.out1, ins.out2) < 0) {
-                            free(saved_atom);
+                            g_dg_alloc.free_fn(saved_atom);
                             return -1;
                         }
                     }
@@ -1672,9 +1672,9 @@ static int rew_parse_seq(rew_compiler *c)
                 int i;
                 int gid = c->re->num_loop_guards++;
 
-                if (sp_pc < 0) { free(saved_atom); return -1; }
+                if (sp_pc < 0) { g_dg_alloc.free_fn(saved_atom); return -1; }
                 guard_pc = rew_emit(c, REW_OP_LOOP_CHK, 0, (dg_pcre2_uint32)gid, -1, -1);
-                if (guard_pc < 0) { free(saved_atom); return -1; }
+                if (guard_pc < 0) { g_dg_alloc.free_fn(saved_atom); return -1; }
 
                 body_pc = (int)(*c->len_ptr);
                 delta = body_pc - atom_start;
@@ -1683,18 +1683,18 @@ static int rew_parse_seq(rew_compiler *c)
                     if (ins.out1 >= atom_start && ins.out1 <= atom_end) ins.out1 += delta;
                     if (ins.out2 >= atom_start && ins.out2 <= atom_end) ins.out2 += delta;
                     if (rew_emit(c, ins.op, ins.flags, ins.arg, ins.out1, ins.out2) < 0) {
-                        free(saved_atom);
+                        g_dg_alloc.free_fn(saved_atom);
                         return -1;
                     }
                 }
                 jmp_pc = rew_emit(c, REW_OP_JMP, 0, 0, sp_pc, -1);
-                if (jmp_pc < 0) { free(saved_atom); return -1; }
+                if (jmp_pc < 0) { g_dg_alloc.free_fn(saved_atom); return -1; }
                 after_pc = (int)(*c->len_ptr);
                 (*c->code_ptr)[sp_pc].out1 = lazy ? after_pc : guard_pc;
                 (*c->code_ptr)[sp_pc].out2 = lazy ? guard_pc : after_pc;
             }
 
-            free(saved_atom);
+            g_dg_alloc.free_fn(saved_atom);
 
             /* Possessive quantifier wraps the entire quantified sequence in an atomic group */
             if (possessive) {
@@ -1737,9 +1737,9 @@ static int rew_parse_alt(rew_compiler *c)
 
         /* Insert SPLIT before first_start by shifting [first_start .. b1_end) right by 1 */
         if (b1_len > 0) {
-            tmp = (rew_inst *)malloc((size_t)b1_len * sizeof(rew_inst));
+            tmp = (rew_inst *)g_dg_alloc.malloc_fn((size_t)b1_len * sizeof(rew_inst));
             if (tmp == NULL) {
-                free(dyn_jmps);
+                g_dg_alloc.free_fn(dyn_jmps);
                 return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
             }
             memcpy(tmp, (*c->code_ptr) + first_start, (size_t)b1_len * sizeof(rew_inst));
@@ -1748,8 +1748,8 @@ static int rew_parse_alt(rew_compiler *c)
         *c->len_ptr = (size_t)first_start;
         split_pc = rew_emit(c, REW_OP_SPLIT, 0, 0, first_start + 1, -1);
         if (split_pc < 0) {
-            free(tmp);
-            free(dyn_jmps);
+            g_dg_alloc.free_fn(tmp);
+            g_dg_alloc.free_fn(dyn_jmps);
             return -1;
         }
         for (j = 0; j < b1_len; ++j) {
@@ -1757,12 +1757,12 @@ static int rew_parse_alt(rew_compiler *c)
             if (ins.out1 >= first_start && ins.out1 <= b1_end) ins.out1 += 1;
             if (ins.out2 >= first_start && ins.out2 <= b1_end) ins.out2 += 1;
             if (rew_emit(c, ins.op, ins.flags, ins.arg, ins.out1, ins.out2) < 0) {
-                free(tmp);
-                free(dyn_jmps);
+                g_dg_alloc.free_fn(tmp);
+                g_dg_alloc.free_fn(dyn_jmps);
                 return -1;
             }
         }
-        free(tmp);
+        g_dg_alloc.free_fn(tmp);
 
         /* Adjust previously recorded branch JMP PCs shifted by +1 */
         for (i = 0; i < jmp_count; ++i) {
@@ -1772,18 +1772,18 @@ static int rew_parse_alt(rew_compiler *c)
 
         jmp_pc = rew_emit(c, REW_OP_JMP, 0, 0, -1, -1);
         if (jmp_pc < 0) {
-            free(dyn_jmps);
+            g_dg_alloc.free_fn(dyn_jmps);
             return -1;
         }
         if (jmp_count >= jmp_cap) {
             size_t ncap = jmp_cap * 2;
-            int *nj = (int *)malloc(ncap * sizeof(int));
+            int *nj = (int *)g_dg_alloc.malloc_fn(ncap * sizeof(int));
             if (nj == NULL) {
-                free(dyn_jmps);
+                g_dg_alloc.free_fn(dyn_jmps);
                 return rew_fail(c, DG_PCRE2_ERROR_HEAP_FAILED, c->pos);
             }
             memcpy(nj, (dyn_jmps != NULL) ? dyn_jmps : branch_jmps, jmp_count * sizeof(int));
-            free(dyn_jmps);
+            g_dg_alloc.free_fn(dyn_jmps);
             dyn_jmps = nj;
             jmp_cap = ncap;
         }
@@ -1794,7 +1794,7 @@ static int rew_parse_alt(rew_compiler *c)
         first_start = b2_start;
 
         if (rew_parse_seq(c) < 0) {
-            free(dyn_jmps);
+            g_dg_alloc.free_fn(dyn_jmps);
             return -1;
         }
     }
@@ -1808,7 +1808,7 @@ static int rew_parse_alt(rew_compiler *c)
         }
     }
 
-    free(dyn_jmps);
+    g_dg_alloc.free_fn(dyn_jmps);
     return 0;
 }
 
@@ -1886,7 +1886,7 @@ dg_regexp_w EXPORT *dg_regcompile_len_w(
         pattern_len = rew_wstrlen(pattern);
     }
 
-    re = (dg_regexp_w *)malloc(sizeof(dg_regexp_w));
+    re = (dg_regexp_w *)g_dg_alloc.malloc_fn(sizeof(dg_regexp_w));
     if (re == NULL) {
         if (err != NULL) {
             err->code = DG_PCRE2_ERROR_HEAP_FAILED;
@@ -1960,16 +1960,16 @@ void EXPORT dg_regfree_w(dg_regexp_w *re)
         return;
     }
     for (i = 0; i < re->class_count; ++i) {
-        free(re->classes[i].ranges);
+        g_dg_alloc.free_fn(re->classes[i].ranges);
     }
-    free(re->classes);
+    g_dg_alloc.free_fn(re->classes);
     for (i = 0; i < re->subprog_count; ++i) {
-        free(re->subprogs[i].code);
+        g_dg_alloc.free_fn(re->subprogs[i].code);
     }
-    free(re->subprogs);
-    free(re->names);
-    free(re->code);
-    free(re);
+    g_dg_alloc.free_fn(re->subprogs);
+    g_dg_alloc.free_fn(re->names);
+    g_dg_alloc.free_fn(re->code);
+    g_dg_alloc.free_fn(re);
 }
 
 int EXPORT dg_regcapture_count_w(const dg_regexp_w *re)
@@ -2198,10 +2198,10 @@ static int rew_pike_add_thread(const dg_regexp_w *re, rew_pike_list *lst,
                 /* Push out2 first so out1 pops first (preserves leftmost-first priority) */
                 if (sp + 2 > scap) {
                     size_t ncap = scap * 2;
-                    int *nst = (int *)malloc(ncap * sizeof(int));
-                    if (nst == NULL) { free(dyn_pc); return -1; }
+                    int *nst = (int *)g_dg_alloc.malloc_fn(ncap * sizeof(int));
+                    if (nst == NULL) { g_dg_alloc.free_fn(dyn_pc); return -1; }
                     memcpy(nst, st, sp * sizeof(int));
-                    free(dyn_pc);
+                    g_dg_alloc.free_fn(dyn_pc);
                     dyn_pc = nst;
                     st = dyn_pc;
                     scap = ncap;
@@ -2228,7 +2228,7 @@ static int rew_pike_add_thread(const dg_regexp_w *re, rew_pike_list *lst,
                     }
                     rc = rew_pike_add_thread(re, lst, cur + 1, start_pos, ncaps,
                                              subj, len, pos, exec_opts);
-                    if (rc < 0) { free(dyn_pc); return -1; }
+                    if (rc < 0) { g_dg_alloc.free_fn(dyn_pc); return -1; }
                 }
                 break;
 
@@ -2247,7 +2247,7 @@ static int rew_pike_add_thread(const dg_regexp_w *re, rew_pike_list *lst,
         }
     }
 
-    free(dyn_pc);
+    g_dg_alloc.free_fn(dyn_pc);
     return 0;
 }
 
@@ -2307,11 +2307,11 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
     if (prog_len <= REW_PIKE_STACK_PROG) {
         memset(stack_gen, 0, prog_len * 2 * sizeof(unsigned long));
     } else {
-        th_buf = (rew_pike_thread *)malloc(prog_len * 2 * sizeof(rew_pike_thread));
-        gen_buf = (unsigned long *)calloc(prog_len * 2, sizeof(unsigned long));
+        th_buf = (rew_pike_thread *)g_dg_alloc.malloc_fn(prog_len * 2 * sizeof(rew_pike_thread));
+        gen_buf = (unsigned long *)g_dg_alloc.calloc_fn(prog_len * 2, sizeof(unsigned long));
         if (th_buf == NULL || gen_buf == NULL) {
-            free(th_buf);
-            free(gen_buf);
+            g_dg_alloc.free_fn(th_buf);
+            g_dg_alloc.free_fn(gen_buf);
             return DG_PCRE2_ERROR_NOMEMORY;
         }
         heap_th = 1;
@@ -2322,9 +2322,9 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
         if (total_cap_slots <= REW_PIKE_STACK_CAPS) {
             caps_buf = stack_caps;
         } else {
-            caps_buf = (size_t *)malloc(total_cap_slots * sizeof(size_t));
+            caps_buf = (size_t *)g_dg_alloc.malloc_fn(total_cap_slots * sizeof(size_t));
             if (caps_buf == NULL) {
-                if (heap_th) { free(th_buf); free(gen_buf); }
+                if (heap_th) { g_dg_alloc.free_fn(th_buf); g_dg_alloc.free_fn(gen_buf); }
                 return DG_PCRE2_ERROR_NOMEMORY;
             }
             heap_caps = 1;
@@ -2367,8 +2367,8 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
             }
             if (rew_pike_add_thread(re, &cur_l, 0, pos, init_caps,
                                     subj, len, pos, exec_opts) < 0) {
-                if (heap_caps) free(caps_buf);
-                if (heap_th) { free(th_buf); free(gen_buf); }
+                if (heap_caps) g_dg_alloc.free_fn(caps_buf);
+                if (heap_th) { g_dg_alloc.free_fn(th_buf); g_dg_alloc.free_fn(gen_buf); }
                 return DG_PCRE2_ERROR_NOMEMORY;
             }
         }
@@ -2427,8 +2427,8 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
                 if (cmp == ins->arg) {
                     if (rew_pike_add_thread(re, &nxt_l, th->pc + 1, th->start_pos,
                                             th_caps, subj, len, pos + step, exec_opts) < 0) {
-                        if (heap_caps) free(caps_buf);
-                        if (heap_th) { free(th_buf); free(gen_buf); }
+                        if (heap_caps) g_dg_alloc.free_fn(caps_buf);
+                        if (heap_th) { g_dg_alloc.free_fn(th_buf); g_dg_alloc.free_fn(gen_buf); }
                         return DG_PCRE2_ERROR_NOMEMORY;
                     }
                 }
@@ -2436,8 +2436,8 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
                 if ((ins->flags & 1) || !rew_is_newline(cp)) {
                     if (rew_pike_add_thread(re, &nxt_l, th->pc + 1, th->start_pos,
                                             th_caps, subj, len, pos + step, exec_opts) < 0) {
-                        if (heap_caps) free(caps_buf);
-                        if (heap_th) { free(th_buf); free(gen_buf); }
+                        if (heap_caps) g_dg_alloc.free_fn(caps_buf);
+                        if (heap_th) { g_dg_alloc.free_fn(th_buf); g_dg_alloc.free_fn(gen_buf); }
                         return DG_PCRE2_ERROR_NOMEMORY;
                     }
                 }
@@ -2445,8 +2445,8 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
                 if (rew_class_match(&re->classes[ins->arg], cp)) {
                     if (rew_pike_add_thread(re, &nxt_l, th->pc + 1, th->start_pos,
                                             th_caps, subj, len, pos + step, exec_opts) < 0) {
-                        if (heap_caps) free(caps_buf);
-                        if (heap_th) { free(th_buf); free(gen_buf); }
+                        if (heap_caps) g_dg_alloc.free_fn(caps_buf);
+                        if (heap_th) { g_dg_alloc.free_fn(th_buf); g_dg_alloc.free_fn(gen_buf); }
                         return DG_PCRE2_ERROR_NOMEMORY;
                     }
                 }
@@ -2465,8 +2465,8 @@ static int rew_exec_pikevm(const dg_regexp_w *re,
         pos += (step > 0) ? step : 1;
     }
 
-    if (heap_caps) free(caps_buf);
-    if (heap_th) { free(th_buf); free(gen_buf); }
+    if (heap_caps) g_dg_alloc.free_fn(caps_buf);
+    if (heap_th) { g_dg_alloc.free_fn(th_buf); g_dg_alloc.free_fn(gen_buf); }
 
     if (!matched) {
         return 0;
@@ -3084,7 +3084,7 @@ typedef struct rew_wbuf {
 static int rew_wbuf_init(rew_wbuf *wb, size_t init_cap)
 {
     if (init_cap < 16) init_cap = 16;
-    wb->data = (wchar_t *)malloc(init_cap * sizeof(wchar_t));
+    wb->data = (wchar_t *)g_dg_alloc.malloc_fn(init_cap * sizeof(wchar_t));
     if (wb->data == NULL) {
         wb->len = 0;
         wb->cap = 0;
@@ -3105,7 +3105,7 @@ static int rew_wbuf_append(rew_wbuf *wb, const wchar_t *src, size_t n)
         while (ncap < wb->len + n + 1) {
             ncap *= 2;
         }
-        nd = (wchar_t *)realloc(wb->data, ncap * sizeof(wchar_t));
+        nd = (wchar_t *)g_dg_alloc.realloc_fn(wb->data, ncap * sizeof(wchar_t));
         if (nd == NULL) return -1;
         wb->data = nd;
         wb->cap = ncap;
@@ -3261,7 +3261,7 @@ wchar_t EXPORT *dg_regreplace_w(
     while (pos <= len) {
         int rc = dg_regsearch_w(re, subject, len, pos, exec_opts, &m);
         if (rc < 0) {
-            free(wb.data);
+            g_dg_alloc.free_fn(wb.data);
             return NULL;
         }
         if (rc == 0) {
@@ -3269,7 +3269,7 @@ wchar_t EXPORT *dg_regreplace_w(
         }
         if (rew_wbuf_append(&wb, subject + last_copy, m.start[0] - last_copy) != 0 ||
             rew_expand_repl_w(&wb, re, &m, subject, len, replacement, repl_len) != 0) {
-            free(wb.data);
+            g_dg_alloc.free_fn(wb.data);
             return NULL;
         }
         last_copy = m.end[0];
@@ -3285,7 +3285,7 @@ wchar_t EXPORT *dg_regreplace_w(
                 size_t adv = rew_decode_cp(subject, len, m.end[0], &dummy);
                 if (adv == 0) adv = 1;
                 if (rew_wbuf_append(&wb, subject + m.end[0], adv) != 0) {
-                    free(wb.data);
+                    g_dg_alloc.free_fn(wb.data);
                     return NULL;
                 }
                 last_copy = m.end[0] + adv;
@@ -3295,7 +3295,7 @@ wchar_t EXPORT *dg_regreplace_w(
     }
 
     if (rew_wbuf_append(&wb, subject + last_copy, len - last_copy) != 0) {
-        free(wb.data);
+        g_dg_alloc.free_fn(wb.data);
         return NULL;
     }
     if (out_len != NULL) {
@@ -3336,14 +3336,14 @@ wchar_t EXPORT *dg_regreplace_cb_w(
         size_t rlen = DG_REGEXP_W_NT;
 
         if (rc < 0) {
-            free(wb.data);
+            g_dg_alloc.free_fn(wb.data);
             return NULL;
         }
         if (rc == 0) {
             break;
         }
         if (rew_wbuf_append(&wb, subject + last_copy, m.start[0] - last_copy) != 0) {
-            free(wb.data);
+            g_dg_alloc.free_fn(wb.data);
             return NULL;
         }
 
@@ -3353,11 +3353,11 @@ wchar_t EXPORT *dg_regreplace_cb_w(
                 rlen = rew_wstrlen(rep);
             }
             if (rew_wbuf_append(&wb, rep, rlen) != 0) {
-                free(rep);
-                free(wb.data);
+                g_dg_alloc.free_fn(rep);
+                g_dg_alloc.free_fn(wb.data);
                 return NULL;
             }
-            free(rep);
+            g_dg_alloc.free_fn(rep);
         }
 
         last_copy = m.end[0];
@@ -3373,7 +3373,7 @@ wchar_t EXPORT *dg_regreplace_cb_w(
                 size_t adv = rew_decode_cp(subject, len, m.end[0], &dummy);
                 if (adv == 0) adv = 1;
                 if (rew_wbuf_append(&wb, subject + m.end[0], adv) != 0) {
-                    free(wb.data);
+                    g_dg_alloc.free_fn(wb.data);
                     return NULL;
                 }
                 last_copy = m.end[0] + adv;
@@ -3383,7 +3383,7 @@ wchar_t EXPORT *dg_regreplace_cb_w(
     }
 
     if (rew_wbuf_append(&wb, subject + last_copy, len - last_copy) != 0) {
-        free(wb.data);
+        g_dg_alloc.free_fn(wb.data);
         return NULL;
     }
     if (out_len != NULL) {
@@ -3399,12 +3399,12 @@ static int rew_push_part(wchar_t ***arr, size_t *cnt, size_t *cap,
 
     if (*cnt >= *cap) {
         size_t ncap = (*cap == 0) ? 8 : (*cap * 2);
-        wchar_t **na = (wchar_t **)realloc(*arr, ncap * sizeof(wchar_t *));
+        wchar_t **na = (wchar_t **)g_dg_alloc.realloc_fn(*arr, ncap * sizeof(wchar_t *));
         if (na == NULL) return -1;
         *arr = na;
         *cap = ncap;
     }
-    copy = (wchar_t *)malloc((slen + 1) * sizeof(wchar_t));
+    copy = (wchar_t *)g_dg_alloc.malloc_fn((slen + 1) * sizeof(wchar_t));
     if (copy == NULL) return -1;
     if (slen > 0) {
         memcpy(copy, src, slen * sizeof(wchar_t));
@@ -3479,9 +3479,9 @@ void EXPORT dg_regsplit_free_w(wchar_t **parts, size_t count)
     size_t i;
     if (parts == NULL) return;
     for (i = 0; i < count; ++i) {
-        free(parts[i]);
+        g_dg_alloc.free_fn(parts[i]);
     }
-    free(parts);
+    g_dg_alloc.free_fn(parts);
 }
 
 wchar_t EXPORT *dg_regescape_w(const wchar_t *literal, size_t len, size_t *out_len)
@@ -3508,7 +3508,7 @@ wchar_t EXPORT *dg_regescape_w(const wchar_t *literal, size_t len, size_t *out_l
             case (wchar_t)')':  case (wchar_t)'[': case (wchar_t)']':
             case (wchar_t)'{':  case (wchar_t)'}':
                 if (rew_wbuf_append_ch(&wb, (wchar_t)'\\') != 0) {
-                    free(wb.data);
+                    g_dg_alloc.free_fn(wb.data);
                     return NULL;
                 }
                 break;
@@ -3516,7 +3516,7 @@ wchar_t EXPORT *dg_regescape_w(const wchar_t *literal, size_t len, size_t *out_l
                 break;
         }
         if (rew_wbuf_append_ch(&wb, ch) != 0) {
-            free(wb.data);
+            g_dg_alloc.free_fn(wb.data);
             return NULL;
         }
     }
@@ -3529,5 +3529,5 @@ wchar_t EXPORT *dg_regescape_w(const wchar_t *literal, size_t len, size_t *out_l
 
 void EXPORT dg_regstrfree_w(wchar_t *str)
 {
-    free(str);
+    g_dg_alloc.free_fn(str);
 }

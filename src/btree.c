@@ -36,22 +36,22 @@ static btree_node *bt_alloc_node(int t, int leaf)
     btree_node *node;
     size_t max_keys = (size_t)(2 * t - 1);
 
-    node = (btree_node *)malloc(sizeof(btree_node));
+    node = (btree_node *)g_dg_alloc.malloc_fn(sizeof(btree_node));
     if (node == NULL) {
         return NULL;
     }
 
-    node->keys     = (void **)malloc(max_keys * sizeof(void *));
-    node->vals     = (void **)malloc(max_keys * sizeof(void *));
-    node->children = leaf ? NULL : (btree_node **)calloc(max_keys + 1, sizeof(btree_node *));
+    node->keys     = (void **)g_dg_alloc.malloc_fn(max_keys * sizeof(void *));
+    node->vals     = (void **)g_dg_alloc.malloc_fn(max_keys * sizeof(void *));
+    node->children = leaf ? NULL : (btree_node **)g_dg_alloc.calloc_fn(max_keys + 1, sizeof(btree_node *));
     node->n        = 0;
     node->leaf     = leaf ? 1 : 0;
 
     if (node->keys == NULL || node->vals == NULL || (!leaf && node->children == NULL)) {
-        free(node->keys);
-        free(node->vals);
-        free(node->children);
-        free(node);
+        g_dg_alloc.free_fn(node->keys);
+        g_dg_alloc.free_fn(node->vals);
+        g_dg_alloc.free_fn(node->children);
+        g_dg_alloc.free_fn(node);
         return NULL;
     }
     return node;
@@ -62,10 +62,10 @@ static void bt_free_node_shell(btree_node *node)
     if (node == NULL) {
         return;
     }
-    free(node->keys);
-    free(node->vals);
-    free(node->children);
-    free(node);
+    g_dg_alloc.free_fn(node->keys);
+    g_dg_alloc.free_fn(node->vals);
+    g_dg_alloc.free_fn(node->children);
+    g_dg_alloc.free_fn(node);
 }
 
 static void bt_destroy_subtree(btree *bt, btree_node *node)
@@ -158,7 +158,7 @@ btree EXPORT *btree_init(int min_degree, btree_cmp cmp, btree_free free_fn)
         return NULL;
     }
 
-    bt = (btree *)malloc(sizeof(btree));
+    bt = (btree *)g_dg_alloc.malloc_fn(sizeof(btree));
     if (bt == NULL) {
         return NULL;
     }
@@ -187,7 +187,7 @@ void EXPORT btree_kill(btree *bt)
         return;
     }
     btree_clear(bt);
-    free(bt);
+    g_dg_alloc.free_fn(bt);
 }
 
 /****************************************************************************

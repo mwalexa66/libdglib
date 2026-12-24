@@ -84,7 +84,7 @@ static char *dg_p_strndup(const char *s, size_t n)
     if (n == (size_t)-1) {
         return NULL;
     }
-    out = (char *)malloc(n + 1);
+    out = (char *)g_dg_alloc.malloc_fn(n + 1);
     if (out != NULL) {
         if (n > 0 && s != NULL) {
             memcpy(out, s, n);
@@ -100,7 +100,7 @@ static wchar_t *dg_p_wcsndup(const wchar_t *s, size_t n)
     if (n > (((size_t)-1) / sizeof(wchar_t)) - 1) {
         return NULL;
     }
-    out = (wchar_t *)malloc((n + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((n + 1) * sizeof(wchar_t));
     if (out != NULL) {
         if (n > 0 && s != NULL) {
             memcpy(out, s, n * sizeof(wchar_t));
@@ -308,7 +308,7 @@ static char *dg_p_wstr_to_utf8(const wchar_t *ws)
         else if (cp <= 0xFFFFUL) needed += 3;
         else needed += 4;
     }
-    out = (char *)malloc(needed + 1);
+    out = (char *)g_dg_alloc.malloc_fn(needed + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -349,7 +349,7 @@ static wchar_t *dg_p_utf8_to_wstr(const char *s)
     if (slen > (((size_t)-1) / sizeof(wchar_t)) - 1) {
         return NULL;
     }
-    out = (wchar_t *)malloc((slen + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((slen + 1) * sizeof(wchar_t));
     if (out == NULL) {
         return NULL;
     }
@@ -451,7 +451,7 @@ char EXPORT *dg_path_add_trailing_sep(const char *path, char sep)
     if (len > ((size_t)-1) - 2) {
         return NULL;
     }
-    out = (char *)malloc(len + 2);
+    out = (char *)g_dg_alloc.malloc_fn(len + 2);
     if (out != NULL) {
         memcpy(out, path, len);
         out[len]     = sep;
@@ -511,7 +511,7 @@ char EXPORT *dg_path_combine(const char *p1, const char *p2, char sep)
         return NULL;
     }
     total = l1 + (size_t)need_sep + l2;
-    out = (char *)malloc(total + 1);
+    out = (char *)g_dg_alloc.malloc_fn(total + 1);
     if (out != NULL) {
         memcpy(out, p1, l1);
         if (need_sep) {
@@ -642,7 +642,7 @@ char EXPORT *dg_path_change_ext(const char *path, const char *new_ext, char sep)
         return NULL;
     }
     total = base_len + (size_t)add_dot + ext_len;
-    out = (char *)malloc(total + 1);
+    out = (char *)g_dg_alloc.malloc_fn(total + 1);
     if (out != NULL) {
         if (base_len > 0) {
             memcpy(out, path, base_len);
@@ -938,7 +938,7 @@ wchar_t EXPORT *dg_path_from_extended_w(const wchar_t *path)
         path[7] == (wchar_t)'\\') {
         /* \\?\UNC\server\share -> \\server\share */
         size_t rest = len - 8;
-        wchar_t *out = (wchar_t *)malloc((rest + 3) * sizeof(wchar_t));
+        wchar_t *out = (wchar_t *)g_dg_alloc.malloc_fn((rest + 3) * sizeof(wchar_t));
         if (out != NULL) {
             out[0] = (wchar_t)'\\';
             out[1] = (wchar_t)'\\';
@@ -984,7 +984,7 @@ wchar_t EXPORT *dg_path_add_trailing_sep_w(const wchar_t *path, wchar_t sep)
     if (len > (((size_t)-1) / sizeof(wchar_t)) - 2) {
         return NULL;
     }
-    out = (wchar_t *)malloc((len + 2) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((len + 2) * sizeof(wchar_t));
     if (out != NULL) {
         memcpy(out, path, len * sizeof(wchar_t));
         out[len]     = sep;
@@ -1043,7 +1043,7 @@ wchar_t EXPORT *dg_path_combine_w(const wchar_t *p1, const wchar_t *p2, wchar_t 
         return NULL;
     }
     total = l1 + (size_t)need_sep + l2;
-    out = (wchar_t *)malloc((total + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((total + 1) * sizeof(wchar_t));
     if (out != NULL) {
         memcpy(out, p1, l1 * sizeof(wchar_t));
         if (need_sep) {
@@ -1178,7 +1178,7 @@ wchar_t EXPORT *dg_path_change_ext_w(const wchar_t *path, const wchar_t *new_ext
         return NULL;
     }
     total = base_len + (size_t)add_dot + ext_len;
-    out = (wchar_t *)malloc((total + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((total + 1) * sizeof(wchar_t));
     if (out != NULL) {
         if (base_len > 0) {
             memcpy(out, path, base_len * sizeof(wchar_t));
@@ -1514,7 +1514,7 @@ static wchar_t *dg_win_canonicalize_ext_w(const wchar_t *abs_path)
         return dg_p_wcsndup(abs_path, len);
     }
 
-    out = (wchar_t *)malloc((len + 16) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((len + 16) * sizeof(wchar_t));
     if (out == NULL) {
         return NULL;
     }
@@ -1656,14 +1656,14 @@ wchar_t EXPORT *dg_path_to_extended_w(const wchar_t *path)
     if (len >= 2 && dg_is_ascii_alpha((int)path[0]) && path[1] == (wchar_t)':') {
         DWORD need = GetFullPathNameW(path, 0, NULL, NULL);
         if (need > 0) {
-            wchar_t *full = (wchar_t *)malloc(((size_t)need + 1) * sizeof(wchar_t));
+            wchar_t *full = (wchar_t *)g_dg_alloc.malloc_fn(((size_t)need + 1) * sizeof(wchar_t));
             if (full != NULL) {
                 if (GetFullPathNameW(path, need + 1, full, NULL) > 0) {
                     ext = dg_win_canonicalize_ext_w(full);
-                    free(full);
+                    g_dg_alloc.free_fn(full);
                     return ext;
                 }
-                free(full);
+                g_dg_alloc.free_fn(full);
             }
         }
         return dg_p_wcsndup(path, len);
@@ -1675,7 +1675,7 @@ wchar_t EXPORT *dg_path_to_extended_w(const wchar_t *path)
         return dg_p_wcsndup(path, len);
     }
     cwd = dg_path_from_extended_w(cwd_raw);
-    free(cwd_raw);
+    g_dg_alloc.free_fn(cwd_raw);
     if (cwd == NULL) {
         return dg_p_wcsndup(path, len);
     }
@@ -1687,29 +1687,29 @@ wchar_t EXPORT *dg_path_to_extended_w(const wchar_t *path)
         if (rlen > 0) {
             size_t base_len = (cwd[rlen - 1] == (wchar_t)'\\') ? (rlen - 1) : rlen;
             if (base_len <= (((size_t)-1) / sizeof(wchar_t)) - len - 1) {
-                joined = (wchar_t *)malloc((base_len + len + 1) * sizeof(wchar_t));
+                joined = (wchar_t *)g_dg_alloc.malloc_fn((base_len + len + 1) * sizeof(wchar_t));
                 if (joined != NULL) {
                     memcpy(joined, cwd, base_len * sizeof(wchar_t));
                     memcpy(joined + base_len, path, len * sizeof(wchar_t));
                     joined[base_len + len] = (wchar_t)0;
                     ext = dg_win_canonicalize_ext_w(joined);
-                    free(joined);
-                    free(cwd);
+                    g_dg_alloc.free_fn(joined);
+                    g_dg_alloc.free_fn(cwd);
                     return ext;
                 }
             }
         }
-        free(cwd);
+        g_dg_alloc.free_fn(cwd);
         return dg_p_wcsndup(path, len);
     }
 
     joined = dg_path_combine_w(cwd, path, (wchar_t)'\\');
-    free(cwd);
+    g_dg_alloc.free_fn(cwd);
     if (joined == NULL) {
         return NULL;
     }
     ext = dg_win_canonicalize_ext_w(joined);
-    free(joined);
+    g_dg_alloc.free_fn(joined);
     return ext;
 }
 
@@ -1743,7 +1743,7 @@ static DWORD dg_win_get_attrs_w(const wchar_t *path)
         return GetFileAttributesW(path);
     }
     attr = GetFileAttributesW(ext);
-    free(ext);
+    g_dg_alloc.free_fn(ext);
     return attr;
 }
 
@@ -1824,7 +1824,7 @@ int EXPORT dg_path_mkdir_w(const wchar_t *path)
     }
     attr = GetFileAttributesW(ext);
     if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0) {
-        free(ext);
+        g_dg_alloc.free_fn(ext);
         return 0;
     }
     ok = CreateDirectoryW(ext, NULL);
@@ -1832,7 +1832,7 @@ int EXPORT dg_path_mkdir_w(const wchar_t *path)
         attr = GetFileAttributesW(ext);
         ok = (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) != 0) ? TRUE : FALSE;
     }
-    free(ext);
+    g_dg_alloc.free_fn(ext);
     return ok ? 0 : -1;
 }
 
@@ -1857,7 +1857,7 @@ int EXPORT dg_path_rmdir_w(const wchar_t *path)
         return -1;
     }
     ok = RemoveDirectoryW(ext);
-    free(ext);
+    g_dg_alloc.free_fn(ext);
     return ok ? 0 : -1;
 }
 
@@ -1880,7 +1880,7 @@ int EXPORT dg_path_exists_w(const wchar_t *path)
         return 0;
     }
     r = dg_path_exists(u8);
-    free(u8);
+    g_dg_alloc.free_fn(u8);
     return r;
 }
 
@@ -1901,7 +1901,7 @@ int EXPORT dg_path_file_exists_w(const wchar_t *path)
         return 0;
     }
     r = dg_path_file_exists(u8);
-    free(u8);
+    g_dg_alloc.free_fn(u8);
     return r;
 }
 
@@ -1922,7 +1922,7 @@ int EXPORT dg_path_dir_exists_w(const wchar_t *path)
         return 0;
     }
     r = dg_path_dir_exists(u8);
-    free(u8);
+    g_dg_alloc.free_fn(u8);
     return r;
 }
 
@@ -1948,7 +1948,7 @@ int EXPORT dg_path_mkdir_w(const wchar_t *path)
         return -1;
     }
     r = dg_path_mkdir(u8);
-    free(u8);
+    g_dg_alloc.free_fn(u8);
     return r;
 }
 
@@ -1968,7 +1968,7 @@ int EXPORT dg_path_rmdir_w(const wchar_t *path)
         return -1;
     }
     r = dg_path_rmdir(u8);
-    free(u8);
+    g_dg_alloc.free_fn(u8);
     return r;
 }
 
@@ -2000,7 +2000,7 @@ int EXPORT dg_path_mkdir_p(const char *path, char sep)
         if (buf[i] == sep) {
             buf[i] = '\0';
             if (buf[0] != '\0' && dg_path_mkdir(buf) != 0) {
-                free(buf);
+                g_dg_alloc.free_fn(buf);
                 return -1;
             }
             buf[i] = sep;
@@ -2008,11 +2008,11 @@ int EXPORT dg_path_mkdir_p(const char *path, char sep)
     }
 
     if (dg_path_mkdir(buf) != 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return -1;
     }
 
-    free(buf);
+    g_dg_alloc.free_fn(buf);
     return 0;
 }
 
@@ -2040,7 +2040,7 @@ int EXPORT dg_path_mkdir_p_w(const wchar_t *path, wchar_t sep)
             return -1;
         }
         buf = dg_path_remove_trailing_sep_w(ext, (wchar_t)'\\');
-        free(ext);
+        g_dg_alloc.free_fn(ext);
         if (buf == NULL) {
             return -1;
         }
@@ -2055,7 +2055,7 @@ int EXPORT dg_path_mkdir_p_w(const wchar_t *path, wchar_t sep)
                     if (!CreateDirectoryW(buf, NULL)) {
                         attr = GetFileAttributesW(buf);
                         if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0) {
-                            free(buf);
+                            g_dg_alloc.free_fn(buf);
                             return -1;
                         }
                     }
@@ -2069,12 +2069,12 @@ int EXPORT dg_path_mkdir_p_w(const wchar_t *path, wchar_t sep)
             if (!CreateDirectoryW(buf, NULL)) {
                 attr = GetFileAttributesW(buf);
                 if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY) == 0) {
-                    free(buf);
+                    g_dg_alloc.free_fn(buf);
                     return -1;
                 }
             }
         }
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return 0;
     }
 #else
@@ -2090,7 +2090,7 @@ int EXPORT dg_path_mkdir_p_w(const wchar_t *path, wchar_t sep)
         if (buf[i] == sep) {
             buf[i] = (wchar_t)0;
             if (buf[0] != (wchar_t)0 && dg_path_mkdir_w(buf) != 0) {
-                free(buf);
+                g_dg_alloc.free_fn(buf);
                 return -1;
             }
             buf[i] = sep;
@@ -2098,11 +2098,11 @@ int EXPORT dg_path_mkdir_p_w(const wchar_t *path, wchar_t sep)
     }
 
     if (dg_path_mkdir_w(buf) != 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return -1;
     }
 
-    free(buf);
+    g_dg_alloc.free_fn(buf);
     return 0;
 #endif
 }
@@ -2155,7 +2155,7 @@ static int dg_win_rmdir_r_ext_w(const wchar_t *ext_dir, int depth)
         return -1;
     }
 
-    pattern = (wchar_t *)malloc((dlen + 3) * sizeof(wchar_t));
+    pattern = (wchar_t *)g_dg_alloc.malloc_fn((dlen + 3) * sizeof(wchar_t));
     if (pattern == NULL) {
         return -1;
     }
@@ -2171,7 +2171,7 @@ static int dg_win_rmdir_r_ext_w(const wchar_t *ext_dir, int depth)
 
     rc = 0;
     hfind = FindFirstFileW(pattern, &fd);
-    free(pattern);
+    g_dg_alloc.free_fn(pattern);
 
     if (hfind == INVALID_HANDLE_VALUE) {
         DWORD err = GetLastError();
@@ -2196,7 +2196,7 @@ static int dg_win_rmdir_r_ext_w(const wchar_t *ext_dir, int depth)
                 break;
             }
             clen = dlen + (size_t)(has_sep ? 0 : 1) + nlen;
-            child = (wchar_t *)malloc((clen + 1) * sizeof(wchar_t));
+            child = (wchar_t *)g_dg_alloc.malloc_fn((clen + 1) * sizeof(wchar_t));
             if (child == NULL) {
                 rc = -1;
                 break;
@@ -2232,7 +2232,7 @@ static int dg_win_rmdir_r_ext_w(const wchar_t *ext_dir, int depth)
                 }
             }
 
-            free(child);
+            g_dg_alloc.free_fn(child);
             if (rc != 0) {
                 break;
             }
@@ -2268,29 +2268,29 @@ int EXPORT dg_path_rmdir_r_w(const wchar_t *path)
         return -1;
     }
     if (dg_win_is_dot_or_dotdot_w(trimmed)) {
-        free(trimmed);
+        g_dg_alloc.free_fn(trimmed);
         return -1;
     }
     /* Also check forward-slash trailing dot forms like "./" or "../" */
     {
         wchar_t *trimmed_fwd;
         trimmed_fwd = dg_path_remove_trailing_sep_w(trimmed, (wchar_t)'/');
-        free(trimmed);
+        g_dg_alloc.free_fn(trimmed);
         if (trimmed_fwd == NULL) {
             return -1;
         }
         if (dg_win_is_dot_or_dotdot_w(trimmed_fwd)) {
-            free(trimmed_fwd);
+            g_dg_alloc.free_fn(trimmed_fwd);
             return -1;
         }
         ext = dg_path_to_extended_w(trimmed_fwd);
-        free(trimmed_fwd);
+        g_dg_alloc.free_fn(trimmed_fwd);
     }
     if (ext == NULL) {
         return -1;
     }
     clean = dg_path_remove_trailing_sep_w(ext, (wchar_t)'\\');
-    free(ext);
+    g_dg_alloc.free_fn(ext);
     if (clean == NULL) {
         return -1;
     }
@@ -2298,12 +2298,12 @@ int EXPORT dg_path_rmdir_r_w(const wchar_t *path)
     len  = dg_p_wcslen(clean);
     rlen = dg_root_len_w(clean, len, (wchar_t)'\\');
     if (len == 0 || len <= rlen) {
-        free(clean);
+        g_dg_alloc.free_fn(clean);
         return -1;
     }
 
     rc = dg_win_rmdir_r_ext_w(clean, 0);
-    free(clean);
+    g_dg_alloc.free_fn(clean);
     return rc;
 }
 
@@ -2325,17 +2325,17 @@ int EXPORT dg_path_rmdir_r(const char *path)
     if (wneed <= 0) {
         return -1;
     }
-    wpath = (wchar_t *)malloc((size_t)wneed * sizeof(wchar_t));
+    wpath = (wchar_t *)g_dg_alloc.malloc_fn((size_t)wneed * sizeof(wchar_t));
     if (wpath == NULL) {
         return -1;
     }
     if (MultiByteToWideChar(CP_ACP, 0, path, -1, wpath, wneed) <= 0) {
-        free(wpath);
+        g_dg_alloc.free_fn(wpath);
         return -1;
     }
 
     rc = dg_path_rmdir_r_w(wpath);
-    free(wpath);
+    g_dg_alloc.free_fn(wpath);
     return rc;
 }
 
@@ -2400,7 +2400,7 @@ static int dg_posix_rmdir_r_impl(const char *dir, int depth)
             break;
         }
         clen = dlen + (size_t)(has_sep ? 0 : 1) + nlen;
-        child = (char *)malloc(clen + 1);
+        child = (char *)g_dg_alloc.malloc_fn(clen + 1);
         if (child == NULL) {
             rc = -1;
             break;
@@ -2426,7 +2426,7 @@ static int dg_posix_rmdir_r_impl(const char *dir, int depth)
             }
         }
 
-        free(child);
+        g_dg_alloc.free_fn(child);
         if (rc != 0) {
             break;
         }
@@ -2455,18 +2455,18 @@ int EXPORT dg_path_rmdir_r(const char *path)
         return -1;
     }
     if (dg_posix_is_dot_or_dotdot(clean)) {
-        free(clean);
+        g_dg_alloc.free_fn(clean);
         return -1;
     }
     len  = strlen(clean);
     rlen = dg_root_len_a(clean, len, '/');
     if (len == 0 || len <= rlen) {
-        free(clean);
+        g_dg_alloc.free_fn(clean);
         return -1;
     }
 
     rc = dg_posix_rmdir_r_impl(clean, 0);
-    free(clean);
+    g_dg_alloc.free_fn(clean);
     return rc;
 }
 
@@ -2483,7 +2483,7 @@ int EXPORT dg_path_rmdir_r_w(const wchar_t *path)
         return -1;
     }
     rc = dg_path_rmdir_r(u8);
-    free(u8);
+    g_dg_alloc.free_fn(u8);
     return rc;
 }
 
@@ -2516,12 +2516,12 @@ static char *dg_win_wstr_to_ansi(const wchar_t *ws)
     if (needed <= 0) {
         return NULL;
     }
-    out = (char *)malloc((size_t)needed);
+    out = (char *)g_dg_alloc.malloc_fn((size_t)needed);
     if (out == NULL) {
         return NULL;
     }
     if (WideCharToMultiByte(CP_ACP, 0, ws, -1, out, needed, NULL, NULL) <= 0) {
-        free(out);
+        g_dg_alloc.free_fn(out);
         return NULL;
     }
     return out;
@@ -2536,12 +2536,12 @@ static wchar_t *dg_win_getenv_w(const wchar_t *name)
     if (len == 0) {
         return NULL;
     }
-    buf = (wchar_t *)malloc((size_t)len * sizeof(wchar_t));
+    buf = (wchar_t *)g_dg_alloc.malloc_fn((size_t)len * sizeof(wchar_t));
     if (buf == NULL) {
         return NULL;
     }
     if (GetEnvironmentVariableW(name, buf, len) == 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return NULL;
     }
     return buf;
@@ -2608,16 +2608,16 @@ wchar_t EXPORT *dg_path_get_user_dir_w(dg_path_folder folder)
         if (need == 0) {
             return NULL;
         }
-        tmp = (wchar_t *)malloc(((size_t)need + 1) * sizeof(wchar_t));
+        tmp = (wchar_t *)g_dg_alloc.malloc_fn(((size_t)need + 1) * sizeof(wchar_t));
         if (tmp == NULL) {
             return NULL;
         }
         if (GetTempPathW(need + 1, tmp) == 0) {
-            free(tmp);
+            g_dg_alloc.free_fn(tmp);
             return NULL;
         }
         res = dg_path_remove_trailing_sep_w(tmp, L'\\');
-        free(tmp);
+        g_dg_alloc.free_fn(tmp);
         return res;
     }
 
@@ -2653,11 +2653,11 @@ wchar_t EXPORT *dg_path_get_user_dir_w(dg_path_folder folder)
     }
     if (sub == NULL) {
         res = dg_path_remove_trailing_sep_w(home, L'\\');
-        free(home);
+        g_dg_alloc.free_fn(home);
         return res;
     }
     res = dg_path_combine_w(home, sub, L'\\');
-    free(home);
+    g_dg_alloc.free_fn(home);
     return res;
 }
 
@@ -2669,7 +2669,7 @@ char EXPORT *dg_path_get_user_dir(dg_path_folder folder)
         return NULL;
     }
     res = dg_win_wstr_to_ansi(wp);
-    free(wp);
+    g_dg_alloc.free_fn(wp);
     return res;
 }
 
@@ -2680,12 +2680,12 @@ wchar_t EXPORT *dg_path_get_current_dir_w(void)
     if (need == 0) {
         return NULL;
     }
-    buf = (wchar_t *)malloc(((size_t)need + 1) * sizeof(wchar_t));
+    buf = (wchar_t *)g_dg_alloc.malloc_fn(((size_t)need + 1) * sizeof(wchar_t));
     if (buf == NULL) {
         return NULL;
     }
     if (GetCurrentDirectoryW(need + 1, buf) == 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return NULL;
     }
     return buf;
@@ -2699,7 +2699,7 @@ char EXPORT *dg_path_get_current_dir(void)
         return NULL;
     }
     res = dg_win_wstr_to_ansi(wp);
-    free(wp);
+    g_dg_alloc.free_fn(wp);
     return res;
 }
 
@@ -2739,13 +2739,13 @@ static char *dg_posix_xdg_user_dir(const char *home, const char *xdg_key)
         return NULL;
     }
     dirs_file = dg_path_combine(cfg_dir, "user-dirs.dirs", '/');
-    free(cfg_dir);
+    g_dg_alloc.free_fn(cfg_dir);
     if (dirs_file == NULL) {
         return NULL;
     }
 
     fp = fopen(dirs_file, "r");
-    free(dirs_file);
+    g_dg_alloc.free_fn(dirs_file);
     if (fp == NULL) {
         return NULL;
     }
@@ -2773,7 +2773,7 @@ static char *dg_posix_xdg_user_dir(const char *home, const char *xdg_key)
                                                  (vlen > 5) ? (vlen - 6) : 0);
                         if (rel != NULL) {
                             found = dg_path_combine(home, rel, '/');
-                            free(rel);
+                            g_dg_alloc.free_fn(rel);
                         }
                     } else {
                         found = dg_p_strndup(p, vlen);
@@ -2787,7 +2787,7 @@ static char *dg_posix_xdg_user_dir(const char *home, const char *xdg_key)
     fclose(fp);
     if (found != NULL) {
         char *clean = dg_path_remove_trailing_sep(found, '/');
-        free(found);
+        g_dg_alloc.free_fn(found);
         return clean;
     }
     return NULL;
@@ -2819,89 +2819,89 @@ char EXPORT *dg_path_get_user_dir(dg_path_folder folder)
         case DG_FOLDER_CONFIG:
 #if defined(__APPLE__)
             res = dg_path_combine(home, "Library/Application Support", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 #else
             env = getenv("XDG_CONFIG_HOME");
             if (env != NULL && env[0] != '\0') {
-                free(home);
+                g_dg_alloc.free_fn(home);
                 return dg_path_remove_trailing_sep(env, '/');
             }
             res = dg_path_combine(home, ".config", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 #endif
 
         case DG_FOLDER_CACHE:
 #if defined(__APPLE__)
             res = dg_path_combine(home, "Library/Caches", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 #else
             env = getenv("XDG_CACHE_HOME");
             if (env != NULL && env[0] != '\0') {
-                free(home);
+                g_dg_alloc.free_fn(home);
                 return dg_path_remove_trailing_sep(env, '/');
             }
             res = dg_path_combine(home, ".cache", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 #endif
 
         case DG_FOLDER_DATA:
 #if defined(__APPLE__)
             res = dg_path_combine(home, "Library/Application Support", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 #else
             env = getenv("XDG_DATA_HOME");
             if (env != NULL && env[0] != '\0') {
-                free(home);
+                g_dg_alloc.free_fn(home);
                 return dg_path_remove_trailing_sep(env, '/');
             }
             res = dg_path_combine(home, ".local/share", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 #endif
 
         case DG_FOLDER_DOWNLOADS:
             res = dg_posix_xdg_user_dir(home, "XDG_DOWNLOAD_DIR");
             if (res == NULL) res = dg_path_combine(home, "Downloads", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 
         case DG_FOLDER_DOCUMENTS:
             res = dg_posix_xdg_user_dir(home, "XDG_DOCUMENTS_DIR");
             if (res == NULL) res = dg_path_combine(home, "Documents", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 
         case DG_FOLDER_PICTURES:
             res = dg_posix_xdg_user_dir(home, "XDG_PICTURES_DIR");
             if (res == NULL) res = dg_path_combine(home, "Pictures", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 
         case DG_FOLDER_DESKTOP:
             res = dg_posix_xdg_user_dir(home, "XDG_DESKTOP_DIR");
             if (res == NULL) res = dg_path_combine(home, "Desktop", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 
         case DG_FOLDER_MUSIC:
             res = dg_posix_xdg_user_dir(home, "XDG_MUSIC_DIR");
             if (res == NULL) res = dg_path_combine(home, "Music", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 
         case DG_FOLDER_VIDEOS:
             res = dg_posix_xdg_user_dir(home, "XDG_VIDEOS_DIR");
             if (res == NULL) res = dg_path_combine(home, "Videos", '/');
-            free(home);
+            g_dg_alloc.free_fn(home);
             return res;
 
         default:
-            free(home);
+            g_dg_alloc.free_fn(home);
             return NULL;
     }
 }
@@ -2914,7 +2914,7 @@ wchar_t EXPORT *dg_path_get_user_dir_w(dg_path_folder folder)
         return NULL;
     }
     w = dg_p_utf8_to_wstr(p);
-    free(p);
+    g_dg_alloc.free_fn(p);
     return w;
 }
 
@@ -2924,14 +2924,14 @@ char EXPORT *dg_path_get_current_dir(void)
     char *buf;
 
     for (;;) {
-        buf = (char *)malloc(cap);
+        buf = (char *)g_dg_alloc.malloc_fn(cap);
         if (buf == NULL) {
             return NULL;
         }
         if (getcwd(buf, cap) != NULL) {
             return buf;
         }
-        free(buf);
+        g_dg_alloc.free_fn(buf);
 #ifdef ERANGE
         if (errno != ERANGE) {
             return NULL;
@@ -2952,7 +2952,7 @@ wchar_t EXPORT *dg_path_get_current_dir_w(void)
         return NULL;
     }
     w = dg_p_utf8_to_wstr(p);
-    free(p);
+    g_dg_alloc.free_fn(p);
     return w;
 }
 

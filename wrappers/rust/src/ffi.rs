@@ -6,7 +6,7 @@
 
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
 
-use std::ffi::{c_char, c_double, c_int, c_long, c_uchar, c_ulong, c_void};
+use std::ffi::{c_char, c_double, c_int, c_long, c_uchar, c_uint, c_ulong, c_void};
 
 /// Native C `wchar_t` code unit (`u16` UTF-16 on Windows NT, `i32` UTF-32 on POSIX).
 #[cfg(windows)]
@@ -184,6 +184,20 @@ pub type dg_regexp_replace_fn_w = Option<
     ) -> *mut WChar,
 >;
 
+pub type dg_malloc_fn = Option<unsafe extern "C" fn(size: usize) -> *mut c_void>;
+pub type dg_calloc_fn = Option<unsafe extern "C" fn(nmemb: usize, size: usize) -> *mut c_void>;
+pub type dg_realloc_fn = Option<unsafe extern "C" fn(ptr: *mut c_void, size: usize) -> *mut c_void>;
+pub type dg_free_fn = Option<unsafe extern "C" fn(ptr: *mut c_void)>;
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct dg_allocator {
+    pub malloc_fn: dg_malloc_fn,
+    pub calloc_fn: dg_calloc_fn,
+    pub realloc_fn: dg_realloc_fn,
+    pub free_fn: dg_free_fn,
+}
+
 pub type dg_sort_cmp_fn = Option<
     unsafe extern "C" fn(a: *const c_void, b: *const c_void, user_ctx: *mut c_void) -> c_int,
 >;
@@ -194,6 +208,19 @@ extern "C" {
     pub fn libdglib_getdescription(buff: *mut c_char) -> *const c_char;
     pub fn libdglib_getversion(buff: *mut c_char) -> *const c_char;
     pub fn dglib_shutdown();
+
+    // --- dgalloc.h ---
+    pub fn dg_alloc_init();
+    pub fn dg_alloc_set(alloc: *const dg_allocator);
+    pub fn dg_alloc_set_hooks(
+        malloc_fn: dg_malloc_fn,
+        calloc_fn: dg_calloc_fn,
+        realloc_fn: dg_realloc_fn,
+        free_fn: dg_free_fn,
+    );
+    pub fn dg_alloc_get(out_alloc: *mut dg_allocator);
+    pub fn dg_alloc_reset();
+    pub fn dg_alloc_is_custom() -> c_int;
 
     // --- sbuf.h ---
     pub fn sbuf_init(initial_capacity: usize) -> *mut sbuf;
@@ -526,4 +553,92 @@ extern "C" {
         cmp: dg_sort_cmp_fn,
         user_ctx: *mut c_void,
     ) -> c_long;
+
+    // --- dgfft.h (dg_complex arithmetic) ---
+    pub fn dg_complex_make(re: f64, im: f64) -> dg_complex;
+    pub fn dg_complex_from_polar(mag: f64, phase_rad: f64) -> dg_complex;
+    pub fn dg_complex_add(a: dg_complex, b: dg_complex) -> dg_complex;
+    pub fn dg_complex_sub(a: dg_complex, b: dg_complex) -> dg_complex;
+    pub fn dg_complex_mul(a: dg_complex, b: dg_complex) -> dg_complex;
+    pub fn dg_complex_div(a: dg_complex, b: dg_complex) -> dg_complex;
+    pub fn dg_complex_div_safe(a: dg_complex, b: dg_complex, out: *mut dg_complex) -> c_int;
+    pub fn dg_complex_scale(a: dg_complex, s: f64) -> dg_complex;
+    pub fn dg_complex_neg(a: dg_complex) -> dg_complex;
+    pub fn dg_complex_conj(a: dg_complex) -> dg_complex;
+    pub fn dg_complex_abs(a: dg_complex) -> f64;
+    pub fn dg_complex_norm(a: dg_complex) -> f64;
+    pub fn dg_complex_arg(a: dg_complex) -> f64;
+    pub fn dg_complex_sqrt(a: dg_complex) -> dg_complex;
+    pub fn dg_complex_exp(a: dg_complex) -> dg_complex;
+    pub fn dg_complex_eq(a: dg_complex, b: dg_complex, eps: f64) -> c_int;
+
+    // --- dgmatrix.h ---
+    pub fn dg_matrix_pool_shutdown();
+    pub fn dg_mat2d_init(rows: usize, cols: usize, storage: c_int) -> *mut dg_mat2d;
+    pub fn dg_mat2d_init_pooled(rows: usize, cols: usize, storage: c_int) -> *mut dg_mat2d;
+    pub fn dg_mat2d_use_pool(m: *mut dg_mat2d, use_pool: c_int) -> c_int;
+    pub fn dg_mat2d_is_pooled(m: *const dg_mat2d) -> c_int;
+    pub fn dg_mat2d_kill(m: *mut dg_mat2d);
+    pub fn dg_mat2d_from_array(rows: usize, cols: usize, values: *const f64, storage: c_int, pooled: c_int) -> *mut dg_mat2d;
+    pub fn dg_mat2d_identity(n: usize, storage: c_int, pooled: c_int) -> *mut dg_mat2d;
+    pub fn dg_mat2d_scalar(n: usize, value: f64, storage: c_int, pooled: c_int) -> *mut dg_mat2d;
+    pub fn dg_mat2d_diagonal(diag_vals: *const f64, n: usize, storage: c_int, pooled: c_int) -> *mut dg_mat2d;
+    pub fn dg_mat2d_rows(m: *const dg_mat2d) -> usize;
+    pub fn dg_mat2d_cols(m: *const dg_mat2d) -> usize;
+    pub fn dg_mat2d_nnz(m: *const dg_mat2d) -> usize;
+    pub fn dg_mat2d_get(m: *const dg_mat2d, row: usize, col: usize) -> f64;
+    pub fn dg_mat2d_set(m: *mut dg_mat2d, row: usize, col: usize, val: f64) -> c_int;
+    pub fn dg_mat2d_to_sparse(m: *const dg_mat2d, eps: f64) -> *mut dg_mat2d;
+    pub fn dg_mat2d_to_dense(m: *const dg_mat2d) -> *mut dg_mat2d;
+    pub fn dg_mat2d_bsearch_row(m: *const dg_mat2d, row: usize, target: f64, eps: f64, out_col: *mut usize) -> c_int;
+    pub fn dg_mat2d_classify(m: *const dg_mat2d, eps: f64) -> c_uint;
+    pub fn dg_mat2d_mul(a: *const dg_mat2d, b: *const dg_mat2d) -> *mut dg_mat2d;
+    pub fn dg_mat2d_transpose(m: *const dg_mat2d) -> *mut dg_mat2d;
+    pub fn dg_mat2d_det(m: *const dg_mat2d, eps: f64, out_det: *mut f64) -> c_int;
+    pub fn dg_mat2d_inverse(m: *const dg_mat2d, eps: f64) -> *mut dg_mat2d;
+    pub fn dg_mat2d_solve(a: *const dg_mat2d, b: *const f64, x_out: *mut f64, eps: f64) -> c_int;
+    pub fn dg_mat2d_to_staircase(m: *const dg_mat2d, eps: f64) -> *mut dg_mat2d;
+    pub fn dg_mat2d_rank(m: *const dg_mat2d, eps: f64) -> usize;
+    pub fn dg_mat2d_equals(a: *const dg_mat2d, b: *const dg_mat2d, eps: f64) -> c_int;
+
+    pub fn dg_mat3d_init(depth: usize, rows: usize, cols: usize, storage: c_int) -> *mut dg_mat3d;
+    pub fn dg_mat3d_init_pooled(depth: usize, rows: usize, cols: usize, storage: c_int) -> *mut dg_mat3d;
+    pub fn dg_mat3d_kill(m: *mut dg_mat3d);
+    pub fn dg_mat3d_identity(depth: usize, n: usize, storage: c_int, pooled: c_int) -> *mut dg_mat3d;
+    pub fn dg_mat3d_get(m: *const dg_mat3d, z: usize, row: usize, col: usize) -> f64;
+    pub fn dg_mat3d_set(m: *mut dg_mat3d, z: usize, row: usize, col: usize, val: f64) -> c_int;
+    pub fn dg_mat3d_batch_mul(a: *const dg_mat3d, b: *const dg_mat3d) -> *mut dg_mat3d;
+    pub fn dg_mat3d_inverse_slices(m: *const dg_mat3d, eps: f64) -> *mut dg_mat3d;
+    pub fn dg_mat3d_permute(m: *const dg_mat3d, a0: c_int, a1: c_int, a2: c_int) -> *mut dg_mat3d;
+    pub fn dg_mat3d_classify(m: *const dg_mat3d, eps: f64) -> c_uint;
+    pub fn dg_mat3d_equals(a: *const dg_mat3d, b: *const dg_mat3d, eps: f64) -> c_int;
 }
+
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug)]
+pub struct dg_complex {
+    pub re: f64,
+    pub im: f64,
+}
+
+#[repr(C)]
+pub struct dg_mat2d { _private: [u8; 0] }
+#[repr(C)]
+pub struct dg_mat3d { _private: [u8; 0] }
+
+pub const DG_MAT_DENSE: c_int  = 0;
+pub const DG_MAT_SPARSE: c_int = 1;
+pub const DG_MAT_DEFAULT_EPS: f64 = 1.0e-12;
+pub const DG_MAT_KIND_NULL: c_uint          = 0x0001;
+pub const DG_MAT_KIND_DIAGONAL: c_uint      = 0x0002;
+pub const DG_MAT_KIND_SCALAR: c_uint        = 0x0004;
+pub const DG_MAT_KIND_IDENTITY: c_uint      = 0x0008;
+pub const DG_MAT_KIND_UPPER_TRI: c_uint     = 0x0010;
+pub const DG_MAT_KIND_LOWER_TRI: c_uint     = 0x0020;
+pub const DG_MAT_KIND_STAIRCASE: c_uint     = 0x0040;
+pub const DG_MAT_KIND_SYMMETRIC: c_uint     = 0x0080;
+pub const DG_MAT_KIND_ANTISYMMETRIC: c_uint = 0x0100;
+pub const DG_MAT_KIND_INVERTIBLE: c_uint    = 0x0200;
+pub const DG_MAT_KIND_SPARSE: c_uint        = 0x0400;
+pub const DG_MAT_KIND_DENSE: c_uint         = 0x0800;
+pub const DG_MAT_KIND_SQUARE: c_uint        = 0x1000;

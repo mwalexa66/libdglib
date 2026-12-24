@@ -707,7 +707,7 @@ dg_scanner EXPORT *dg_scan_create(const dg_scan_config *cfg)
         return NULL;
     }
 
-    sc = (dg_scanner *)calloc(1, sizeof(dg_scanner));
+    sc = (dg_scanner *)g_dg_alloc.calloc_fn(1, sizeof(dg_scanner));
     if (sc == NULL) {
         dg_net_shutdown();
         return NULL;
@@ -740,7 +740,7 @@ dg_scanner EXPORT *dg_scan_create(const dg_scan_config *cfg)
     sc->work_mtx = dg_mutex_create();
     sc->cb_mtx   = dg_mutex_create();
     sc->done_ev  = dg_event_create(1, 1); /* manual-reset, initially signaled (idle) */
-    sc->workers  = (dg_thread **)calloc(sc->worker_count, sizeof(dg_thread *));
+    sc->workers  = (dg_thread **)g_dg_alloc.calloc_fn(sc->worker_count, sizeof(dg_thread *));
 
     if (sc->work_mtx == NULL || sc->cb_mtx == NULL ||
         sc->done_ev == NULL || sc->workers == NULL) {
@@ -887,7 +887,7 @@ void EXPORT dg_scan_destroy(dg_scanner *sc)
     dg_scan_cancel(sc);
     (void)dg_scan_wait(sc, DG_WAIT_INFINITE);
     if (sc->workers != NULL) {
-        free(sc->workers);
+        g_dg_alloc.free_fn(sc->workers);
     }
     if (sc->done_ev != NULL) {
         dg_event_destroy(sc->done_ev);
@@ -898,6 +898,6 @@ void EXPORT dg_scan_destroy(dg_scanner *sc)
     if (sc->work_mtx != NULL) {
         dg_mutex_destroy(sc->work_mtx);
     }
-    free(sc);
+    g_dg_alloc.free_fn(sc);
     dg_net_shutdown();
 }

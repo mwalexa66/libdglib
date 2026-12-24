@@ -518,7 +518,7 @@ void EXPORT dg_password_generate_w(wchar_t *strongbuf, const size_t strongbuf_le
         if (strongbuf_len <= sizeof(stack_strong)) {
             tmp_strong = stack_strong;
         } else {
-            tmp_strong = (char *)malloc(strongbuf_len);
+            tmp_strong = (char *)g_dg_alloc.malloc_fn(strongbuf_len);
             if (tmp_strong == NULL) {
                 strongbuf[0] = (wchar_t)0;
             } else {
@@ -531,7 +531,7 @@ void EXPORT dg_password_generate_w(wchar_t *strongbuf, const size_t strongbuf_le
         if (easybuf_len <= sizeof(stack_easy)) {
             tmp_easy = stack_easy;
         } else {
-            tmp_easy = (char *)malloc(easybuf_len);
+            tmp_easy = (char *)g_dg_alloc.malloc_fn(easybuf_len);
             if (tmp_easy == NULL) {
                 easybuf[0] = (wchar_t)0;
             } else {
@@ -553,7 +553,7 @@ void EXPORT dg_password_generate_w(wchar_t *strongbuf, const size_t strongbuf_le
         }
         dg_pwd_secure_zero(tmp_strong, strongbuf_len);
         if (heap_strong) {
-            free(tmp_strong);
+            g_dg_alloc.free_fn(tmp_strong);
         }
     }
 
@@ -566,7 +566,7 @@ void EXPORT dg_password_generate_w(wchar_t *strongbuf, const size_t strongbuf_le
         }
         dg_pwd_secure_zero(tmp_easy, easybuf_len);
         if (heap_easy) {
-            free(tmp_easy);
+            g_dg_alloc.free_fn(tmp_easy);
         }
     }
 }

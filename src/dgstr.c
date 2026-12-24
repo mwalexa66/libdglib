@@ -41,10 +41,10 @@
 
 /* Optional custom allocator hooks (override at compile time for leak testing) */
 #ifndef DG_STR_MALLOC
-#  define DG_STR_MALLOC(sz) malloc(sz)
+#  define DG_STR_MALLOC(sz) g_dg_alloc.malloc_fn(sz)
 #endif
 #ifndef DG_STR_FREE
-#  define DG_STR_FREE(ptr) free(ptr)
+#  define DG_STR_FREE(ptr) g_dg_alloc.free_fn(ptr)
 #endif
 
 /****************************************************************************
@@ -1559,7 +1559,7 @@ char EXPORT *dg_strright(const char *s, size_t count)
     take = (count < len) ? count : len;
     start = len - take;
 
-    out = (char *)malloc(take + 1);
+    out = (char *)g_dg_alloc.malloc_fn(take + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -1587,7 +1587,7 @@ wchar_t EXPORT *dg_strright_w(const wchar_t *s, size_t count)
     if (take > (((size_t)-1) / sizeof(wchar_t)) - 1) {
         return NULL;
     }
-    out = (wchar_t *)malloc((take + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((take + 1) * sizeof(wchar_t));
     if (out == NULL) {
         return NULL;
     }
@@ -1610,7 +1610,7 @@ char EXPORT *dg_strmid(const char *s, size_t start, size_t count)
     }
     len = strlen(s);
     if (start >= len || count == 0) {
-        out = (char *)malloc(1);
+        out = (char *)g_dg_alloc.malloc_fn(1);
         if (out != NULL) {
             out[0] = '\0';
         }
@@ -1619,7 +1619,7 @@ char EXPORT *dg_strmid(const char *s, size_t start, size_t count)
     rem = len - start;
     take = (count < rem) ? count : rem;
 
-    out = (char *)malloc(take + 1);
+    out = (char *)g_dg_alloc.malloc_fn(take + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -1640,7 +1640,7 @@ wchar_t EXPORT *dg_strmid_w(const wchar_t *s, size_t start, size_t count)
     }
     len = dg_wcslen(s);
     if (start >= len || count == 0) {
-        out = (wchar_t *)malloc(sizeof(wchar_t));
+        out = (wchar_t *)g_dg_alloc.malloc_fn(sizeof(wchar_t));
         if (out != NULL) {
             out[0] = (wchar_t)0;
         }
@@ -1652,7 +1652,7 @@ wchar_t EXPORT *dg_strmid_w(const wchar_t *s, size_t start, size_t count)
     if (take > (((size_t)-1) / sizeof(wchar_t)) - 1) {
         return NULL;
     }
-    out = (wchar_t *)malloc((take + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((take + 1) * sizeof(wchar_t));
     if (out == NULL) {
         return NULL;
     }
@@ -1681,7 +1681,7 @@ char EXPORT *dg_strinsert(const char *s, size_t pos, const char *ins)
     }
     total = slen + ilen;
 
-    out = (char *)malloc(total + 1);
+    out = (char *)g_dg_alloc.malloc_fn(total + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -1719,7 +1719,7 @@ wchar_t EXPORT *dg_strinsert_w(const wchar_t *s, size_t pos, const wchar_t *ins)
     }
     total = slen + ilen;
 
-    out = (wchar_t *)malloc((total + 1) * sizeof(wchar_t));
+    out = (wchar_t *)g_dg_alloc.malloc_fn((total + 1) * sizeof(wchar_t));
     if (out == NULL) {
         return NULL;
     }

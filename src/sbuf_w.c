@@ -71,7 +71,7 @@ static sbufw_pool_chunk *sbufw_pool_new_chunk(size_t stride, size_t blocks)
         return NULL;
     }
 
-    chunk = (sbufw_pool_chunk *)malloc(sizeof(sbufw_pool_chunk) + (blocks * stride));
+    chunk = (sbufw_pool_chunk *)g_dg_alloc.malloc_fn(sizeof(sbufw_pool_chunk) + (blocks * stride));
     if (chunk != NULL) {
         chunk->next = NULL;
         chunk->capacity = blocks;
@@ -170,7 +170,7 @@ static void sbufw_pool_destroy(sbufw_pool *p)
     curr = p->chunks;
     while (curr != NULL) {
         next = curr->next;
-        free(curr);
+        g_dg_alloc.free_fn(curr);
         curr = next;
     }
 
@@ -337,7 +337,7 @@ sbuf_w EXPORT *sbuf_init_w(size_t initial_capacity)
         sb->capacity = SBUF_W_POOL_BUF_SIZE;
         sb->is_pooled = 1;
     } else {
-        sb->data = (wchar_t *)malloc(req * sizeof(wchar_t));
+        sb->data = (wchar_t *)g_dg_alloc.malloc_fn(req * sizeof(wchar_t));
         if (sb->data == NULL) {
             sbufw_pool_free(&g_whdr_pool, sb);
             return NULL;
@@ -579,7 +579,7 @@ void EXPORT sbuf_kill_w(sbuf_w *sb)
         if (sb->is_pooled) {
             sbufw_pool_free(&g_wbuf_pool, sb->data);
         } else {
-            free(sb->data);
+            g_dg_alloc.free_fn(sb->data);
         }
         sb->data = NULL;
     }
@@ -628,7 +628,7 @@ int EXPORT sbuf_reserve_w(sbuf_w *sb, size_t additional)
     }
 
     if (sb->is_pooled) {
-        new_buf = (wchar_t *)malloc(new_cap * sizeof(wchar_t));
+        new_buf = (wchar_t *)g_dg_alloc.malloc_fn(new_cap * sizeof(wchar_t));
         if (new_buf == NULL) {
             return -1;
         }
@@ -642,7 +642,7 @@ int EXPORT sbuf_reserve_w(sbuf_w *sb, size_t additional)
         sb->capacity = new_cap;
         sb->is_pooled = 0;
     } else {
-        new_buf = (wchar_t *)realloc(sb->data, new_cap * sizeof(wchar_t));
+        new_buf = (wchar_t *)g_dg_alloc.realloc_fn(sb->data, new_cap * sizeof(wchar_t));
         if (new_buf == NULL) {
             return -1;
         }
@@ -674,7 +674,7 @@ int EXPORT sbuf_shrink_to_fit_w(sbuf_w *sb)
         buf = (wchar_t *)sbufw_pool_alloc(&g_wbuf_pool);
         if (buf != NULL) {
             memcpy(buf, sb->data, needed * sizeof(wchar_t));
-            free(sb->data);
+            g_dg_alloc.free_fn(sb->data);
             sb->data = buf;
             sb->capacity = SBUF_W_POOL_BUF_SIZE;
             sb->is_pooled = 1;
@@ -683,7 +683,7 @@ int EXPORT sbuf_shrink_to_fit_w(sbuf_w *sb)
     }
 
     if (needed < sb->capacity) {
-        buf = (wchar_t *)realloc(sb->data, needed * sizeof(wchar_t));
+        buf = (wchar_t *)g_dg_alloc.realloc_fn(sb->data, needed * sizeof(wchar_t));
         if (buf == NULL) {
             return -1;
         }
@@ -1387,7 +1387,7 @@ int EXPORT sbuf_replace_w(sbuf_w *sb, const wchar_t *old_sub, const wchar_t *new
         out_cap = SBUF_W_POOL_BUF_SIZE;
     } else {
         out_cap = final_len + 1;
-        out = (wchar_t *)malloc(out_cap * sizeof(wchar_t));
+        out = (wchar_t *)g_dg_alloc.malloc_fn(out_cap * sizeof(wchar_t));
         if (out == NULL) {
             return -1;
         }
@@ -1419,7 +1419,7 @@ int EXPORT sbuf_replace_w(sbuf_w *sb, const wchar_t *old_sub, const wchar_t *new
     if (sb->is_pooled) {
         sbufw_pool_free(&g_wbuf_pool, sb->data);
     } else {
-        free(sb->data);
+        g_dg_alloc.free_fn(sb->data);
     }
 
     sb->data = out;

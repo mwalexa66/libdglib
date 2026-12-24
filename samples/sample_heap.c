@@ -249,6 +249,7 @@ int heap_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return heap_test(argc, argv);
 }
 #endif

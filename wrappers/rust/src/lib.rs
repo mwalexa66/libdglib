@@ -83,6 +83,49 @@ pub fn library_description() -> String {
 }
 
 // =========================================================================
+// Pluggable Global Allocator (dgalloc.h)
+// =========================================================================
+
+pub struct Alloc;
+
+impl Alloc {
+    pub fn init() {
+        unsafe { ffi::dg_alloc_init() };
+    }
+
+    pub fn set(alloc: Option<&ffi::dg_allocator>) {
+        let p = match alloc {
+            Some(a) => a as *const ffi::dg_allocator,
+            None => ptr::null(),
+        };
+        unsafe { ffi::dg_alloc_set(p) };
+    }
+
+    pub fn set_hooks(
+        malloc_fn: ffi::dg_malloc_fn,
+        calloc_fn: ffi::dg_calloc_fn,
+        realloc_fn: ffi::dg_realloc_fn,
+        free_fn: ffi::dg_free_fn,
+    ) {
+        unsafe { ffi::dg_alloc_set_hooks(malloc_fn, calloc_fn, realloc_fn, free_fn) };
+    }
+
+    pub fn get() -> ffi::dg_allocator {
+        let mut out = ffi::dg_allocator::default();
+        unsafe { ffi::dg_alloc_get(&mut out) };
+        out
+    }
+
+    pub fn reset() {
+        unsafe { ffi::dg_alloc_reset() };
+    }
+
+    pub fn is_custom() -> bool {
+        unsafe { ffi::dg_alloc_is_custom() != 0 }
+    }
+}
+
+// =========================================================================
 // Slab-pooled string buffer (sbuf.h)
 // =========================================================================
 
@@ -674,5 +717,119 @@ impl E6b {
             )
         };
         if rc != 0 { Ok(res) } else { Err(rc) }
+    }
+}
+
+// =========================================================================
+// Complex Arithmetic (dgfft.h)
+// =========================================================================
+
+pub struct Complex;
+
+impl Complex {
+    pub fn make(re: f64, im: f64) -> ffi::dg_complex { unsafe { ffi::dg_complex_make(re, im) } }
+    pub fn from_polar(mag: f64, phase_rad: f64) -> ffi::dg_complex { unsafe { ffi::dg_complex_from_polar(mag, phase_rad) } }
+    pub fn add(a: ffi::dg_complex, b: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_add(a, b) } }
+    pub fn sub(a: ffi::dg_complex, b: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_sub(a, b) } }
+    pub fn mul(a: ffi::dg_complex, b: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_mul(a, b) } }
+    pub fn div(a: ffi::dg_complex, b: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_div(a, b) } }
+    pub fn div_safe(a: ffi::dg_complex, b: ffi::dg_complex) -> Option<ffi::dg_complex> {
+        let mut out = ffi::dg_complex::default();
+        if unsafe { ffi::dg_complex_div_safe(a, b, &mut out) } == 0 { Some(out) } else { None }
+    }
+    pub fn scale(a: ffi::dg_complex, s: f64) -> ffi::dg_complex { unsafe { ffi::dg_complex_scale(a, s) } }
+    pub fn neg(a: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_neg(a) } }
+    pub fn conj(a: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_conj(a) } }
+    pub fn abs(a: ffi::dg_complex) -> f64 { unsafe { ffi::dg_complex_abs(a) } }
+    pub fn norm(a: ffi::dg_complex) -> f64 { unsafe { ffi::dg_complex_norm(a) } }
+    pub fn arg(a: ffi::dg_complex) -> f64 { unsafe { ffi::dg_complex_arg(a) } }
+    pub fn sqrt(a: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_sqrt(a) } }
+    pub fn exp(a: ffi::dg_complex) -> ffi::dg_complex { unsafe { ffi::dg_complex_exp(a) } }
+    pub fn eq(a: ffi::dg_complex, b: ffi::dg_complex, eps: f64) -> bool { unsafe { ffi::dg_complex_eq(a, b, eps) != 0 } }
+}
+
+// =========================================================================
+// Poolable 2D & 3D Matrices (dgmatrix.h)
+// =========================================================================
+
+pub struct Mat2D {
+    raw: *mut ffi::dg_mat2d,
+}
+
+impl Mat2D {
+    fn from_raw(raw: *mut ffi::dg_mat2d) -> Option<Self> {
+        if raw.is_null() { None } else { Some(Self { raw }) }
+    }
+
+    pub fn from_slice(rows: usize, cols: usize, vals: &[f64], sparse: bool, pooled: bool) -> Option<Self> {
+        if vals.len() < rows.saturating_mul(cols) { return None; }
+        let st = if sparse { ffi::DG_MAT_SPARSE } else { ffi::DG_MAT_DENSE };
+        Self::from_raw(unsafe { ffi::dg_mat2d_from_array(rows, cols, vals.as_ptr(), st, if pooled { 1 } else { 0 }) })
+    }
+
+    pub fn identity(n: usize, sparse: bool, pooled: bool) -> Option<Self> {
+        let st = if sparse { ffi::DG_MAT_SPARSE } else { ffi::DG_MAT_DENSE };
+        Self::from_raw(unsafe { ffi::dg_mat2d_identity(n, st, if pooled { 1 } else { 0 }) })
+    }
+
+    pub fn get(&self, r: usize, c: usize) -> f64 { unsafe { ffi::dg_mat2d_get(self.raw, r, c) } }
+    pub fn set(&mut self, r: usize, c: usize, v: f64) -> bool { unsafe { ffi::dg_mat2d_set(self.raw, r, c, v) == 0 } }
+    pub fn rows(&self) -> usize { unsafe { ffi::dg_mat2d_rows(self.raw) } }
+    pub fn cols(&self) -> usize { unsafe { ffi::dg_mat2d_cols(self.raw) } }
+    pub fn nnz(&self) -> usize { unsafe { ffi::dg_mat2d_nnz(self.raw) } }
+    pub fn is_pooled(&self) -> bool { unsafe { ffi::dg_mat2d_is_pooled(self.raw) != 0 } }
+    pub fn classify(&self, eps: f64) -> u32 { unsafe { ffi::dg_mat2d_classify(self.raw, eps) } }
+    pub fn to_sparse(&self, eps: f64) -> Option<Self> { Self::from_raw(unsafe { ffi::dg_mat2d_to_sparse(self.raw, eps) }) }
+    pub fn mul(&self, other: &Self) -> Option<Self> { Self::from_raw(unsafe { ffi::dg_mat2d_mul(self.raw, other.raw) }) }
+    pub fn transpose(&self) -> Option<Self> { Self::from_raw(unsafe { ffi::dg_mat2d_transpose(self.raw) }) }
+    pub fn inverse(&self, eps: f64) -> Option<Self> { Self::from_raw(unsafe { ffi::dg_mat2d_inverse(self.raw, eps) }) }
+    pub fn to_staircase(&self, eps: f64) -> Option<Self> { Self::from_raw(unsafe { ffi::dg_mat2d_to_staircase(self.raw, eps) }) }
+    pub fn rank(&self, eps: f64) -> usize { unsafe { ffi::dg_mat2d_rank(self.raw, eps) } }
+    pub fn det(&self, eps: f64) -> Option<f64> {
+        let mut d = 0.0;
+        if unsafe { ffi::dg_mat2d_det(self.raw, eps, &mut d) } == 0 { Some(d) } else { None }
+    }
+    pub fn bsearch_row(&self, row: usize, target: f64, eps: f64) -> Option<usize> {
+        let mut col = 0usize;
+        if unsafe { ffi::dg_mat2d_bsearch_row(self.raw, row, target, eps, &mut col) } != 0 { Some(col) } else { None }
+    }
+    pub fn equals(&self, other: &Self, eps: f64) -> bool { unsafe { ffi::dg_mat2d_equals(self.raw, other.raw, eps) != 0 } }
+}
+
+impl Drop for Mat2D {
+    fn drop(&mut self) {
+        if !self.raw.is_null() {
+            unsafe { ffi::dg_mat2d_kill(self.raw) };
+            self.raw = ptr::null_mut();
+        }
+    }
+}
+
+pub struct Mat3D {
+    raw: *mut ffi::dg_mat3d,
+}
+
+impl Mat3D {
+    fn from_raw(raw: *mut ffi::dg_mat3d) -> Option<Self> {
+        if raw.is_null() { None } else { Some(Self { raw }) }
+    }
+
+    pub fn identity(depth: usize, n: usize, sparse: bool, pooled: bool) -> Option<Self> {
+        let st = if sparse { ffi::DG_MAT_SPARSE } else { ffi::DG_MAT_DENSE };
+        Self::from_raw(unsafe { ffi::dg_mat3d_identity(depth, n, st, if pooled { 1 } else { 0 }) })
+    }
+
+    pub fn get(&self, z: usize, r: usize, c: usize) -> f64 { unsafe { ffi::dg_mat3d_get(self.raw, z, r, c) } }
+    pub fn classify(&self, eps: f64) -> u32 { unsafe { ffi::dg_mat3d_classify(self.raw, eps) } }
+    pub fn batch_mul(&self, other: &Self) -> Option<Self> { Self::from_raw(unsafe { ffi::dg_mat3d_batch_mul(self.raw, other.raw) }) }
+    pub fn equals(&self, other: &Self, eps: f64) -> bool { unsafe { ffi::dg_mat3d_equals(self.raw, other.raw, eps) != 0 } }
+}
+
+impl Drop for Mat3D {
+    fn drop(&mut self) {
+        if !self.raw.is_null() {
+            unsafe { ffi::dg_mat3d_kill(self.raw) };
+            self.raw = ptr::null_mut();
+        }
     }
 }

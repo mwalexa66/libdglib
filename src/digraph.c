@@ -121,7 +121,7 @@ digraph *dg_init(dg_cmp cmp)
 {
     digraph *g;
 
-    g = (digraph *)calloc(1, sizeof(digraph));
+    g = (digraph *)g_dg_alloc.calloc_fn(1, sizeof(digraph));
     if (g != NULL) {
         g->v_head = NULL;
         g->v_tail = NULL;
@@ -168,7 +168,7 @@ void dg_clear(digraph *g, dg_free free_v, dg_free free_e)
             if (free_e != NULL) {
                 free_e(DG_E_USERSPACE(e), g->user_ctx);
             } else {
-                free(e);
+                g_dg_alloc.free_fn(e);
             }
             e = next_e;
         }
@@ -186,7 +186,7 @@ void dg_clear(digraph *g, dg_free free_v, dg_free free_e)
         if (free_v != NULL) {
             free_v(DG_V_USERSPACE(v), g->user_ctx);
         } else {
-            free(v);
+            g_dg_alloc.free_fn(v);
         }
 
         v = next_v;
@@ -209,7 +209,7 @@ void dg_kill(digraph *g, dg_free free_v, dg_free free_e)
 {
     if (g != NULL) {
         dg_clear(g, free_v, free_e);
-        free(g);
+        g_dg_alloc.free_fn(g);
     }
 }
 
@@ -231,7 +231,7 @@ void *dg_newvertex(size_t size)
         return NULL;
     }
 
-    v = (dg_vertex *)calloc(1, sizeof(dg_vertex) + size);
+    v = (dg_vertex *)g_dg_alloc.calloc_fn(1, sizeof(dg_vertex) + size);
     return DG_V_USERSPACE(v);
 }
 
@@ -243,7 +243,7 @@ void *dg_newvertex(size_t size)
 void dg_freevertex(void *ptr)
 {
     if (ptr != NULL) {
-        free(DG_V_HEADER(ptr));
+        g_dg_alloc.free_fn(DG_V_HEADER(ptr));
     }
 }
 
@@ -267,7 +267,7 @@ void *dg_newedge(size_t size)
         return NULL;
     }
 
-    e = (dg_edge *)calloc(1, sizeof(dg_edge) + size);
+    e = (dg_edge *)g_dg_alloc.calloc_fn(1, sizeof(dg_edge) + size);
     return DG_E_USERSPACE(e);
 }
 
@@ -279,7 +279,7 @@ void *dg_newedge(size_t size)
 void dg_freeedge(void *ptr)
 {
     if (ptr != NULL) {
-        free(DG_E_HEADER(ptr));
+        g_dg_alloc.free_fn(DG_E_HEADER(ptr));
     }
 }
 
@@ -1018,7 +1018,7 @@ int dg_shortest_path(const digraph *g, void *start_v, void *goal_v, dg_path *out
     }
 
     if (src == dst) {
-        out_path->vertices = (void **)malloc(sizeof(void *));
+        out_path->vertices = (void **)g_dg_alloc.malloc_fn(sizeof(void *));
         if (out_path->vertices == NULL) {
             return DG_ERR_NOMEM;
         }
@@ -1036,19 +1036,19 @@ int dg_shortest_path(const digraph *g, void *start_v, void *goal_v, dg_path *out
         return DG_ERR_NOMEM;
     }
 
-    v_table = (dg_vertex **)malloc(n * sizeof(dg_vertex *));
-    dist = (double *)malloc(n * sizeof(double));
-    prev_edge = (dg_edge **)malloc(n * sizeof(dg_edge *));
-    heap_buf = (size_t *)malloc(n * sizeof(size_t));
-    pos_buf = (size_t *)malloc(n * sizeof(size_t));
+    v_table = (dg_vertex **)g_dg_alloc.malloc_fn(n * sizeof(dg_vertex *));
+    dist = (double *)g_dg_alloc.malloc_fn(n * sizeof(double));
+    prev_edge = (dg_edge **)g_dg_alloc.malloc_fn(n * sizeof(dg_edge *));
+    heap_buf = (size_t *)g_dg_alloc.malloc_fn(n * sizeof(size_t));
+    pos_buf = (size_t *)g_dg_alloc.malloc_fn(n * sizeof(size_t));
 
     if (v_table == NULL || dist == NULL || prev_edge == NULL ||
         heap_buf == NULL || pos_buf == NULL) {
-        free(v_table);
-        free(dist);
-        free(prev_edge);
-        free(heap_buf);
-        free(pos_buf);
+        g_dg_alloc.free_fn(v_table);
+        g_dg_alloc.free_fn(dist);
+        g_dg_alloc.free_fn(prev_edge);
+        g_dg_alloc.free_fn(heap_buf);
+        g_dg_alloc.free_fn(pos_buf);
         return DG_ERR_NOMEM;
     }
 
@@ -1077,8 +1077,8 @@ int dg_shortest_path(const digraph *g, void *start_v, void *goal_v, dg_path *out
         walk = pe->from;
     }
 
-    out_path->vertices = (void **)malloc((edges_len + 1) * sizeof(void *));
-    out_path->edges = (void **)malloc(edges_len * sizeof(void *));
+    out_path->vertices = (void **)g_dg_alloc.malloc_fn((edges_len + 1) * sizeof(void *));
+    out_path->edges = (void **)g_dg_alloc.malloc_fn(edges_len * sizeof(void *));
     if (out_path->vertices == NULL || out_path->edges == NULL) {
         dg_path_free(out_path);
         rc = DG_ERR_NOMEM;
@@ -1102,11 +1102,11 @@ int dg_shortest_path(const digraph *g, void *start_v, void *goal_v, dg_path *out
     rc = DG_OK;
 
 cleanup:
-    free(v_table);
-    free(dist);
-    free(prev_edge);
-    free(heap_buf);
-    free(pos_buf);
+    g_dg_alloc.free_fn(v_table);
+    g_dg_alloc.free_fn(dist);
+    g_dg_alloc.free_fn(prev_edge);
+    g_dg_alloc.free_fn(heap_buf);
+    g_dg_alloc.free_fn(pos_buf);
     return rc;
 }
 
@@ -1118,8 +1118,8 @@ cleanup:
 void dg_path_free(dg_path *path)
 {
     if (path != NULL) {
-        free(path->vertices);
-        free(path->edges);
+        g_dg_alloc.free_fn(path->vertices);
+        g_dg_alloc.free_fn(path->edges);
         memset(path, 0, sizeof(dg_path));
     }
 }
@@ -1177,11 +1177,11 @@ static int dg_tsp_held_karp(size_t k, const double *cost_mat, int mode,
         return DG_ERR_NOMEM;
     }
 
-    dp = (double *)malloc(table_elems * sizeof(double));
-    parent = (int *)malloc(table_elems * sizeof(int));
+    dp = (double *)g_dg_alloc.malloc_fn(table_elems * sizeof(double));
+    parent = (int *)g_dg_alloc.malloc_fn(table_elems * sizeof(int));
     if (dp == NULL || parent == NULL) {
-        free(dp);
-        free(parent);
+        g_dg_alloc.free_fn(dp);
+        g_dg_alloc.free_fn(parent);
         return DG_ERR_NOMEM;
     }
 
@@ -1256,8 +1256,8 @@ static int dg_tsp_held_karp(size_t k, const double *cost_mat, int mode,
     }
 
     if (best_last == (size_t)-1 || best_cost >= DG_INF) {
-        free(dp);
-        free(parent);
+        g_dg_alloc.free_fn(dp);
+        g_dg_alloc.free_fn(parent);
         return DG_ERR_UNREACHABLE;
     }
 
@@ -1292,8 +1292,8 @@ static int dg_tsp_held_karp(size_t k, const double *cost_mat, int mode,
     }
 
     *out_total_cost = best_cost;
-    free(dp);
-    free(parent);
+    g_dg_alloc.free_fn(dp);
+    g_dg_alloc.free_fn(parent);
     return DG_OK;
 }
 
@@ -1343,11 +1343,11 @@ static int dg_tsp_heuristic_2opt(size_t k, const double *cost_mat, int mode,
         return DG_ERR_INVALID;
     }
 
-    visited = (unsigned char *)calloc(k, sizeof(unsigned char));
-    cand = (size_t *)malloc((k + 1) * sizeof(size_t));
+    visited = (unsigned char *)g_dg_alloc.calloc_fn(k, sizeof(unsigned char));
+    cand = (size_t *)g_dg_alloc.malloc_fn((k + 1) * sizeof(size_t));
     if (visited == NULL || cand == NULL) {
-        free(visited);
-        free(cand);
+        g_dg_alloc.free_fn(visited);
+        g_dg_alloc.free_fn(cand);
         return DG_ERR_NOMEM;
     }
 
@@ -1379,8 +1379,8 @@ static int dg_tsp_heuristic_2opt(size_t k, const double *cost_mat, int mode,
             }
         }
         if (best_j == (size_t)-1) {
-            free(visited);
-            free(cand);
+            g_dg_alloc.free_fn(visited);
+            g_dg_alloc.free_fn(cand);
             return DG_ERR_UNREACHABLE;
         }
         visited[best_j] = 1;
@@ -1390,8 +1390,8 @@ static int dg_tsp_heuristic_2opt(size_t k, const double *cost_mat, int mode,
 
     cur_cost = dg_tsp_eval_tour_cost(k, cost_mat, tour_indices, tour_len);
     if (cur_cost >= DG_INF) {
-        free(visited);
-        free(cand);
+        g_dg_alloc.free_fn(visited);
+        g_dg_alloc.free_fn(cand);
         return DG_ERR_UNREACHABLE;
     }
 
@@ -1423,8 +1423,8 @@ static int dg_tsp_heuristic_2opt(size_t k, const double *cost_mat, int mode,
 
     *out_tour_len = tour_len;
     *out_total_cost = cur_cost;
-    free(visited);
-    free(cand);
+    g_dg_alloc.free_fn(visited);
+    g_dg_alloc.free_fn(cand);
     return DG_OK;
 }
 
@@ -1491,8 +1491,8 @@ int dg_tsp_solve(const digraph *g, void * const *waypoints, size_t count,
 
     /* degenerate single-waypoint flight plan */
     if (count == 1) {
-        out_result->ordered_stops = (void **)malloc(sizeof(void *));
-        out_result->route_vertices = (void **)malloc(sizeof(void *));
+        out_result->ordered_stops = (void **)g_dg_alloc.malloc_fn(sizeof(void *));
+        out_result->route_vertices = (void **)g_dg_alloc.malloc_fn(sizeof(void *));
         if (out_result->ordered_stops == NULL || out_result->route_vertices == NULL) {
             dg_tsp_free(out_result);
             out_result->status = DG_ERR_NOMEM;
@@ -1521,14 +1521,14 @@ int dg_tsp_solve(const digraph *g, void * const *waypoints, size_t count,
         return DG_ERR_NOMEM;
     }
 
-    v_table = (dg_vertex **)malloc(n * sizeof(dg_vertex *));
-    dist = (double *)malloc(n * sizeof(double));
-    prev_edge = (dg_edge **)malloc(n * sizeof(dg_edge *));
-    heap_buf = (size_t *)malloc(n * sizeof(size_t));
-    pos_buf = (size_t *)malloc(n * sizeof(size_t));
-    cost_mat = (double *)malloc(count * count * sizeof(double));
-    all_prev = (dg_edge **)malloc(count * n * sizeof(dg_edge *));
-    tour_indices = (size_t *)malloc((count + 1) * sizeof(size_t));
+    v_table = (dg_vertex **)g_dg_alloc.malloc_fn(n * sizeof(dg_vertex *));
+    dist = (double *)g_dg_alloc.malloc_fn(n * sizeof(double));
+    prev_edge = (dg_edge **)g_dg_alloc.malloc_fn(n * sizeof(dg_edge *));
+    heap_buf = (size_t *)g_dg_alloc.malloc_fn(n * sizeof(size_t));
+    pos_buf = (size_t *)g_dg_alloc.malloc_fn(n * sizeof(size_t));
+    cost_mat = (double *)g_dg_alloc.malloc_fn(count * count * sizeof(double));
+    all_prev = (dg_edge **)g_dg_alloc.malloc_fn(count * n * sizeof(dg_edge *));
+    tour_indices = (size_t *)g_dg_alloc.malloc_fn((count + 1) * sizeof(size_t));
 
     if (v_table == NULL || dist == NULL || prev_edge == NULL ||
         heap_buf == NULL || pos_buf == NULL || cost_mat == NULL ||
@@ -1599,10 +1599,10 @@ int dg_tsp_solve(const digraph *g, void * const *waypoints, size_t count,
         }
     }
 
-    out_result->ordered_stops = (void **)malloc(tour_len * sizeof(void *));
-    out_result->route_vertices = (void **)malloc((total_edges + 1) * sizeof(void *));
+    out_result->ordered_stops = (void **)g_dg_alloc.malloc_fn(tour_len * sizeof(void *));
+    out_result->route_vertices = (void **)g_dg_alloc.malloc_fn((total_edges + 1) * sizeof(void *));
     out_result->route_edges = (total_edges > 0)
-        ? (void **)malloc(total_edges * sizeof(void *))
+        ? (void **)g_dg_alloc.malloc_fn(total_edges * sizeof(void *))
         : NULL;
 
     if (out_result->ordered_stops == NULL || out_result->route_vertices == NULL ||
@@ -1651,14 +1651,14 @@ int dg_tsp_solve(const digraph *g, void * const *waypoints, size_t count,
     rc = DG_OK;
 
 cleanup:
-    free(v_table);
-    free(dist);
-    free(prev_edge);
-    free(heap_buf);
-    free(pos_buf);
-    free(cost_mat);
-    free(all_prev);
-    free(tour_indices);
+    g_dg_alloc.free_fn(v_table);
+    g_dg_alloc.free_fn(dist);
+    g_dg_alloc.free_fn(prev_edge);
+    g_dg_alloc.free_fn(heap_buf);
+    g_dg_alloc.free_fn(pos_buf);
+    g_dg_alloc.free_fn(cost_mat);
+    g_dg_alloc.free_fn(all_prev);
+    g_dg_alloc.free_fn(tour_indices);
 
     if (out_result != NULL) {
         out_result->status = rc;
@@ -1674,9 +1674,9 @@ cleanup:
 void dg_tsp_free(dg_tsp_result *res)
 {
     if (res != NULL) {
-        free(res->ordered_stops);
-        free(res->route_vertices);
-        free(res->route_edges);
+        g_dg_alloc.free_fn(res->ordered_stops);
+        g_dg_alloc.free_fn(res->route_vertices);
+        g_dg_alloc.free_fn(res->route_edges);
         memset(res, 0, sizeof(dg_tsp_result));
     }
 }

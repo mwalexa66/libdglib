@@ -23,7 +23,7 @@
 
 /**
  * @file sample_all.c
- * @brief Combined @c dggetopt-driven all-in-one test runner for all 50 modular
+ * @brief Combined @c dggetopt-driven all-in-one test runner for all 57 modular
  *        @c libdglib samples (compiled with @c -DMODULE).
  *
  * Demonstrates @c dggetopt features end-to-end:
@@ -31,7 +31,7 @@
  *  - Enriched ::dgoption table with @c desc fields and automatic help formatting
  *    via dg_getopt_print_help() (@c -h / @c --help).
  *  - Unified short + long flag setting (@c flag != NULL, @c val = short_char)
- *    for all 50 sample modules + @c -A / @c --all.
+ *    for all 57 sample modules + @c -A / @c --all.
  *  - Long-only boolean flag (@c flag != NULL, @c val == 0) via @c --list.
  *  - Required-argument option (@c -f / @c --file @c <path>) + GCC-style
  *    option permutation + concatenated short options (e.g. @c -kqs).
@@ -49,7 +49,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SAMPLE_COUNT 55
+#define SAMPLE_COUNT 57
 
 typedef int (*sample_entry_fn)(int argc, char *argv[]);
 
@@ -131,7 +131,9 @@ static const sample_descriptor g_samples[SAMPLE_COUNT] = {
     { "dirlist",  '5', "Iterative ls/find directory lister & wildcards",  dgdirlist_test,     NULL               },
     { "passwd",   '6', "Strong Chrome-like & phonetic password generator",dgpasswd_test,      NULL               },
     { "regexpw",  '7', "Native wide-char (wchar_t) Unicode regex engine", regexp_w_test,      NULL               },
-    { "sbufw",    '8', "Slab-pooled wide (wchar_t) dynamic string buffer",sbuf_w_test,        NULL               }
+    { "sbufw",    '8', "Slab-pooled wide (wchar_t) dynamic string buffer",sbuf_w_test,        NULL               },
+    { "alloc",    '9', "Pluggable global custom allocator (dgalloc)",     dgalloc_test,       NULL               },
+    { "matrix",   '0', "Poolable 2D/3D dense & sparse matrices (dgmatrix)", dgmatrix_test,    NULL               }
 };
 
 typedef struct run_record {
@@ -156,6 +158,7 @@ int main(int argc, char *argv[])
     dg_dt_u64 suite_t0_us;
     dg_dt_u64 suite_t0_ms;
 
+    dg_alloc_init();
     memset(g_run_flags, 0, sizeof(g_run_flags));
     override_file = NULL;
 
@@ -176,7 +179,7 @@ int main(int argc, char *argv[])
     opts[2].has_arg = DG_NO_ARGUMENT;
     opts[2].flag    = &g_flag_all;
     opts[2].val     = 'A';
-    opts[2].desc    = "Run all 54 modular sample test suites";
+    opts[2].desc    = "Run all 57 modular sample test suites";
 
     opts[3].name    = "file";
     opts[3].has_arg = DG_REQUIRED_ARGUMENT;
@@ -188,7 +191,7 @@ int main(int argc, char *argv[])
     opts[4].has_arg = DG_NO_ARGUMENT;
     opts[4].flag    = &g_flag_list;
     opts[4].val     = 0; /* Long-only boolean flag (flag != NULL, val == 0) */
-    opts[4].desc    = "List all 54 sample modules with short/long switches";
+    opts[4].desc    = "List all 57 sample modules with short/long switches";
 
     ostr_pos = 0;
     optstring[ostr_pos++] = 'h';
@@ -235,7 +238,7 @@ int main(int argc, char *argv[])
     }
 
     if (g_flag_version) {
-        printf("%s version %s (57 core modules, %d modular sample suites)\n",
+        printf("%s version %s (60 core modules, %d modular sample suites)\n",
                libdglib_getname(NULL), libdglib_getversion(NULL), SAMPLE_COUNT);
         if (!g_flag_help && !g_flag_list && !g_flag_all) {
             any_selected = 0;

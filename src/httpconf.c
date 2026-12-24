@@ -93,7 +93,7 @@ static char *hc_strdup(const char *s)
         return NULL;
     }
     n = strlen(s) + 1;
-    p = (char *)malloc(n);
+    p = (char *)g_dg_alloc.malloc_fn(n);
     if (p != NULL) {
         memcpy(p, s, n);
     }
@@ -260,7 +260,7 @@ static char *hc_normalize_path(const char *path)
     }
 
     len = strlen(path);
-    norm = (char *)malloc(len + 1);
+    norm = (char *)g_dg_alloc.malloc_fn(len + 1);
     if (norm == NULL) {
         return NULL;
     }
@@ -341,9 +341,9 @@ static void hc_free_path_list(char **list, size_t count)
         return;
     }
     for (i = 0; i < count; i++) {
-        free(list[i]);
+        g_dg_alloc.free_fn(list[i]);
     }
-    free(list);
+    g_dg_alloc.free_fn(list);
 }
 
 /*
@@ -400,13 +400,13 @@ static int hc_resolve_glob_files(const char *pattern, char ***out_paths, size_t 
             return rc;
         }
 #endif
-        list = (char **)malloc(sizeof(char *));
+        list = (char **)g_dg_alloc.malloc_fn(sizeof(char *));
         if (list == NULL) {
             return -1;
         }
         list[0] = hc_strdup(pattern);
         if (list[0] == NULL) {
-            free(list);
+            g_dg_alloc.free_fn(list);
             return -1;
         }
         *out_paths = list;
@@ -472,7 +472,7 @@ static int hc_resolve_glob_files(const char *pattern, char ***out_paths, size_t 
                         hc_join_path(sbuf_cstr(dir_sb), ffd.cFileName, full_sb);
                         if (count == cap) {
                             size_t ncap = (cap > 0) ? (cap * 2) : 8;
-                            char **nl = (char **)realloc(list, ncap * sizeof(char *));
+                            char **nl = (char **)g_dg_alloc.realloc_fn(list, ncap * sizeof(char *));
                             if (nl == NULL) {
                                 FindClose(hFind);
                                 hc_free_path_list(list, count);
@@ -514,7 +514,7 @@ static int hc_resolve_glob_files(const char *pattern, char ***out_paths, size_t 
                     if (stat(sbuf_cstr(full_sb), &st) == 0 && !S_ISDIR(st.st_mode)) {
                         if (count == cap) {
                             size_t ncap = (cap > 0) ? (cap * 2) : 8;
-                            char **nl = (char **)realloc(list, ncap * sizeof(char *));
+                            char **nl = (char **)g_dg_alloc.realloc_fn(list, ncap * sizeof(char *));
                             if (nl == NULL) {
                                 closedir(dp);
                                 hc_free_path_list(list, count);
@@ -675,7 +675,7 @@ static int hc_populate_args(httpd_node *n, const char **argv, size_t argc)
     if (argv == NULL) {
         return -1;
     }
-    n->args = (sbuf **)calloc(argc, sizeof(sbuf *));
+    n->args = (sbuf **)g_dg_alloc.calloc_fn(argc, sizeof(sbuf *));
     if (n->args == NULL) {
         return -1;
     }
@@ -686,7 +686,7 @@ static int hc_populate_args(httpd_node *n, const char **argv, size_t argc)
             for (j = 0; j < i; j++) {
                 sbuf_kill(n->args[j]);
             }
-            free(n->args);
+            g_dg_alloc.free_fn(n->args);
             n->args = NULL;
             return -1;
         }
@@ -801,7 +801,7 @@ void httpd_freenode(void *ptr)
                 sbuf_kill(n->args[i]);
             }
         }
-        free(n->args);
+        g_dg_alloc.free_fn(n->args);
     }
     if (n->raw_text != NULL) {
         sbuf_kill(n->raw_text);
@@ -821,21 +821,21 @@ static httpd_file *hc_register_file(httpd_conf *conf, const char *path, size_t d
 
     if (conf->file_count == conf->file_cap) {
         size_t ncap = (conf->file_cap > 0) ? (conf->file_cap * 2) : 8;
-        httpd_file **nf = (httpd_file **)realloc(conf->files, ncap * sizeof(httpd_file *));
+        httpd_file **nf = (httpd_file **)g_dg_alloc.realloc_fn(conf->files, ncap * sizeof(httpd_file *));
         if (nf == NULL) {
             return NULL;
         }
         conf->files = nf;
         conf->file_cap = ncap;
     }
-    f = (httpd_file *)calloc(1, sizeof(httpd_file));
+    f = (httpd_file *)g_dg_alloc.calloc_fn(1, sizeof(httpd_file));
     if (f == NULL) {
         return NULL;
     }
     f->file_id = conf->file_count;
     f->path = sbuf_from_cstr(path != NULL ? path : "<memory>");
     if (f->path == NULL) {
-        free(f);
+        g_dg_alloc.free_fn(f);
         return NULL;
     }
     f->include_depth = depth;
@@ -865,15 +865,15 @@ void httpd_kill(httpd_conf *conf)
         for (i = 0; i < conf->file_count; i++) {
             if (conf->files[i] != NULL) {
                 sbuf_kill(conf->files[i]->path);
-                free(conf->files[i]);
+                g_dg_alloc.free_fn(conf->files[i]);
             }
         }
-        free(conf->files);
+        g_dg_alloc.free_fn(conf->files);
     }
     if (conf->server_root != NULL) {
         sbuf_kill(conf->server_root);
     }
-    free(conf);
+    g_dg_alloc.free_fn(conf);
 }
 
 /****************************************************************************
@@ -890,7 +890,7 @@ static void hc_free_sbuf_args(sbuf **args, size_t argc)
             sbuf_kill(args[i]);
         }
     }
-    free(args);
+    g_dg_alloc.free_fn(args);
 }
 
 static int hc_tokenize_args(const char **pp, int stop_at_close_angle,
@@ -988,7 +988,7 @@ static int hc_tokenize_args(const char **pp, int stop_at_close_angle,
 
         if (count == cap) {
             size_t ncap = (cap > 0) ? (cap * 2) : 4;
-            sbuf **nl = (sbuf **)realloc(list, ncap * sizeof(sbuf *));
+            sbuf **nl = (sbuf **)g_dg_alloc.realloc_fn(list, ncap * sizeof(sbuf *));
             if (nl == NULL) {
                 sbuf_kill(tok);
                 hc_free_sbuf_args(list, count);
@@ -1080,14 +1080,14 @@ static int hc_push_active_file(hc_parse_state *st, const char *path)
     }
     if (hc_active_bsearch((const char * const *)st->active_paths,
                           st->active_count, norm, &idx)) {
-        free(norm);
+        g_dg_alloc.free_fn(norm);
         return HTTPD_ERR_CIRCULAR_INCLUDE;
     }
     if (st->active_count == st->active_cap) {
         size_t ncap = (st->active_cap > 0) ? (st->active_cap * 2) : 8;
-        char **ns = (char **)realloc(st->active_paths, ncap * sizeof(char *));
+        char **ns = (char **)g_dg_alloc.realloc_fn(st->active_paths, ncap * sizeof(char *));
         if (ns == NULL) {
-            free(norm);
+            g_dg_alloc.free_fn(norm);
             return HTTPD_ERR_NOMEM;
         }
         st->active_paths = ns;
@@ -1117,7 +1117,7 @@ static void hc_pop_active_file(hc_parse_state *st, const char *path)
     }
     if (hc_active_bsearch((const char * const *)st->active_paths,
                           st->active_count, norm, &idx)) {
-        free(st->active_paths[idx]);
+        g_dg_alloc.free_fn(st->active_paths[idx]);
         if (idx + 1 < st->active_count) {
             memmove(&st->active_paths[idx],
                     &st->active_paths[idx + 1],
@@ -1125,7 +1125,7 @@ static void hc_pop_active_file(hc_parse_state *st, const char *path)
         }
         st->active_count--;
     }
-    free(norm);
+    g_dg_alloc.free_fn(norm);
 }
 
 static void hc_cleanup_active_paths(hc_parse_state *st)
@@ -1135,9 +1135,9 @@ static void hc_cleanup_active_paths(hc_parse_state *st)
         return;
     }
     for (i = 0; i < st->active_count; i++) {
-        free(st->active_paths[i]);
+        g_dg_alloc.free_fn(st->active_paths[i]);
     }
-    free(st->active_paths);
+    g_dg_alloc.free_fn(st->active_paths);
     st->active_paths = NULL;
     st->active_count = 0;
     st->active_cap = 0;
@@ -1204,7 +1204,7 @@ static int hc_sax_process_file(hc_parse_state *st, const char *filename,
     }
     rewind(fp);
 
-    buf = (char *)malloc((size_t)fsz + 1);
+    buf = (char *)g_dg_alloc.malloc_fn((size_t)fsz + 1);
     if (buf == NULL) {
         fclose(fp);
         if (pushed) {
@@ -1215,7 +1215,7 @@ static int hc_sax_process_file(hc_parse_state *st, const char *filename,
     }
     nread = fread(buf, 1, (size_t)fsz, fp);
     if (ferror(fp)) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         fclose(fp);
         if (pushed) {
             hc_pop_active_file(st, filename);
@@ -1229,7 +1229,7 @@ static int hc_sax_process_file(hc_parse_state *st, const char *filename,
     path_sb = sbuf_from_cstr(disp_name);
     dir_sb = sbuf_init(64);
     if (path_sb == NULL || dir_sb == NULL) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         sbuf_kill(path_sb);
         sbuf_kill(dir_sb);
         if (pushed) {
@@ -1261,7 +1261,7 @@ static int hc_sax_process_file(hc_parse_state *st, const char *filename,
     }
 
 cleanup:
-    free(buf);
+    g_dg_alloc.free_fn(buf);
     sbuf_kill(path_sb);
     sbuf_kill(dir_sb);
     if (pushed) {
@@ -1438,7 +1438,7 @@ static int hc_sax_parse_buffer(hc_parse_state *st, const httpd_file *file,
                 }
 
                 sec_depth--;
-                free(sec_stack[sec_depth]);
+                g_dg_alloc.free_fn(sec_stack[sec_depth]);
 
                 if (st->cb != NULL && st->cb->on_section_end != NULL) {
                     if (st->cb->on_section_end(st->user_ctx, file, start_line,
@@ -1503,7 +1503,7 @@ static int hc_sax_parse_buffer(hc_parse_state *st, const httpd_file *file,
 
                 if (sec_depth == sec_cap) {
                     size_t ncap = (sec_cap > 0) ? (sec_cap * 2) : 8;
-                    char **ns = (char **)realloc(sec_stack, ncap * sizeof(char *));
+                    char **ns = (char **)g_dg_alloc.realloc_fn(sec_stack, ncap * sizeof(char *));
                     if (ns == NULL) {
                         sbuf_kill(tag_sb);
                         hc_free_sbuf_args(args, argc);
@@ -1670,9 +1670,9 @@ done:
 
     while (sec_depth > 0) {
         sec_depth--;
-        free(sec_stack[sec_depth]);
+        g_dg_alloc.free_fn(sec_stack[sec_depth]);
     }
-    free(sec_stack);
+    g_dg_alloc.free_fn(sec_stack);
     sbuf_kill(line_sb);
     return rc;
 }
@@ -1852,7 +1852,7 @@ static int hc_dom_attach_args(httpd_node *node, const sbuf * const *args, size_t
     if (argc == 0 || args == NULL) {
         return 0;
     }
-    node->args = (sbuf **)calloc(argc, sizeof(sbuf *));
+    node->args = (sbuf **)g_dg_alloc.calloc_fn(argc, sizeof(sbuf *));
     if (node->args == NULL) {
         return -1;
     }
@@ -1863,7 +1863,7 @@ static int hc_dom_attach_args(httpd_node *node, const sbuf * const *args, size_t
             for (j = 0; j < i; j++) {
                 sbuf_kill(node->args[j]);
             }
-            free(node->args);
+            g_dg_alloc.free_fn(node->args);
             node->args = NULL;
             return -1;
         }
@@ -2000,7 +2000,7 @@ static int hc_dom_on_blank(void *ctx, const httpd_file *fmeta, size_t line_no)
 
 static httpd_conf *hc_conf_create(int options)
 {
-    httpd_conf *conf = (httpd_conf *)calloc(1, sizeof(httpd_conf));
+    httpd_conf *conf = (httpd_conf *)g_dg_alloc.calloc_fn(1, sizeof(httpd_conf));
     httpd_node *root;
 
     if (conf == NULL) {
@@ -2317,7 +2317,7 @@ int httpd_set_directive_args(httpd_conf *conf, httpd_node *node,
                 sbuf_kill(node->args[i]);
             }
         }
-        free(node->args);
+        g_dg_alloc.free_fn(node->args);
         node->args = NULL;
         node->argc = 0;
     }

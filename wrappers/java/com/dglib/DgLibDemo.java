@@ -101,6 +101,38 @@ public final class DgLibDemo {
             System.out.printf("[e6b]      VTBS->EGLL = %.1f NM | ISA FL350 = %.1f C%n",
                               distNm, dg.e6bIsaTemp(10668.0));
 
+            // 6b. dg_complex arithmetic & poolable 2D/3D matrices
+            var za = new LibDgLib.Complex(3.0, 4.0);
+            var zb = new LibDgLib.Complex(1.0, -2.0);
+            var zq = dg.complexDiv(za, zb);
+            if (Math.abs(zq.re() - (-1.0)) > 1e-12 || Math.abs(zq.im() - 2.0) > 1e-12 ||
+                Math.abs(dg.complexAbs(za) - 5.0) > 1e-12) {
+                throw new AssertionError("dg_complex mismatch: " + zq);
+            }
+            try (LibDgLib.Mat2D m2 = dg.mat2dFromArray(2, 2, new double[] {4, 7, 2, 6}, false, true);
+                 LibDgLib.Mat2D inv = m2.inverse(LibDgLib.MAT_DEFAULT_EPS);
+                 LibDgLib.Mat2D prod = m2.mul(inv);
+                 LibDgLib.Mat2D id2 = dg.mat2dIdentity(2, false, true);
+                 LibDgLib.Mat3D m3 = dg.mat3dIdentity(2, 3, true, true)) {
+                if (!prod.equalsMatrix(id2, 1e-10) ||
+                    (m3.classify(LibDgLib.MAT_DEFAULT_EPS) & LibDgLib.MAT_KIND_IDENTITY) == 0) {
+                    throw new AssertionError("dgmatrix verification failed");
+                }
+                System.out.printf("[matrix]   (3+4i)/(1-2i)=(%.1f%+.1fi) | det=%.1f | 3D sparse pooled identity OK%n",
+                                  zq.re(), zq.im(), m2.det(LibDgLib.MAT_DEFAULT_EPS));
+            }
+
+            // 7. Zero-Overhead Custom Global Allocator (dgalloc.h)
+            if (dg.allocIsCustom()) throw new AssertionError("Expected default RTL allocator");
+            var hooks = dg.allocGet();
+            for (int i = 0; i < 4; i++) {
+                if (hooks[i].equals(java.lang.foreign.MemorySegment.NULL)) {
+                    throw new AssertionError("Expected auto-initialized non-NULL RTL hook[" + i + "]");
+                }
+            }
+            dg.allocReset();
+            System.out.println("[dgalloc]  DllMain/SO auto-init verified (4 non-NULL RTL pointers in g_dg_alloc)");
+
             System.out.println("Java FFM demo: ALL PASSED");
         }
     }

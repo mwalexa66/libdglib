@@ -19,10 +19,10 @@
 
 /* Optional custom allocator hooks (override at compile time for leak testing) */
 #ifndef DG_CCONV_MALLOC
-#  define DG_CCONV_MALLOC(sz) malloc(sz)
+#  define DG_CCONV_MALLOC(sz) g_dg_alloc.malloc_fn(sz)
 #endif
 #ifndef DG_CCONV_FREE
-#  define DG_CCONV_FREE(ptr) free(ptr)
+#  define DG_CCONV_FREE(ptr) g_dg_alloc.free_fn(ptr)
 #endif
 
 /* Compile-time size verification (strict ANSI C89 compatible) */

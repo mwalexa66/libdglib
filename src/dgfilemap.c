@@ -59,10 +59,10 @@
 
 /* Optional custom allocator hooks */
 #ifndef DG_FILEMAP_MALLOC
-#  define DG_FILEMAP_MALLOC(sz) malloc(sz)
+#  define DG_FILEMAP_MALLOC(sz) g_dg_alloc.malloc_fn(sz)
 #endif
 #ifndef DG_FILEMAP_FREE
-#  define DG_FILEMAP_FREE(ptr) free(ptr)
+#  define DG_FILEMAP_FREE(ptr) g_dg_alloc.free_fn(ptr)
 #endif
 
 /* Compile-time exact-width scalar assertions (strict ANSI C89) */

@@ -435,6 +435,7 @@ int dgthread_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return dgthread_test(argc, argv);
 }
 #endif

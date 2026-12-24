@@ -42,6 +42,7 @@
 
 /* header files for the cdata library */
 #include "version.h"
+#include "dgalloc.h"
 #include "queue.h"
 #include "stack.h"
 #include "slist.h"
@@ -79,14 +80,13 @@
 #include "lru.h"
 #include "trie.h"
 #include "arena.h"
-#include "version.h"
 #include "dgfilemap.h"
 #include "regexp.h"
 #include "regexp_w.h"
 #include "dggetline.h"
 #include "dggetopt.h"
 #include "dgmapline.h"
-#include "dgfilemap.h"
+#include "dgmatrix.h"
 #include "dgfft.h"
 #include "dgdatetime.h"
 #include "dgdirlist.h"

@@ -623,6 +623,7 @@ int ini_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return ini_test(argc, argv);
 }
 #endif

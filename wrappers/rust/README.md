@@ -1,6 +1,6 @@
 # Rust FFI Wrapper for `libdglib`
 
-Zero-dependency Rust 2021 crate wrapping **Dogging God 89 (`libdglib`)**, including native `wchar_t` wide string buffer (`SbufW`), native `wchar_t` Unicode regex (`RegexW`), `Sbuf`, `Str` justification helpers, `Regex`, `Password`, `Hash`, `E6b`, and `LibraryGuard` RAII teardown.
+Zero-dependency Rust 2021 crate wrapping **Dogging God 89 (`libdglib`)**, including the pluggable global memory allocator (`Alloc`), `Complex` arithmetic (`dgfft.h`), poolable 2D/3D dense & sparse matrices (`Mat2D`, `Mat3D`), native `wchar_t` wide string buffer (`SbufW`), native `wchar_t` Unicode regex (`RegexW`), `Sbuf`, `Str` justification helpers, `Regex`, `Password`, `Hash`, `E6b`, and `LibraryGuard` RAII teardown.
 
 ## Building & Running the Demo
 

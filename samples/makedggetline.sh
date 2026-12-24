@@ -1,6 +1,6 @@
 #!/bin/sh
 gcc -ansi -pedantic -Wall -Wextra -Werror -g3 -O0 \
-    -I../src sample_dggetline.c ../src/dggetline.c ../src/sbuf.c \
+    -I../src sample_dggetline.c ../src/dgalloc.c ../src/dggetline.c ../src/sbuf.c \
     ../src/dgdatetime.c -lm -o ./sample_dggetline
 
 valgrind --leak-check=full --show-leak-kinds=all \

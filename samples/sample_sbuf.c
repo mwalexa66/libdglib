@@ -440,6 +440,7 @@ int sbuf_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return sbuf_test(argc, argv);
 }
 #endif

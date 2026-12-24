@@ -310,6 +310,7 @@ int bitset_sample_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return bitset_sample_test(argc, argv);
 }
 #endif

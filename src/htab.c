@@ -421,7 +421,7 @@ static htab_pool_chunk *htab_slab_new_chunk(size_t stride, size_t blocks)
         return NULL;
     }
 
-    chunk = (htab_pool_chunk *)malloc(HTAB_CHUNK_HDR_SIZE + (blocks * stride));
+    chunk = (htab_pool_chunk *)g_dg_alloc.malloc_fn(HTAB_CHUNK_HDR_SIZE + (blocks * stride));
     if (chunk != NULL) {
         chunk->next = NULL;
         chunk->capacity = blocks;
@@ -495,7 +495,7 @@ static void htab_slab_destroy(htab_slab_pool *p)
     curr = p->chunks;
     while (curr != NULL) {
         next = curr->next;
-        free(curr);
+        g_dg_alloc.free_fn(curr);
         curr = next;
     }
 
@@ -523,7 +523,7 @@ static void htab_free_buckets(htab_bucket *buckets, size_t cap, int is_pooled)
         }
     }
 
-    free(buckets);
+    g_dg_alloc.free_fn(buckets);
 }
 
 /****************************************************************************
@@ -715,7 +715,7 @@ static htab_bucket *htab_alloc_buckets(size_t target_cap, int pool_mode,
 		if (actual_cap > ((size_t)-1) / sizeof(htab_bucket)) {
 			return NULL;
 		}
-		buckets = (htab_bucket *)calloc(actual_cap, sizeof(htab_bucket));
+		buckets = (htab_bucket *)g_dg_alloc.calloc_fn(actual_cap, sizeof(htab_bucket));
 		if (buckets == NULL) {
 			return NULL;
 		}
@@ -799,7 +799,7 @@ static htab *htab_create_internal(size_t initial_capacity,
 		memset(t, 0, sizeof(htab));
 		t->hdr_pooled = 1;
 	} else {
-		t = (htab *)calloc(1, sizeof(htab));
+		t = (htab *)g_dg_alloc.calloc_fn(1, sizeof(htab));
 		if (t == NULL) {
 			return NULL;
 		}
@@ -812,7 +812,7 @@ static htab *htab_create_internal(size_t initial_capacity,
 		if (t->hdr_pooled) {
 			htab_slab_free(&g_htab_hdr_pool, t);
 		} else {
-			free(t);
+			g_dg_alloc.free_fn(t);
 		}
 		return NULL;
 	}
@@ -939,7 +939,7 @@ void htab_kill(htab *t, htab_free_fn free_key, htab_free_fn free_val)
 		if (hdr_pooled) {
 			htab_slab_free(&g_htab_hdr_pool, t);
 		} else {
-			free(t);
+			g_dg_alloc.free_fn(t);
 		}
 	}
 }

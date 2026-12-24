@@ -1,6 +1,6 @@
 #!/bin/sh
 gcc -ansi -pedantic -Wall -Wextra -Werror -g3 -O0 \
-    -I../src sample_css.c ../src/css.c ../src/dom.c \
+    -I../src sample_css.c ../src/dgalloc.c ../src/css.c ../src/dom.c \
     ../src/sbuf.c ../src/dgdatetime.c -lm -o ./sample_css
 
 if [ -n "$1" ]; then

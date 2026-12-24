@@ -1,7 +1,7 @@
 # =============================================================================
 # Makefile.so - Build libdglib POSIX / Linux shared library (lib/libdglib.so)
 #
-# Same 58 core modules as Makefile.static, compiled with -fPIC and linked with
+# Same 60 core modules as Makefile.static, compiled with -fPIC and linked with
 # -shared, SONAME, -lm, and -lpthread (excludes Windows dllmain.c and .rc).
 #
 # Usage (on Linux / POSIX):
@@ -14,7 +14,7 @@
 #   make -f Makefile.so help
 #
 # Outputs:
-#   lib/libdglib.so.1.2.0.0             Versioned shared library
+#   lib/libdglib.so.1.3.1.0             Versioned shared library
 #   lib/libdglib.so.1                   SONAME symlink
 #   lib/libdglib.so                     Linker symlink
 # =============================================================================
@@ -26,7 +26,7 @@ endif
 BUILD   ?= release
 
 LIB_VER_MAJOR = 1
-LIB_VER_FULL  = 1.2.0.0
+LIB_VER_FULL  = 1.3.1.0
 
 SRC_DIR  = src
 LIB_DIR  = lib
@@ -37,7 +37,7 @@ TARGET_SO_FULL   = $(LIB_DIR)/libdglib.so.$(LIB_VER_FULL)
 TARGET_SO_SONAME = $(LIB_DIR)/libdglib.so.$(LIB_VER_MAJOR)
 TARGET_SO        = $(LIB_DIR)/libdglib.so
 
-# Core library modules (58) - excludes Windows dllmain.c and libdglib_private.rc
+# Core library modules (60) - excludes Windows dllmain.c and libdglib_private.rc
 LIB_SRCS = \
 	$(SRC_DIR)/arena.c \
 	$(SRC_DIR)/avl.c \
@@ -48,6 +48,7 @@ LIB_SRCS = \
 	$(SRC_DIR)/cconv.c \
 	$(SRC_DIR)/css.c \
 	$(SRC_DIR)/csv.c \
+	$(SRC_DIR)/dgalloc.c \
 	$(SRC_DIR)/dgdatetime.c \
 	$(SRC_DIR)/dgdirlist.c \
 	$(SRC_DIR)/dgfft.c \
@@ -57,6 +58,7 @@ LIB_SRCS = \
 	$(SRC_DIR)/dghash.c \
 	$(SRC_DIR)/dglog.c \
 	$(SRC_DIR)/dgmapline.c \
+	$(SRC_DIR)/dgmatrix.c \
 	$(SRC_DIR)/dgmem.c \
 	$(SRC_DIR)/dgnet.c \
 	$(SRC_DIR)/dgpasswd.c \
@@ -100,7 +102,7 @@ LIB_SRCS = \
 
 OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(LIB_SRCS))
 
-BASE_CFLAGS = -I$(SRC_DIR) -fPIC -fvisibility=hidden -Wall -Wextra
+BASE_CFLAGS = -I$(SRC_DIR) -fPIC -fvisibility=hidden -DBUILDING_SO=1 -Wall -Wextra
 BASE_LIBS   = -lm -lpthread
 
 ifeq ($(BUILD),debug)

@@ -42,7 +42,7 @@ static sl_node *sl_alloc_node(int level, void *key, void *val)
         return NULL;
     }
     sz = sizeof(sl_node) + (size_t)(level - 1) * sizeof(sl_node *);
-    n = (sl_node *)calloc(1, sz);
+    n = (sl_node *)g_dg_alloc.calloc_fn(1, sz);
     if (n == NULL) {
         return NULL;
     }
@@ -97,14 +97,14 @@ skiplist EXPORT *skiplist_init(skiplist_cmp cmp, skiplist_free free_fn)
         return NULL;
     }
 
-    sl = (skiplist *)malloc(sizeof(skiplist));
+    sl = (skiplist *)g_dg_alloc.malloc_fn(sizeof(skiplist));
     if (sl == NULL) {
         return NULL;
     }
 
     sl->head = sl_alloc_node(SKIPLIST_MAX_LEVEL, NULL, NULL);
     if (sl->head == NULL) {
-        free(sl);
+        g_dg_alloc.free_fn(sl);
         return NULL;
     }
 
@@ -142,7 +142,7 @@ void EXPORT skiplist_clear(skiplist *sl)
         if (sl->free_fn != NULL) {
             sl->free_fn(cur->key, cur->val, sl->user_ctx);
         }
-        free(cur);
+        g_dg_alloc.free_fn(cur);
         cur = nxt;
     }
 
@@ -160,9 +160,9 @@ void EXPORT skiplist_kill(skiplist *sl)
         return;
     }
     skiplist_clear(sl);
-    free(sl->head);
+    g_dg_alloc.free_fn(sl->head);
     sl->head = NULL;
-    free(sl);
+    g_dg_alloc.free_fn(sl);
 }
 
 /****************************************************************************
@@ -351,7 +351,7 @@ static int sl_unlink_key(skiplist *sl, const void *key,
     if (invoke_free && sl->free_fn != NULL) {
         sl->free_fn(target->key, target->val, sl->user_ctx);
     }
-    free(target);
+    g_dg_alloc.free_fn(target);
     return 1;
 }
 
@@ -400,7 +400,7 @@ int EXPORT skiplist_pop_min(skiplist *sl, void **out_key, void **out_val)
     if (out_val != NULL) {
         *out_val = first->val;
     }
-    free(first);
+    g_dg_alloc.free_fn(first);
     return 1;
 }
 

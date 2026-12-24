@@ -768,13 +768,13 @@ static int xml_tag_push(xml_sax_state *st, const char *name, size_t len)
         }
         new_cap = st->tag_cap << 1;
         if (st->tag_offsets == st->tag_offsets_inline) {
-            grown = (size_t *)malloc(new_cap * sizeof(size_t));
+            grown = (size_t *)g_dg_alloc.malloc_fn(new_cap * sizeof(size_t));
             if (grown == NULL) {
                 return -1;
             }
             memcpy(grown, st->tag_offsets_inline, st->tag_cap * sizeof(size_t));
         } else {
-            grown = (size_t *)realloc(st->tag_offsets, new_cap * sizeof(size_t));
+            grown = (size_t *)g_dg_alloc.realloc_fn(st->tag_offsets, new_cap * sizeof(size_t));
             if (grown == NULL) {
                 return -1;
             }
@@ -1424,7 +1424,7 @@ static int xml_run_sax(xml_reader *rd, const xml_sax_callbacks *cb,
     }
 
     if (st.tag_offsets != st.tag_offsets_inline) {
-        free(st.tag_offsets);
+        g_dg_alloc.free_fn(st.tag_offsets);
     }
     sbuf_kill(st.name_buf);
     sbuf_kill(st.val_buf);

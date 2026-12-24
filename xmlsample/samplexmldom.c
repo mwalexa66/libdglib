@@ -140,6 +140,9 @@ int main(void)
     xml_node *root;
     xml_node *comment;
 
+    /* Initialize default C RTL allocator (required for static builds; no-op after DLL/SO load). */
+    dg_alloc_init();
+
     /* 1. Create an empty DOM tree. */
     doc = dom_init();
     if (doc == NULL) {

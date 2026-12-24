@@ -65,7 +65,7 @@ static arena_block *arena_new_block(size_t capacity)
         return NULL;
     }
 
-    b = (arena_block *)malloc(ARENA_BLOCK_HDR_SIZE + capacity);
+    b = (arena_block *)g_dg_alloc.malloc_fn(ARENA_BLOCK_HDR_SIZE + capacity);
     if (b != NULL) {
         b->next = NULL;
         b->capacity = capacity;
@@ -129,14 +129,14 @@ arena *arena_init_ex(size_t block_size, int auto_grow)
 
     cap = (block_size == 0) ? ARENA_DEFAULT_BLOCK_SIZE : block_size;
 
-    a = (arena *)calloc(1, sizeof(arena));
+    a = (arena *)g_dg_alloc.calloc_fn(1, sizeof(arena));
     if (a == NULL) {
         return NULL;
     }
 
     first = arena_new_block(cap);
     if (first == NULL) {
-        free(a);
+        g_dg_alloc.free_fn(a);
         return NULL;
     }
 
@@ -199,7 +199,7 @@ void arena_trim(arena *a)
     b = a->head->next;
     while (b != NULL) {
         next = b->next;
-        free(b);
+        g_dg_alloc.free_fn(b);
         b = next;
     }
 
@@ -228,11 +228,11 @@ void arena_kill(arena *a)
     b = a->head;
     while (b != NULL) {
         next = b->next;
-        free(b);
+        g_dg_alloc.free_fn(b);
         b = next;
     }
 
-    free(a);
+    g_dg_alloc.free_fn(a);
 }
 
 /**
@@ -333,7 +333,7 @@ void *arena_alloc_aligned(arena *a, size_t size, size_t alignment)
     base = ARENA_BLOCK_DATA(b);
     aligned_off = arena_align_offset(base, 0, alignment);
     if (aligned_off > b->capacity || size > b->capacity - aligned_off) {
-        free(b);
+        g_dg_alloc.free_fn(b);
         return NULL;
     }
 

@@ -58,7 +58,7 @@ static void kd_stack_init(kd_stack *st)
 static void kd_stack_free(kd_stack *st)
 {
     if (st->items != st->inline_buf) {
-        free(st->items);
+        g_dg_alloc.free_fn(st->items);
         st->items = st->inline_buf;
     }
     st->len = 0;
@@ -76,13 +76,13 @@ static int kd_stack_push(kd_stack *st, const kd_node *node, double min_dist_sq)
         }
         new_cap = st->cap * 2;
         if (st->items == st->inline_buf) {
-            tmp = (kd_stack_item *)malloc(new_cap * sizeof(kd_stack_item));
+            tmp = (kd_stack_item *)g_dg_alloc.malloc_fn(new_cap * sizeof(kd_stack_item));
             if (tmp == NULL) {
                 return -1;
             }
             memcpy(tmp, st->inline_buf, st->len * sizeof(kd_stack_item));
         } else {
-            tmp = (kd_stack_item *)realloc(st->items, new_cap * sizeof(kd_stack_item));
+            tmp = (kd_stack_item *)g_dg_alloc.realloc_fn(st->items, new_cap * sizeof(kd_stack_item));
             if (tmp == NULL) {
                 return -1;
             }
@@ -116,7 +116,7 @@ static kd_node *kd_alloc_node(int dims, const double *coords, void *data, int ax
         return NULL;
     }
     sz = sizeof(kd_node) + (size_t)(dims - 1) * sizeof(double);
-    n = (kd_node *)malloc(sz);
+    n = (kd_node *)g_dg_alloc.malloc_fn(sz);
     if (n == NULL) {
         return NULL;
     }
@@ -138,7 +138,7 @@ kdtree EXPORT *kdtree_init(int dims, kd_free free_fn)
     if (dims < 1) {
         return NULL;
     }
-    kd = (kdtree *)malloc(sizeof(kdtree));
+    kd = (kdtree *)g_dg_alloc.malloc_fn(sizeof(kdtree));
     if (kd == NULL) {
         return NULL;
     }
@@ -171,7 +171,7 @@ void EXPORT kdtree_clear(kdtree *kd)
             if (kd->free_fn != NULL) {
                 kd->free_fn(cur->data, kd->user_ctx);
             }
-            free(cur);
+            g_dg_alloc.free_fn(cur);
             cur = next;
         }
     }
@@ -186,7 +186,7 @@ void EXPORT kdtree_kill(kdtree *kd)
         return;
     }
     kdtree_clear(kd);
-    free(kd);
+    g_dg_alloc.free_fn(kd);
 }
 
 int EXPORT kdtree_insert(kdtree *kd, const double *coords, void *data)
@@ -343,7 +343,7 @@ int EXPORT kdtree_rebalance(kdtree *kd)
         return KDTREE_OK;
     }
 
-    arr = (kd_node **)malloc(kd->size * sizeof(kd_node *));
+    arr = (kd_node **)g_dg_alloc.malloc_fn(kd->size * sizeof(kd_node *));
     if (arr == NULL) {
         return KDTREE_ERR_NOMEM;
     }
@@ -352,7 +352,7 @@ int EXPORT kdtree_rebalance(kdtree *kd)
     count = 0;
     if (kd_stack_push(&st, kd->root, 0.0) != 0) {
         kd_stack_free(&st);
-        free(arr);
+        g_dg_alloc.free_fn(arr);
         return KDTREE_ERR_NOMEM;
     }
 
@@ -363,12 +363,12 @@ int EXPORT kdtree_rebalance(kdtree *kd)
         }
         if (n->right != NULL && kd_stack_push(&st, n->right, 0.0) != 0) {
             kd_stack_free(&st);
-            free(arr);
+            g_dg_alloc.free_fn(arr);
             return KDTREE_ERR_NOMEM;
         }
         if (n->left != NULL && kd_stack_push(&st, n->left, 0.0) != 0) {
             kd_stack_free(&st);
-            free(arr);
+            g_dg_alloc.free_fn(arr);
             return KDTREE_ERR_NOMEM;
         }
     }
@@ -378,7 +378,7 @@ int EXPORT kdtree_rebalance(kdtree *kd)
         kd->root = kd_build_balanced(arr, 0, count - 1, 0, kd->dims);
         kd->size = count;
     }
-    free(arr);
+    g_dg_alloc.free_fn(arr);
     return KDTREE_OK;
 }
 

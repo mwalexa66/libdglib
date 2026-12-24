@@ -55,7 +55,7 @@ static trie_node *trie_new_internal(void)
 {
     trie_node *n;
 
-    n = (trie_node *)calloc(1, sizeof(trie_node));
+    n = (trie_node *)g_dg_alloc.calloc_fn(1, sizeof(trie_node));
     if (n != NULL) {
         n->internal_node = 1;
     }
@@ -187,7 +187,7 @@ static void trie_prune_upward(trie *t, trie_node *node)
             t->root = NULL;
         }
         if (node->internal_node) {
-            free(node);
+            g_dg_alloc.free_fn(node);
         }
         node = parent;
     }
@@ -227,7 +227,7 @@ static size_t trie_destroy_subtree(trie_node *subroot, trie_free fn, void *user_
             curr->next_sibling = NULL;
 
             if (curr->internal_node) {
-                free(curr);
+                g_dg_alloc.free_fn(curr);
             } else {
                 if (curr->is_end) {
                     removed_keys++;
@@ -384,7 +384,7 @@ static void *trie_put_internal(trie *t, const void *key, size_t len,
         user_node->internal_node = 0;
         trie_replace_node(t, curr, user_node);
         if (curr->internal_node) {
-            free(curr);
+            g_dg_alloc.free_fn(curr);
         }
         t->size++;
         return data;
@@ -401,7 +401,7 @@ static void *trie_put_internal(trie *t, const void *key, size_t len,
                 trie_destroy_subtree(created_head, NULL, NULL);
             }
             if (t->size == 0 && t->root != NULL && t->root->first_child == NULL) {
-                free(t->root);
+                g_dg_alloc.free_fn(t->root);
                 t->root = NULL;
             }
             return NULL;
@@ -535,7 +535,7 @@ trie *trie_init(void)
 {
     trie *t;
 
-    t = (trie *)calloc(1, sizeof(trie));
+    t = (trie *)g_dg_alloc.calloc_fn(1, sizeof(trie));
     if (t != NULL) {
         t->root = NULL;
         t->size = 0;
@@ -570,7 +570,7 @@ void trie_kill(trie *t, trie_free fn)
 {
     if (t != NULL) {
         trie_clear(t, fn);
-        free(t);
+        g_dg_alloc.free_fn(t);
     }
 }
 
@@ -588,7 +588,7 @@ void *trie_newnode(size_t size)
         return NULL;
     }
 
-    node = (trie_node *)calloc(1, sizeof(trie_node) + size);
+    node = (trie_node *)g_dg_alloc.calloc_fn(1, sizeof(trie_node) + size);
     return TRIE_USERSPACE(node);
 }
 
@@ -603,7 +603,7 @@ void trie_freenode(void *ptr)
 
     node = TRIE_HEADER(ptr);
     if (node != NULL) {
-        free(node);
+        g_dg_alloc.free_fn(node);
     }
 }
 

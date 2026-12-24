@@ -72,7 +72,7 @@ void EXPORT csv_options_default(csv_options *opts)
 
 static char *csv_strndup(const char *s, size_t len)
 {
-    char *out = (char *)malloc(len + 1);
+    char *out = (char *)g_dg_alloc.malloc_fn(len + 1);
     if (out != NULL) {
         if (len > 0 && s != NULL) {
             memcpy(out, s, len);
@@ -547,9 +547,9 @@ static void csv_row_free(csv_row *r)
         return;
     }
     for (i = 0; i < r->count; i++) {
-        free(r->fields[i]);
+        g_dg_alloc.free_fn(r->fields[i]);
     }
-    free(r->fields);
+    g_dg_alloc.free_fn(r->fields);
     r->fields = NULL;
     r->count  = 0;
     r->cap    = 0;
@@ -561,7 +561,7 @@ static int csv_row_push_str(csv_row *r, const char *val, size_t len)
 
     if (r->count >= r->cap) {
         size_t new_cap = (r->cap == 0) ? 8 : (r->cap * 2);
-        char **tmp = (char **)realloc(r->fields, new_cap * sizeof(char *));
+        char **tmp = (char **)g_dg_alloc.realloc_fn(r->fields, new_cap * sizeof(char *));
         if (tmp == NULL) {
             return CSV_ERR_NOMEM;
         }
@@ -582,7 +582,7 @@ static csv_row *csv_doc_append_empty_row(csv_doc *doc)
 
     if (doc->row_count >= doc->row_cap) {
         size_t new_cap = (doc->row_cap == 0) ? 16 : (doc->row_cap * 2);
-        csv_row *tmp = (csv_row *)realloc(doc->rows, new_cap * sizeof(csv_row));
+        csv_row *tmp = (csv_row *)g_dg_alloc.realloc_fn(doc->rows, new_cap * sizeof(csv_row));
         if (tmp == NULL) {
             return NULL;
         }
@@ -638,7 +638,7 @@ static int csv_dom_on_field(void *ctx, size_t row_idx, size_t col_idx,
 
 csv_doc EXPORT *csv_doc_create(const csv_options *opts)
 {
-    csv_doc *doc = (csv_doc *)calloc(1, sizeof(csv_doc));
+    csv_doc *doc = (csv_doc *)g_dg_alloc.calloc_fn(1, sizeof(csv_doc));
     if (doc == NULL) {
         return NULL;
     }
@@ -744,8 +744,8 @@ void EXPORT csv_doc_destroy(csv_doc *doc)
     for (i = 0; i < doc->row_count; i++) {
         csv_row_free(&doc->rows[i]);
     }
-    free(doc->rows);
-    free(doc);
+    g_dg_alloc.free_fn(doc->rows);
+    g_dg_alloc.free_fn(doc);
 }
 
 /* =========================================================================
@@ -955,7 +955,7 @@ int EXPORT csv_doc_set_cell(csv_doc *doc, size_t row_idx, size_t col_idx,
     if (dup == NULL) {
         return CSV_ERR_NOMEM;
     }
-    free(r->fields[col_idx]);
+    g_dg_alloc.free_fn(r->fields[col_idx]);
     r->fields[col_idx] = dup;
     return CSV_OK;
 }

@@ -57,6 +57,30 @@ public final class LibDgLib implements AutoCloseable {
     public static final int E6B_WMM_2020         = 2;
     public static final int E6B_WMM_2025         = 3;
 
+    // Matrix storage & kinds (dgmatrix.h)
+    public static final int MAT_DENSE            = 0;
+    public static final int MAT_SPARSE           = 1;
+    public static final double MAT_DEFAULT_EPS   = 1.0e-12;
+    public static final int MAT_KIND_NULL        = 0x0001;
+    public static final int MAT_KIND_DIAGONAL    = 0x0002;
+    public static final int MAT_KIND_SCALAR      = 0x0004;
+    public static final int MAT_KIND_IDENTITY    = 0x0008;
+    public static final int MAT_KIND_UPPER_TRI   = 0x0010;
+    public static final int MAT_KIND_LOWER_TRI   = 0x0020;
+    public static final int MAT_KIND_STAIRCASE   = 0x0040;
+    public static final int MAT_KIND_SYMMETRIC   = 0x0080;
+    public static final int MAT_KIND_ANTISYMM    = 0x0100;
+    public static final int MAT_KIND_INVERTIBLE  = 0x0200;
+    public static final int MAT_KIND_SPARSE      = 0x0400;
+    public static final int MAT_KIND_DENSE       = 0x0800;
+
+    private static final StructLayout COMPLEX_LAYOUT = MemoryLayout.structLayout(
+        ValueLayout.JAVA_DOUBLE.withName("re"),
+        ValueLayout.JAVA_DOUBLE.withName("im")
+    );
+
+    public record Complex(double re, double im) {}
+
     public static final int REGEXP_MAX_CAPTURES  = 64;
     public static final long PCRE2_UNSET         = -1L;
     public static final long PCRE2_ZERO_TERM     = -1L;
@@ -74,6 +98,13 @@ public final class LibDgLib implements AutoCloseable {
     private final MethodHandle fnGetDesc;
     private final MethodHandle fnGetVersion;
     private final MethodHandle fnShutdown;
+
+    private final MethodHandle fnAllocInit;
+    private final MethodHandle fnAllocSet;
+    private final MethodHandle fnAllocSetHooks;
+    private final MethodHandle fnAllocGet;
+    private final MethodHandle fnAllocReset;
+    private final MethodHandle fnAllocIsCustom;
 
     private final MethodHandle fnSbufFromCstr;
     private final MethodHandle fnSbufAppendCstr;
@@ -158,6 +189,24 @@ public final class LibDgLib implements AutoCloseable {
     private final MethodHandle fnDtTickCount64;
     private final MethodHandle fnPathFileExists;
 
+    private final MethodHandle fnComplexAdd;
+    private final MethodHandle fnComplexSub;
+    private final MethodHandle fnComplexMul;
+    private final MethodHandle fnComplexDiv;
+    private final MethodHandle fnComplexAbs;
+    private final MethodHandle fnMat2dFromArray;
+    private final MethodHandle fnMat2dIdentity;
+    private final MethodHandle fnMat2dKill;
+    private final MethodHandle fnMat2dGet;
+    private final MethodHandle fnMat2dMul;
+    private final MethodHandle fnMat2dInverse;
+    private final MethodHandle fnMat2dDet;
+    private final MethodHandle fnMat2dClassify;
+    private final MethodHandle fnMat2dEquals;
+    private final MethodHandle fnMat3dIdentity;
+    private final MethodHandle fnMat3dKill;
+    private final MethodHandle fnMat3dClassify;
+
     /** Load libdglib automatically from LIBDGLIB_PATH or standard repo locations. */
     public static LibDgLib loadDefault() {
         String envPath = System.getenv("LIBDGLIB_PATH");
@@ -198,6 +247,15 @@ public final class LibDgLib implements AutoCloseable {
         fnGetDesc = downcall("libdglib_getdescription", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
         fnGetVersion = downcall("libdglib_getversion", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
         fnShutdown = downcall("dglib_shutdown", FunctionDescriptor.ofVoid());
+
+        // dgalloc.h
+        fnAllocInit = downcall("dg_alloc_init", FunctionDescriptor.ofVoid());
+        fnAllocSet = downcall("dg_alloc_set", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
+        fnAllocSetHooks = downcall("dg_alloc_set_hooks",
+            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        fnAllocGet = downcall("dg_alloc_get", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
+        fnAllocReset = downcall("dg_alloc_reset", FunctionDescriptor.ofVoid());
+        fnAllocIsCustom = downcall("dg_alloc_is_custom", FunctionDescriptor.of(ValueLayout.JAVA_INT));
 
         // sbuf.h
         fnSbufFromCstr = downcall("sbuf_from_cstr", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
@@ -311,6 +369,31 @@ public final class LibDgLib implements AutoCloseable {
             FunctionDescriptor.of(ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE));
         fnDtTickCount64 = downcall("dg_dt_tick_count64", FunctionDescriptor.of(ValueLayout.JAVA_LONG));
         fnPathFileExists = downcall("dg_path_file_exists", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+
+        // dgfft.h (dg_complex) & dgmatrix.h
+        fnComplexAdd = downcall("dg_complex_add", FunctionDescriptor.of(COMPLEX_LAYOUT, COMPLEX_LAYOUT, COMPLEX_LAYOUT));
+        fnComplexSub = downcall("dg_complex_sub", FunctionDescriptor.of(COMPLEX_LAYOUT, COMPLEX_LAYOUT, COMPLEX_LAYOUT));
+        fnComplexMul = downcall("dg_complex_mul", FunctionDescriptor.of(COMPLEX_LAYOUT, COMPLEX_LAYOUT, COMPLEX_LAYOUT));
+        fnComplexDiv = downcall("dg_complex_div", FunctionDescriptor.of(COMPLEX_LAYOUT, COMPLEX_LAYOUT, COMPLEX_LAYOUT));
+        fnComplexAbs = downcall("dg_complex_abs", FunctionDescriptor.of(ValueLayout.JAVA_DOUBLE, COMPLEX_LAYOUT));
+        fnMat2dFromArray = downcall("dg_mat2d_from_array",
+            FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnMat2dIdentity = downcall("dg_mat2d_identity",
+            FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnMat2dKill = downcall("dg_mat2d_kill", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
+        fnMat2dGet = downcall("dg_mat2d_get",
+            FunctionDescriptor.of(ValueLayout.JAVA_DOUBLE, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
+        fnMat2dMul = downcall("dg_mat2d_mul", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        fnMat2dInverse = downcall("dg_mat2d_inverse", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
+        fnMat2dDet = downcall("dg_mat2d_det",
+            FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE, ValueLayout.ADDRESS));
+        fnMat2dClassify = downcall("dg_mat2d_classify", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
+        fnMat2dEquals = downcall("dg_mat2d_equals",
+            FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
+        fnMat3dIdentity = downcall("dg_mat3d_identity",
+            FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        fnMat3dKill = downcall("dg_mat3d_kill", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
+        fnMat3dClassify = downcall("dg_mat3d_classify", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
     }
 
     private MethodHandle downcall(String name, FunctionDescriptor desc) {
@@ -390,6 +473,49 @@ public final class LibDgLib implements AutoCloseable {
 
     public void shutdown() {
         try { fnShutdown.invokeExact(); }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    // --- Zero-Overhead Pluggable Global Allocator (dgalloc.h) ---
+
+    public void allocInit() {
+        try { fnAllocInit.invokeExact(); }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public void allocSet(MemorySegment allocStruct) {
+        try { fnAllocSet.invokeExact(allocStruct); }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public void allocSetHooks(MemorySegment mallocFn, MemorySegment callocFn,
+                              MemorySegment reallocFn, MemorySegment freeFn) {
+        try { fnAllocSetHooks.invokeExact(mallocFn, callocFn, reallocFn, freeFn); }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    /** Returns the 4 active native function pointers [malloc_fn, calloc_fn, realloc_fn, free_fn]. */
+    public MemorySegment[] allocGet() {
+        long ptrSize = ValueLayout.ADDRESS.byteSize();
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment out = a.allocate(ptrSize * 4L, ValueLayout.ADDRESS.byteAlignment());
+            fnAllocGet.invokeExact(out);
+            return new MemorySegment[] {
+                out.get(ValueLayout.ADDRESS, 0L),
+                out.get(ValueLayout.ADDRESS, ptrSize),
+                out.get(ValueLayout.ADDRESS, ptrSize * 2L),
+                out.get(ValueLayout.ADDRESS, ptrSize * 3L)
+            };
+        } catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public void allocReset() {
+        try { fnAllocReset.invokeExact(); }
+        catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public boolean allocIsCustom() {
+        try { return ((int) fnAllocIsCustom.invokeExact()) != 0; }
         catch (Throwable t) { throw new RuntimeException(t); }
     }
 
@@ -908,6 +1034,119 @@ public final class LibDgLib implements AutoCloseable {
         try (Arena a = Arena.ofConfined()) {
             MemorySegment p = a.allocateFrom(path, StandardCharsets.UTF_8);
             return ((int) fnPathFileExists.invokeExact(p)) != 0;
+        } catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    // --- dg_complex arithmetic (dgfft.h) ---
+
+    private static MemorySegment allocComplex(Arena a, Complex z) {
+        MemorySegment s = a.allocate(COMPLEX_LAYOUT);
+        s.set(ValueLayout.JAVA_DOUBLE, 0L, z.re());
+        s.set(ValueLayout.JAVA_DOUBLE, 8L, z.im());
+        return s;
+    }
+
+    private Complex complexBinOp(MethodHandle fn, Complex a, Complex b) {
+        try (Arena ar = Arena.ofConfined()) {
+            MemorySegment res = (MemorySegment) fn.invokeExact((SegmentAllocator) ar, allocComplex(ar, a), allocComplex(ar, b));
+            return new Complex(res.get(ValueLayout.JAVA_DOUBLE, 0L), res.get(ValueLayout.JAVA_DOUBLE, 8L));
+        } catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public Complex complexAdd(Complex a, Complex b) { return complexBinOp(fnComplexAdd, a, b); }
+    public Complex complexSub(Complex a, Complex b) { return complexBinOp(fnComplexSub, a, b); }
+    public Complex complexMul(Complex a, Complex b) { return complexBinOp(fnComplexMul, a, b); }
+    public Complex complexDiv(Complex a, Complex b) { return complexBinOp(fnComplexDiv, a, b); }
+    public double complexAbs(Complex a) {
+        try (Arena ar = Arena.ofConfined()) {
+            return (double) fnComplexAbs.invokeExact(allocComplex(ar, a));
+        } catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    // --- Poolable 2D & 3D Matrices (dgmatrix.h) ---
+
+    public final class Mat2D implements AutoCloseable {
+        private MemorySegment handle;
+        private Mat2D(MemorySegment h) {
+            if (h.equals(MemorySegment.NULL)) throw new OutOfMemoryError("dg_mat2d allocation failed");
+            this.handle = h;
+        }
+        public double get(long r, long c) {
+            try { return (double) fnMat2dGet.invokeExact(handle, r, c); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        public double det(double eps) {
+            try (Arena a = Arena.ofConfined()) {
+                MemorySegment out = a.allocate(ValueLayout.JAVA_DOUBLE);
+                int rc = (int) fnMat2dDet.invokeExact(handle, eps, out);
+                if (rc != 0) throw new IllegalStateException("dg_mat2d_det failed: " + rc);
+                return out.get(ValueLayout.JAVA_DOUBLE, 0L);
+            } catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        public Mat2D mul(Mat2D other) {
+            try { return new Mat2D((MemorySegment) fnMat2dMul.invokeExact(handle, other.handle)); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        public Mat2D inverse(double eps) {
+            try { return new Mat2D((MemorySegment) fnMat2dInverse.invokeExact(handle, eps)); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        public int classify(double eps) {
+            try { return (int) fnMat2dClassify.invokeExact(handle, eps); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        public boolean equalsMatrix(Mat2D other, double eps) {
+            try { return ((int) fnMat2dEquals.invokeExact(handle, other.handle, eps)) != 0; }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        @Override
+        public void close() {
+            if (handle != null && !handle.equals(MemorySegment.NULL)) {
+                try { fnMat2dKill.invokeExact(handle); } catch (Throwable ignored) {}
+                handle = MemorySegment.NULL;
+            }
+        }
+    }
+
+    public Mat2D mat2dFromArray(long rows, long cols, double[] vals, boolean sparse, boolean pooled) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment buf = a.allocateFrom(ValueLayout.JAVA_DOUBLE, vals);
+            MemorySegment h = (MemorySegment) fnMat2dFromArray.invokeExact(
+                rows, cols, buf, sparse ? MAT_SPARSE : MAT_DENSE, pooled ? 1 : 0);
+            return new Mat2D(h);
+        } catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public Mat2D mat2dIdentity(long n, boolean sparse, boolean pooled) {
+        try {
+            return new Mat2D((MemorySegment) fnMat2dIdentity.invokeExact(
+                n, sparse ? MAT_SPARSE : MAT_DENSE, pooled ? 1 : 0));
+        } catch (Throwable t) { throw new RuntimeException(t); }
+    }
+
+    public final class Mat3D implements AutoCloseable {
+        private MemorySegment handle;
+        private Mat3D(MemorySegment h) {
+            if (h.equals(MemorySegment.NULL)) throw new OutOfMemoryError("dg_mat3d allocation failed");
+            this.handle = h;
+        }
+        public int classify(double eps) {
+            try { return (int) fnMat3dClassify.invokeExact(handle, eps); }
+            catch (Throwable t) { throw new RuntimeException(t); }
+        }
+        @Override
+        public void close() {
+            if (handle != null && !handle.equals(MemorySegment.NULL)) {
+                try { fnMat3dKill.invokeExact(handle); } catch (Throwable ignored) {}
+                handle = MemorySegment.NULL;
+            }
+        }
+    }
+
+    public Mat3D mat3dIdentity(long depth, long n, boolean sparse, boolean pooled) {
+        try {
+            return new Mat3D((MemorySegment) fnMat3dIdentity.invokeExact(
+                depth, n, sparse ? MAT_SPARSE : MAT_DENSE, pooled ? 1 : 0));
         } catch (Throwable t) { throw new RuntimeException(t); }
     }
 }

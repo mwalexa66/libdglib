@@ -250,7 +250,7 @@ static void *re_ctx_malloc(const re_alloc_fns *a, size_t sz)
     if (a != NULL && a->malloc_fn != NULL) {
         return a->malloc_fn(sz, a->mem_data);
     }
-    return malloc(sz);
+    return g_dg_alloc.malloc_fn(sz);
 }
 
 static void re_ctx_free(const re_alloc_fns *a, void *ptr)
@@ -262,7 +262,7 @@ static void re_ctx_free(const re_alloc_fns *a, void *ptr)
         a->free_fn(ptr, a->mem_data);
         return;
     }
-    free(ptr);
+    g_dg_alloc.free_fn(ptr);
 }
 
 static void *re_grow_array(void *ptr, size_t elem_size, size_t *cap, size_t min_cap)
@@ -288,7 +288,7 @@ static void *re_grow_array(void *ptr, size_t elem_size, size_t *cap, size_t min_
         new_cap *= 2;
     }
 
-    new_ptr = realloc(ptr, new_cap * elem_size);
+    new_ptr = g_dg_alloc.realloc_fn(ptr, new_cap * elem_size);
     if (new_ptr == NULL) {
         return NULL;
     }
@@ -1036,12 +1036,12 @@ dg_pcre2_uchar16 EXPORT *dg_utf8_to_utf16_alloc(const unsigned char *src, size_t
     if (dg_utf8_to_utf16(src, src_len, NULL, &needed, flags) != 0) {
         return NULL;
     }
-    buf = (dg_pcre2_uchar16 *)malloc(needed * sizeof(dg_pcre2_uchar16));
+    buf = (dg_pcre2_uchar16 *)g_dg_alloc.malloc_fn(needed * sizeof(dg_pcre2_uchar16));
     if (buf == NULL) {
         return NULL;
     }
     if (dg_utf8_to_utf16(src, src_len, buf, &needed, flags) != 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return NULL;
     }
     if (out_len != NULL) {
@@ -1062,12 +1062,12 @@ unsigned char EXPORT *dg_utf16_to_utf8_alloc(const dg_pcre2_uchar16 *src, size_t
     if (dg_utf16_to_utf8(src, src_len, NULL, &needed, flags) != 0) {
         return NULL;
     }
-    buf = (unsigned char *)malloc(needed);
+    buf = (unsigned char *)g_dg_alloc.malloc_fn(needed);
     if (buf == NULL) {
         return NULL;
     }
     if (dg_utf16_to_utf8(src, src_len, buf, &needed, flags) != 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return NULL;
     }
     if (out_len != NULL) {
@@ -1092,12 +1092,12 @@ wchar_t EXPORT *dg_utf8_to_wstr_alloc(const char *src, size_t src_len,
         if (dg_utf8_to_utf32((const unsigned char *)src, src_len, NULL, &needed, flags) != 0) {
             return NULL;
         }
-        buf = (dg_pcre2_uchar32 *)malloc(needed * sizeof(dg_pcre2_uchar32));
+        buf = (dg_pcre2_uchar32 *)g_dg_alloc.malloc_fn(needed * sizeof(dg_pcre2_uchar32));
         if (buf == NULL) {
             return NULL;
         }
         if (dg_utf8_to_utf32((const unsigned char *)src, src_len, buf, &needed, flags) != 0) {
-            free(buf);
+            g_dg_alloc.free_fn(buf);
             return NULL;
         }
         if (out_len != NULL) *out_len = needed;
@@ -1125,12 +1125,12 @@ char EXPORT *dg_wstr_to_utf8_alloc(const wchar_t *src, size_t src_len,
         if (dg_utf32_to_utf8((const dg_pcre2_uchar32 *)src, src_len, NULL, &needed, flags) != 0) {
             return NULL;
         }
-        buf = (unsigned char *)malloc(needed);
+        buf = (unsigned char *)g_dg_alloc.malloc_fn(needed);
         if (buf == NULL) {
             return NULL;
         }
         if (dg_utf32_to_utf8((const dg_pcre2_uchar32 *)src, src_len, buf, &needed, flags) != 0) {
-            free(buf);
+            g_dg_alloc.free_fn(buf);
             return NULL;
         }
         if (out_len != NULL) *out_len = needed;
@@ -1155,7 +1155,7 @@ void EXPORT dg_utf16_swap_endian(dg_pcre2_uchar16 *buf, size_t len)
 
 void EXPORT dg_utf_free(void *ptr)
 {
-    free(ptr);
+    g_dg_alloc.free_fn(ptr);
 }
 
 /* Sorted irregular Unicode case-fold table (queried via iterative binary search) */
@@ -1265,7 +1265,7 @@ static int re_cp_eq(dg_pcre2_uint32 a, dg_pcre2_uint32 b, int caseless)
  ****************************************************************************/
 static void cls_free(re_cclass *cls)
 {
-    free(cls->ranges);
+    g_dg_alloc.free_fn(cls->ranges);
     cls->ranges = NULL;
     cls->range_len = 0;
     cls->range_cap = 0;
@@ -1452,7 +1452,7 @@ static int cls_invert_utf(re_cclass *cls, int utf_mode)
                     re_cp_range *nr = (re_cp_range *)re_grow_array(inv, sizeof(re_cp_range),
                                                                    &inv_cap, inv_len + 1);
                     if (nr == NULL) {
-                        free(inv);
+                        g_dg_alloc.free_fn(inv);
                         return -1;
                     }
                     inv = nr;
@@ -1472,7 +1472,7 @@ static int cls_invert_utf(re_cclass *cls, int utf_mode)
                 re_cp_range *nr = (re_cp_range *)re_grow_array(inv, sizeof(re_cp_range),
                                                                &inv_cap, inv_len + 1);
                 if (nr == NULL) {
-                    free(inv);
+                    g_dg_alloc.free_fn(inv);
                     return -1;
                 }
                 inv = nr;
@@ -1481,7 +1481,7 @@ static int cls_invert_utf(re_cclass *cls, int utf_mode)
             inv[inv_len].hi = 0x10FFFFUL;
             inv_len++;
         }
-        free(cls->ranges);
+        g_dg_alloc.free_fn(cls->ranges);
         cls->ranges = inv;
         cls->range_len = inv_len;
         cls->range_cap = inv_cap;
@@ -1698,7 +1698,7 @@ static int re_name_ht_rehash(dg_pcre2_code *re, size_t new_cap)
     size_t i;
     size_t mask;
 
-    ht = (int *)malloc(new_cap * sizeof(int));
+    ht = (int *)g_dg_alloc.malloc_fn(new_cap * sizeof(int));
     if (ht == NULL) {
         return -1;
     }
@@ -1725,7 +1725,7 @@ static int re_name_ht_rehash(dg_pcre2_code *re, size_t new_cap)
             ht[slot] = (int)i;
         }
     }
-    free(re->name_ht);
+    g_dg_alloc.free_fn(re->name_ht);
     re->name_ht = ht;
     re->name_ht_cap = new_cap;
     return 0;
@@ -1842,7 +1842,7 @@ static int re_build_pcre2_nametable(dg_pcre2_code *re)
     }
     entry_sz = 2 + max_len + 1; /* 2-byte big-endian group number + name + NUL */
 
-    order = (size_t *)malloc(re->name_len * sizeof(size_t));
+    order = (size_t *)g_dg_alloc.malloc_fn(re->name_len * sizeof(size_t));
     if (order == NULL) {
         return -1;
     }
@@ -1866,9 +1866,9 @@ static int re_build_pcre2_nametable(dg_pcre2_code *re)
         order[j] = key;
     }
 
-    re->name_table = (unsigned char *)calloc(re->name_len, entry_sz);
+    re->name_table = (unsigned char *)g_dg_alloc.calloc_fn(re->name_len, entry_sz);
     if (re->name_table == NULL) {
-        free(order);
+        g_dg_alloc.free_fn(order);
         return -1;
     }
     for (i = 0; i < re->name_len; i++) {
@@ -1879,7 +1879,7 @@ static int re_build_pcre2_nametable(dg_pcre2_code *re)
         memcpy(dst + 2, g->name, g->name_len + 1);
     }
     re->name_entry_size = (dg_pcre2_uint32)entry_sz;
-    free(order);
+    g_dg_alloc.free_fn(order);
     return 0;
 }
 
@@ -2030,7 +2030,7 @@ static int re_class_ht_rehash(re_compiler *c, size_t new_cap)
     size_t i;
     size_t mask;
 
-    ht = (int *)malloc(new_cap * sizeof(int));
+    ht = (int *)g_dg_alloc.malloc_fn(new_cap * sizeof(int));
     if (ht == NULL) {
         return -1;
     }
@@ -2046,7 +2046,7 @@ static int re_class_ht_rehash(re_compiler *c, size_t new_cap)
         }
         ht[slot] = (int)i;
     }
-    free(c->class_ht);
+    g_dg_alloc.free_fn(c->class_ht);
     c->class_ht = ht;
     c->class_ht_cap = new_cap;
     return 0;
@@ -3937,18 +3937,18 @@ static int re_emit_ast(re_compiler *c, int idx, int depth)
                     int jmp_pc;
 
                     if (split_pc < 0) {
-                        free(jmp_patches);
+                        g_dg_alloc.free_fn(jmp_patches);
                         comp_set_error(c, DG_PCRE2_ERROR_HEAP_FAILED, n->pat_offset);
                         return -1;
                     }
                     re->code[split_pc].a1 = split_pc + 1;
                     if (re_emit_ast(c, child, depth + 1) != 0) {
-                        free(jmp_patches);
+                        g_dg_alloc.free_fn(jmp_patches);
                         return -1;
                     }
                     jmp_pc = re_emit(re, OP_JMP, 0, 0, 0, 0, 0, 0);
                     if (jmp_pc < 0) {
-                        free(jmp_patches);
+                        g_dg_alloc.free_fn(jmp_patches);
                         comp_set_error(c, DG_PCRE2_ERROR_HEAP_FAILED, n->pat_offset);
                         return -1;
                     }
@@ -3956,7 +3956,7 @@ static int re_emit_ast(re_compiler *c, int idx, int depth)
                         int *np = (int *)re_grow_array(jmp_patches, sizeof(int),
                                                        &jmp_cap, jmp_cnt + 1);
                         if (np == NULL) {
-                            free(jmp_patches);
+                            g_dg_alloc.free_fn(jmp_patches);
                             comp_set_error(c, DG_PCRE2_ERROR_HEAP_FAILED, n->pat_offset);
                             return -1;
                         }
@@ -3966,7 +3966,7 @@ static int re_emit_ast(re_compiler *c, int idx, int depth)
                     re->code[split_pc].a2 = (int)re->code_len;
                 } else {
                     if (re_emit_ast(c, child, depth + 1) != 0) {
-                        free(jmp_patches);
+                        g_dg_alloc.free_fn(jmp_patches);
                         return -1;
                     }
                 }
@@ -3978,7 +3978,7 @@ static int re_emit_ast(re_compiler *c, int idx, int depth)
                 jmp_cnt--;
                 re->code[jmp_patches[jmp_cnt]].a1 = end_pc;
             }
-            free(jmp_patches);
+            g_dg_alloc.free_fn(jmp_patches);
             return 0;
         }
 
@@ -4535,28 +4535,28 @@ static int re_nfa_emit_ast(const re_compiler *c, re_nfa_prog *nfa, int node_idx,
                     int spc = re_nfa_emit(nfa, NFA_SPLIT, 0, 0, 0, 0);
                     int jpc;
                     if (spc < 0) {
-                        if (jmps != jmp_stack) free(jmps);
+                        if (jmps != jmp_stack) g_dg_alloc.free_fn(jmps);
                         return -1;
                     }
                     nfa->insts[spc].out1 = nfa->len;
                     if (re_nfa_emit_ast(c, nfa, child, depth + 1) != 0) {
-                        if (jmps != jmp_stack) free(jmps);
+                        if (jmps != jmp_stack) g_dg_alloc.free_fn(jmps);
                         return -1;
                     }
                     jpc = re_nfa_emit(nfa, NFA_JMP, 0, 0, 0, -1);
                     if (jpc < 0) {
-                        if (jmps != jmp_stack) free(jmps);
+                        if (jmps != jmp_stack) g_dg_alloc.free_fn(jmps);
                         return -1;
                     }
                     if (jmp_cnt >= jmp_cap) {
                         size_t new_cap = jmp_cap * 2;
-                        int *nj = (int *)malloc(new_cap * sizeof(int));
+                        int *nj = (int *)g_dg_alloc.malloc_fn(new_cap * sizeof(int));
                         if (nj == NULL) {
-                            if (jmps != jmp_stack) free(jmps);
+                            if (jmps != jmp_stack) g_dg_alloc.free_fn(jmps);
                             return -1;
                         }
                         memcpy(nj, jmps, jmp_cnt * sizeof(int));
-                        if (jmps != jmp_stack) free(jmps);
+                        if (jmps != jmp_stack) g_dg_alloc.free_fn(jmps);
                         jmps = nj;
                         jmp_cap = new_cap;
                     }
@@ -4564,7 +4564,7 @@ static int re_nfa_emit_ast(const re_compiler *c, re_nfa_prog *nfa, int node_idx,
                     nfa->insts[spc].out2 = nfa->len;
                 } else {
                     if (re_nfa_emit_ast(c, nfa, child, depth + 1) != 0) {
-                        if (jmps != jmp_stack) free(jmps);
+                        if (jmps != jmp_stack) g_dg_alloc.free_fn(jmps);
                         return -1;
                     }
                 }
@@ -4575,7 +4575,7 @@ static int re_nfa_emit_ast(const re_compiler *c, re_nfa_prog *nfa, int node_idx,
                 nfa->insts[jmps[--jmp_cnt]].out1 = end_pc;
             }
             if (jmps != jmp_stack) {
-                free(jmps);
+                g_dg_alloc.free_fn(jmps);
             }
             return 0;
         }
@@ -4665,10 +4665,10 @@ static void re_dfa_cache_free(re_dfa_cache *cache)
     if (cache == NULL) {
         return;
     }
-    free(cache->states);
-    free(cache->bitsets);
-    free(cache->ht);
-    free(cache);
+    g_dg_alloc.free_fn(cache->states);
+    g_dg_alloc.free_fn(cache->bitsets);
+    g_dg_alloc.free_fn(cache->ht);
+    g_dg_alloc.free_fn(cache);
 }
 
 static void re_dfa_free(re_dfa_engine *dfa)
@@ -4676,9 +4676,9 @@ static void re_dfa_free(re_dfa_engine *dfa)
     if (dfa == NULL) {
         return;
     }
-    free(dfa->fwd.insts);
+    g_dg_alloc.free_fn(dfa->fwd.insts);
     re_dfa_cache_free(dfa->cache);
-    free(dfa);
+    g_dg_alloc.free_fn(dfa);
 }
 
 static re_dfa_engine *re_dfa_copy(const re_dfa_engine *src)
@@ -4688,7 +4688,7 @@ static re_dfa_engine *re_dfa_copy(const re_dfa_engine *src)
     if (src == NULL) {
         return NULL;
     }
-    dst = (re_dfa_engine *)calloc(1, sizeof(re_dfa_engine));
+    dst = (re_dfa_engine *)g_dg_alloc.calloc_fn(1, sizeof(re_dfa_engine));
     if (dst == NULL) {
         return NULL;
     }
@@ -4701,9 +4701,9 @@ static re_dfa_engine *re_dfa_copy(const re_dfa_engine *src)
     dst->fwd.start_pc = src->fwd.start_pc;
     if (src->fwd.len > 0 && src->fwd.insts != NULL) {
         size_t bytes = (size_t)src->fwd.len * sizeof(re_nfa_inst);
-        dst->fwd.insts = (re_nfa_inst *)malloc(bytes);
+        dst->fwd.insts = (re_nfa_inst *)g_dg_alloc.malloc_fn(bytes);
         if (dst->fwd.insts == NULL) {
-            free(dst);
+            g_dg_alloc.free_fn(dst);
             return NULL;
         }
         memcpy(dst->fwd.insts, src->fwd.insts, bytes);
@@ -4731,7 +4731,7 @@ static void re_dfa_build(const re_compiler *c, int root_ast, dg_pcre2_code *re)
         return;
     }
 
-    dfa = (re_dfa_engine *)calloc(1, sizeof(re_dfa_engine));
+    dfa = (re_dfa_engine *)g_dg_alloc.calloc_fn(1, sizeof(re_dfa_engine));
     if (dfa == NULL) {
         return;
     }
@@ -4781,16 +4781,16 @@ static re_dfa_cache *re_dfa_cache_create(int nwords, unsigned long max_states)
     if (max_states == 0) {
         return NULL;
     }
-    cache = (re_dfa_cache *)calloc(1, sizeof(re_dfa_cache));
+    cache = (re_dfa_cache *)g_dg_alloc.calloc_fn(1, sizeof(re_dfa_cache));
     if (cache == NULL) {
         return NULL;
     }
     if (init_states > (size_t)max_states + 2) {
         init_states = (size_t)max_states + 2;
     }
-    cache->states = (re_dfa_state *)calloc(init_states, sizeof(re_dfa_state));
-    cache->bitsets = (unsigned long *)calloc(init_states * (size_t)nwords, sizeof(unsigned long));
-    cache->ht = (int *)malloc(init_ht * sizeof(int));
+    cache->states = (re_dfa_state *)g_dg_alloc.calloc_fn(init_states, sizeof(re_dfa_state));
+    cache->bitsets = (unsigned long *)g_dg_alloc.calloc_fn(init_states * (size_t)nwords, sizeof(unsigned long));
+    cache->ht = (int *)g_dg_alloc.malloc_fn(init_ht * sizeof(int));
     if (cache->states == NULL || cache->bitsets == NULL || cache->ht == NULL) {
         re_dfa_cache_free(cache);
         return NULL;
@@ -4825,7 +4825,7 @@ static void re_dfa_cache_reset(re_dfa_cache *cache)
 
 static int re_dfa_cache_rehash(re_dfa_cache *cache, size_t new_cap)
 {
-    int *nht = (int *)malloc(new_cap * sizeof(int));
+    int *nht = (int *)g_dg_alloc.malloc_fn(new_cap * sizeof(int));
     size_t i;
     size_t mask = new_cap - 1;
 
@@ -4840,7 +4840,7 @@ static int re_dfa_cache_rehash(re_dfa_cache *cache, size_t new_cap)
         cache->states[i].ht_next = nht[bucket];
         nht[bucket] = (int)i;
     }
-    free(cache->ht);
+    g_dg_alloc.free_fn(cache->ht);
     cache->ht = nht;
     cache->ht_cap = new_cap;
     return 0;
@@ -4889,12 +4889,12 @@ static dg_pcre2_uint32 re_dfa_cache_intern(re_dfa_cache *cache,
 
         if (new_sc < need) new_sc = need;
         if (new_sc > max_cap) new_sc = max_cap;
-        ns = (re_dfa_state *)realloc(cache->states, new_sc * sizeof(re_dfa_state));
+        ns = (re_dfa_state *)g_dg_alloc.realloc_fn(cache->states, new_sc * sizeof(re_dfa_state));
         if (ns == NULL) {
             return 0;
         }
         cache->states = ns;
-        nb = (unsigned long *)realloc(cache->bitsets,
+        nb = (unsigned long *)g_dg_alloc.realloc_fn(cache->bitsets,
                                       new_sc * (size_t)nwords * sizeof(unsigned long));
         if (nb == NULL) {
             return 0;
@@ -5718,19 +5718,19 @@ static int re_pikevm_exec(const dg_pcre2_code *re,
 
     memset(&lcur, 0, sizeof(lcur));
     memset(&lnxt, 0, sizeof(lnxt));
-    lcur.items = (re_pike_thread *)malloc((size_t)nstates * sizeof(re_pike_thread));
-    lnxt.items = (re_pike_thread *)malloc((size_t)nstates * sizeof(re_pike_thread));
-    lcur.cap_slab = (size_t *)malloc((size_t)nstates * (size_t)nslots * sizeof(size_t));
-    lnxt.cap_slab = (size_t *)malloc((size_t)nstates * (size_t)nslots * sizeof(size_t));
-    visited_gen = (int *)calloc((size_t)nstates, sizeof(int));
+    lcur.items = (re_pike_thread *)g_dg_alloc.malloc_fn((size_t)nstates * sizeof(re_pike_thread));
+    lnxt.items = (re_pike_thread *)g_dg_alloc.malloc_fn((size_t)nstates * sizeof(re_pike_thread));
+    lcur.cap_slab = (size_t *)g_dg_alloc.malloc_fn((size_t)nstates * (size_t)nslots * sizeof(size_t));
+    lnxt.cap_slab = (size_t *)g_dg_alloc.malloc_fn((size_t)nstates * (size_t)nslots * sizeof(size_t));
+    visited_gen = (int *)g_dg_alloc.calloc_fn((size_t)nstates, sizeof(int));
 
     if (lcur.items == NULL || lnxt.items == NULL ||
         lcur.cap_slab == NULL || lnxt.cap_slab == NULL || visited_gen == NULL) {
-        free(lcur.items);
-        free(lnxt.items);
-        free(lcur.cap_slab);
-        free(lnxt.cap_slab);
-        free(visited_gen);
+        g_dg_alloc.free_fn(lcur.items);
+        g_dg_alloc.free_fn(lnxt.items);
+        g_dg_alloc.free_fn(lcur.cap_slab);
+        g_dg_alloc.free_fn(lnxt.cap_slab);
+        g_dg_alloc.free_fn(visited_gen);
         return DG_PCRE2_ERROR_NOMEMORY;
     }
 
@@ -5828,11 +5828,11 @@ static int re_pikevm_exec(const dg_pcre2_code *re,
         }
     }
 
-    free(lcur.items);
-    free(lnxt.items);
-    free(lcur.cap_slab);
-    free(lnxt.cap_slab);
-    free(visited_gen);
+    g_dg_alloc.free_fn(lcur.items);
+    g_dg_alloc.free_fn(lnxt.items);
+    g_dg_alloc.free_fn(lcur.cap_slab);
+    g_dg_alloc.free_fn(lnxt.cap_slab);
+    g_dg_alloc.free_fn(visited_gen);
     return found;
 }
 
@@ -5926,7 +5926,7 @@ static int vm_init(re_vm *vm, const dg_pcre2_code *re,
     if (ncap <= VM_INLINE_CAPS) {
         vm->caps = vm->inline_caps;
     } else {
-        vm->caps = (size_t *)malloc(vm->cap_words * sizeof(size_t));
+        vm->caps = (size_t *)g_dg_alloc.malloc_fn(vm->cap_words * sizeof(size_t));
         if (vm->caps == NULL) {
             return -1;
         }
@@ -5938,9 +5938,9 @@ static int vm_init(re_vm *vm, const dg_pcre2_code *re,
         vm->loop_vars = vm->inline_loops;
         memset(vm->loop_vars, 0, vm->loop_words * sizeof(size_t));
     } else {
-        vm->loop_vars = (size_t *)calloc(vm->loop_words, sizeof(size_t));
+        vm->loop_vars = (size_t *)g_dg_alloc.calloc_fn(vm->loop_words, sizeof(size_t));
         if (vm->loop_vars == NULL) {
-            if (vm->caps != vm->inline_caps) free(vm->caps);
+            if (vm->caps != vm->inline_caps) g_dg_alloc.free_fn(vm->caps);
             vm->caps = NULL;
             return -1;
         }
@@ -5959,16 +5959,16 @@ static int vm_init(re_vm *vm, const dg_pcre2_code *re,
 static void vm_free(re_vm *vm)
 {
     if (vm->caps != NULL && vm->caps != vm->inline_caps) {
-        free(vm->caps);
+        g_dg_alloc.free_fn(vm->caps);
     }
     if (vm->loop_vars != NULL && vm->loop_vars != vm->inline_loops) {
-        free(vm->loop_vars);
+        g_dg_alloc.free_fn(vm->loop_vars);
     }
     if (vm->bt_stack != NULL && vm->bt_stack != vm->inline_bt) {
-        free(vm->bt_stack);
+        g_dg_alloc.free_fn(vm->bt_stack);
     }
     if (vm->state_slab != NULL && vm->state_slab != vm->inline_state) {
-        free(vm->state_slab);
+        g_dg_alloc.free_fn(vm->state_slab);
     }
 }
 
@@ -5982,7 +5982,7 @@ static int vm_push_bt(re_vm *vm, int kind, int pc, size_t sp, size_t limit_sp)
         size_t new_cap = vm->bt_cap * 2;
         re_bt_frame *nf;
         if (vm->bt_stack == vm->inline_bt) {
-            nf = (re_bt_frame *)malloc(new_cap * sizeof(re_bt_frame));
+            nf = (re_bt_frame *)g_dg_alloc.malloc_fn(new_cap * sizeof(re_bt_frame));
             if (nf == NULL) {
                 return -1;
             }
@@ -6011,7 +6011,7 @@ static int vm_push_bt(re_vm *vm, int kind, int pc, size_t sp, size_t limit_sp)
                     }
                     new_cap *= 2;
                 }
-                ns = (size_t *)malloc(new_cap * sizeof(size_t));
+                ns = (size_t *)g_dg_alloc.malloc_fn(new_cap * sizeof(size_t));
                 if (ns == NULL) {
                     return -1;
                 }
@@ -7251,8 +7251,8 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
     if (root_ast < 0) {
         if (errorcode != NULL) *errorcode = c.err_code;
         if (erroroffset != NULL) *erroroffset = c.err_offset;
-        free(c.nodes);
-        free(c.class_ht);
+        g_dg_alloc.free_fn(c.nodes);
+        g_dg_alloc.free_fn(c.class_ht);
         dg_pcre2_code_free(re);
         return NULL;
     }
@@ -7263,8 +7263,8 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
             if (c.nodes[i].val <= 0 || c.nodes[i].val >= c.num_captures) {
                 if (errorcode != NULL) *errorcode = DG_PCRE2_ERROR_NON_EXISTENT_SUBPATTERN;
                 if (erroroffset != NULL) *erroroffset = c.nodes[i].pat_offset;
-                free(c.nodes);
-                free(c.class_ht);
+                g_dg_alloc.free_fn(c.nodes);
+                g_dg_alloc.free_fn(c.class_ht);
                 dg_pcre2_code_free(re);
                 return NULL;
             }
@@ -7289,8 +7289,8 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
         if (pref_len > 0) {
             if (re_append_literal(re, pref_buf, pref_len, &re->prefix_off) != 0) {
                 if (errorcode != NULL) *errorcode = DG_PCRE2_ERROR_HEAP_FAILED;
-                free(c.nodes);
-                free(c.class_ht);
+                g_dg_alloc.free_fn(c.nodes);
+                g_dg_alloc.free_fn(c.class_ht);
                 dg_pcre2_code_free(re);
                 return NULL;
             }
@@ -7331,8 +7331,8 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
                          ? c.err_code : DG_PCRE2_ERROR_HEAP_FAILED;
         }
         if (erroroffset != NULL) *erroroffset = c.err_offset;
-        free(c.nodes);
-        free(c.class_ht);
+        g_dg_alloc.free_fn(c.nodes);
+        g_dg_alloc.free_fn(c.class_ht);
         dg_pcre2_code_free(re);
         return NULL;
     }
@@ -7341,8 +7341,8 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
 
     if (re_build_pcre2_nametable(re) != 0) {
         if (errorcode != NULL) *errorcode = DG_PCRE2_ERROR_HEAP_FAILED;
-        free(c.nodes);
-        free(c.class_ht);
+        g_dg_alloc.free_fn(c.nodes);
+        g_dg_alloc.free_fn(c.class_ht);
         dg_pcre2_code_free(re);
         return NULL;
     }
@@ -7350,8 +7350,8 @@ dg_pcre2_code EXPORT *dg_pcre2_compile(
     /* Compile Thompson NFA for the on-the-fly Lazy DFA engine (best-effort; falls back to VM) */
     re_dfa_build(&c, root_ast, re);
 
-    free(c.nodes);
-    free(c.class_ht);
+    g_dg_alloc.free_fn(c.nodes);
+    g_dg_alloc.free_fn(c.class_ht);
     return re;
 }
 
@@ -7376,14 +7376,14 @@ dg_pcre2_code EXPORT *dg_pcre2_code_copy(const dg_pcre2_code *code)
     copy->dfa = NULL;
 
     if (code->code_len > 0) {
-        copy->code = (re_inst *)malloc(code->code_len * sizeof(re_inst));
+        copy->code = (re_inst *)g_dg_alloc.malloc_fn(code->code_len * sizeof(re_inst));
         if (copy->code == NULL) goto fail;
         memcpy(copy->code, code->code, code->code_len * sizeof(re_inst));
         copy->code_cap = code->code_len;
     }
     if (code->class_len > 0) {
         size_t ci;
-        copy->classes = (re_cclass *)calloc(code->class_len, sizeof(re_cclass));
+        copy->classes = (re_cclass *)g_dg_alloc.calloc_fn(code->class_len, sizeof(re_cclass));
         if (copy->classes == NULL) goto fail;
         copy->class_cap = code->class_len;
         copy->class_len = code->class_len;
@@ -7391,7 +7391,7 @@ dg_pcre2_code EXPORT *dg_pcre2_code_copy(const dg_pcre2_code *code)
             memcpy(copy->classes[ci].bits, code->classes[ci].bits, 32);
             if (code->classes[ci].range_len > 0 && code->classes[ci].ranges != NULL) {
                 size_t rb = code->classes[ci].range_len * sizeof(re_cp_range);
-                copy->classes[ci].ranges = (re_cp_range *)malloc(rb);
+                copy->classes[ci].ranges = (re_cp_range *)g_dg_alloc.malloc_fn(rb);
                 if (copy->classes[ci].ranges == NULL) goto fail;
                 memcpy(copy->classes[ci].ranges, code->classes[ci].ranges, rb);
                 copy->classes[ci].range_len = code->classes[ci].range_len;
@@ -7400,25 +7400,25 @@ dg_pcre2_code EXPORT *dg_pcre2_code_copy(const dg_pcre2_code *code)
         }
     }
     if (code->lit_len > 0) {
-        copy->literals = (unsigned char *)malloc(code->lit_len);
+        copy->literals = (unsigned char *)g_dg_alloc.malloc_fn(code->lit_len);
         if (copy->literals == NULL) goto fail;
         memcpy(copy->literals, code->literals, code->lit_len);
         copy->lit_cap = code->lit_len;
     }
     if (code->name_len > 0) {
-        copy->names = (re_named_group *)malloc(code->name_len * sizeof(re_named_group));
+        copy->names = (re_named_group *)g_dg_alloc.malloc_fn(code->name_len * sizeof(re_named_group));
         if (copy->names == NULL) goto fail;
         memcpy(copy->names, code->names, code->name_len * sizeof(re_named_group));
         copy->name_cap = code->name_len;
     }
     if (code->name_ht_cap > 0 && code->name_ht != NULL) {
-        copy->name_ht = (int *)malloc(code->name_ht_cap * sizeof(int));
+        copy->name_ht = (int *)g_dg_alloc.malloc_fn(code->name_ht_cap * sizeof(int));
         if (copy->name_ht == NULL) goto fail;
         memcpy(copy->name_ht, code->name_ht, code->name_ht_cap * sizeof(int));
     }
     if (code->name_table != NULL && code->name_len > 0 && code->name_entry_size > 0) {
         size_t nt_bytes = code->name_len * (size_t)code->name_entry_size;
-        copy->name_table = (unsigned char *)malloc(nt_bytes);
+        copy->name_table = (unsigned char *)g_dg_alloc.malloc_fn(nt_bytes);
         if (copy->name_table == NULL) goto fail;
         memcpy(copy->name_table, code->name_table, nt_bytes);
     }
@@ -7444,15 +7444,15 @@ void EXPORT dg_pcre2_code_free(dg_pcre2_code *code)
     a = code->alloc;
     if (code->classes != NULL) {
         for (i = 0; i < code->class_len; i++) {
-            free(code->classes[i].ranges);
+            g_dg_alloc.free_fn(code->classes[i].ranges);
         }
-        free(code->classes);
+        g_dg_alloc.free_fn(code->classes);
     }
-    free(code->code);
-    free(code->literals);
-    free(code->names);
-    free(code->name_ht);
-    free(code->name_table);
+    g_dg_alloc.free_fn(code->code);
+    g_dg_alloc.free_fn(code->literals);
+    g_dg_alloc.free_fn(code->names);
+    g_dg_alloc.free_fn(code->name_ht);
+    g_dg_alloc.free_fn(code->name_table);
     re_dfa_free(code->dfa);
     re_ctx_free(&a, code);
 }
@@ -7978,14 +7978,14 @@ int EXPORT dg_pcre2_substring_get_bynumber(
     if (rc < 0) {
         return rc;
     }
-    buf = (dg_pcre2_uchar *)malloc(slen + 1);
+    buf = (dg_pcre2_uchar *)g_dg_alloc.malloc_fn(slen + 1);
     if (buf == NULL) {
         return DG_PCRE2_ERROR_NOMEMORY;
     }
     cap = slen + 1;
     rc = dg_pcre2_substring_copy_bynumber(match_data, number, buf, &cap);
     if (rc < 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return rc;
     }
     *bufferptr = buf;
@@ -8012,7 +8012,7 @@ int EXPORT dg_pcre2_substring_get_byname(
 
 void EXPORT dg_pcre2_substring_free(dg_pcre2_uchar *buffer)
 {
-    free(buffer);
+    g_dg_alloc.free_fn(buffer);
 }
 
 /****************************************************************************
@@ -8031,7 +8031,7 @@ static int ob_init_dyn(re_outbuf *ob, size_t init_cap)
     if (init_cap < 16) {
         init_cap = 16;
     }
-    ob->data = (unsigned char *)malloc(init_cap);
+    ob->data = (unsigned char *)g_dg_alloc.malloc_fn(init_cap);
     if (ob->data == NULL) {
         ob->len = 0;
         ob->cap = 0;
@@ -8812,7 +8812,7 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
         return NULL;
     }
     if (vm_init(&vm, re, (const unsigned char *)subject, len, 0, exec_opts, NULL) != 0) {
-        free(ob.data);
+        g_dg_alloc.free_fn(ob.data);
         return NULL;
     }
 
@@ -8820,7 +8820,7 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
         rc = re_search_with_vm(&vm, search_pos, exec_opts);
         if (rc < 0) {
             vm_free(&vm);
-            free(ob.data);
+            g_dg_alloc.free_fn(ob.data);
             return NULL;
         }
         if (rc == 0) {
@@ -8832,7 +8832,7 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
         if (ob_append_mem(&ob, (const unsigned char *)(subject + last_copy_pos),
                           m.start[0] - last_copy_pos) != 0) {
             vm_free(&vm);
-            free(ob.data);
+            g_dg_alloc.free_fn(ob.data);
             return NULL;
         }
 
@@ -8844,12 +8844,12 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
                     custom_len = strlen(custom);
                 }
                 if (ob_append_mem(&ob, (const unsigned char *)custom, custom_len) != 0) {
-                    free(custom);
+                    g_dg_alloc.free_fn(custom);
                     vm_free(&vm);
-                    free(ob.data);
+                    g_dg_alloc.free_fn(ob.data);
                     return NULL;
                 }
-                free(custom);
+                g_dg_alloc.free_fn(custom);
             }
         } else {
             int i;
@@ -8862,7 +8862,7 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
                                       (const unsigned char *)replacement, repl_len,
                                       repl_opts) != 0) {
                 vm_free(&vm);
-                free(ob.data);
+                g_dg_alloc.free_fn(ob.data);
                 return NULL;
             }
         }
@@ -8883,7 +8883,7 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
                    ? re_utf8_step((const unsigned char *)subject, len, m.end[0]) : 1;
             if (ob_append_mem(&ob, (const unsigned char *)(subject + m.end[0]), step) != 0) {
                 vm_free(&vm);
-                free(ob.data);
+                g_dg_alloc.free_fn(ob.data);
                 return NULL;
             }
             last_copy_pos = m.end[0] + step;
@@ -8895,7 +8895,7 @@ static char *re_replace_dyn(const dg_pcre2_code *re, const char *subject, size_t
 
     if (ob_append_mem(&ob, (const unsigned char *)(subject + last_copy_pos),
                       len - last_copy_pos) != 0) {
-        free(ob.data);
+        g_dg_alloc.free_fn(ob.data);
         return NULL;
     }
 
@@ -8977,7 +8977,7 @@ char EXPORT **dg_regsplit(const dg_pcre2_code *re, const char *subject, size_t l
         }
 
         piece_len = m.start[0] - piece_start;
-        piece = (char *)malloc(piece_len + 1);
+        piece = (char *)g_dg_alloc.malloc_fn(piece_len + 1);
         if (piece == NULL) {
             vm_free(&vm);
             dg_regsplit_free(parts, cnt);
@@ -8991,7 +8991,7 @@ char EXPORT **dg_regsplit(const dg_pcre2_code *re, const char *subject, size_t l
         if (cnt + 1 > cap) {
             char **np = (char **)re_grow_array(parts, sizeof(char *), &cap, cnt + 1);
             if (np == NULL) {
-                free(piece);
+                g_dg_alloc.free_fn(piece);
                 vm_free(&vm);
                 dg_regsplit_free(parts, cnt);
                 return NULL;
@@ -9014,7 +9014,7 @@ char EXPORT **dg_regsplit(const dg_pcre2_code *re, const char *subject, size_t l
     /* Append trailing piece */
     {
         size_t tail_len = len - piece_start;
-        char *tail = (char *)malloc(tail_len + 1);
+        char *tail = (char *)g_dg_alloc.malloc_fn(tail_len + 1);
         if (tail == NULL) {
             dg_regsplit_free(parts, cnt);
             return NULL;
@@ -9027,7 +9027,7 @@ char EXPORT **dg_regsplit(const dg_pcre2_code *re, const char *subject, size_t l
         if (cnt + 1 > cap) {
             char **np = (char **)re_grow_array(parts, sizeof(char *), &cap, cnt + 1);
             if (np == NULL) {
-                free(tail);
+                g_dg_alloc.free_fn(tail);
                 dg_regsplit_free(parts, cnt);
                 return NULL;
             }
@@ -9049,9 +9049,9 @@ void EXPORT dg_regsplit_free(char **parts, size_t count)
         return;
     }
     for (i = 0; i < count; i++) {
-        free(parts[i]);
+        g_dg_alloc.free_fn(parts[i]);
     }
-    free(parts);
+    g_dg_alloc.free_fn(parts);
 }
 
 char EXPORT *dg_regescape(const char *literal, size_t len, size_t *out_len)
@@ -9070,7 +9070,7 @@ char EXPORT *dg_regescape(const char *literal, size_t len, size_t *out_len)
         return NULL;
     }
 
-    out = (char *)malloc((len * 2) + 1);
+    out = (char *)g_dg_alloc.malloc_fn((len * 2) + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -9093,7 +9093,7 @@ char EXPORT *dg_regescape(const char *literal, size_t len, size_t *out_len)
 
 void EXPORT dg_regstrfree(char *str)
 {
-    free(str);
+    g_dg_alloc.free_fn(str);
 }
 
 /****************************************************************************
@@ -9196,7 +9196,7 @@ static int re_u16_to_u8_scratch(const dg_pcre2_uchar16 *src, size_t u16_len,
     if (u8_need + 1 <= stack_cap) {
         dst = stack_buf;
     } else {
-        dst = (unsigned char *)malloc(u8_need + 1);
+        dst = (unsigned char *)g_dg_alloc.malloc_fn(u8_need + 1);
         if (dst == NULL) {
             return DG_PCRE2_ERROR_NOMEMORY;
         }
@@ -9263,7 +9263,7 @@ static int re_build_nametable_16(dg_pcre2_code_16 *code16)
     }
     entry_units = 1 + max_u16 + 1; /* 1 uint16 group number + ASCII/BMP name + NUL */
 
-    code16->name_table_16 = (dg_pcre2_uchar16 *)calloc(u8->name_len * entry_units,
+    code16->name_table_16 = (dg_pcre2_uchar16 *)g_dg_alloc.calloc_fn(u8->name_len * entry_units,
                                                        sizeof(dg_pcre2_uchar16));
     if (code16->name_table_16 == NULL) {
         return -1;
@@ -9339,10 +9339,10 @@ dg_pcre2_code_16 EXPORT *dg_pcre2_compile_16(
         if (erroroffset != NULL) {
             *erroroffset = is_ascii ? u8_eoff : re_u8_off_to_u16_off(pat_u8, u8_eoff);
         }
-        if (pat_u8 != stack_u8) free(pat_u8);
+        if (pat_u8 != stack_u8) g_dg_alloc.free_fn(pat_u8);
         return NULL;
     }
-    if (pat_u8 != stack_u8) free(pat_u8);
+    if (pat_u8 != stack_u8) g_dg_alloc.free_fn(pat_u8);
 
     if (ccontext != NULL) {
         alloc = ccontext->alloc;
@@ -9399,7 +9399,7 @@ void EXPORT dg_pcre2_code_free_16(dg_pcre2_code_16 *code)
         return;
     }
     a = code->alloc;
-    free(code->name_table_16);
+    g_dg_alloc.free_fn(code->name_table_16);
     dg_pcre2_code_free(code->u8);
     re_ctx_free(&a, code);
 }
@@ -9534,7 +9534,7 @@ int EXPORT dg_pcre2_match_16(
 
     md8 = dg_pcre2_match_data_create(match_data->ovec_count, NULL);
     if (md8 == NULL) {
-        if (subj_u8 != stack_u8) free(subj_u8);
+        if (subj_u8 != stack_u8) g_dg_alloc.free_fn(subj_u8);
         match_data->last_rc = DG_PCRE2_ERROR_NOMEMORY;
         return DG_PCRE2_ERROR_NOMEMORY;
     }
@@ -9553,7 +9553,7 @@ int EXPORT dg_pcre2_match_16(
                 &match_data->alloc, (u16_len + 1) * sizeof(dg_pcre2_uchar16));
             if (match_data->copied_subject == NULL) {
                 dg_pcre2_match_data_free(md8);
-                if (subj_u8 != stack_u8) free(subj_u8);
+                if (subj_u8 != stack_u8) g_dg_alloc.free_fn(subj_u8);
                 match_data->last_rc = DG_PCRE2_ERROR_NOMEMORY;
                 return DG_PCRE2_ERROR_NOMEMORY;
             }
@@ -9583,7 +9583,7 @@ int EXPORT dg_pcre2_match_16(
     match_data->last_rc = rc;
 
     dg_pcre2_match_data_free(md8);
-    if (subj_u8 != stack_u8) free(subj_u8);
+    if (subj_u8 != stack_u8) g_dg_alloc.free_fn(subj_u8);
     return rc;
 }
 
@@ -9718,12 +9718,12 @@ int EXPORT dg_pcre2_substring_get_bynumber_16(
     if (match_data == NULL || bufferptr == NULL || bufflen == NULL) return DG_PCRE2_ERROR_NULL;
     rc = dg_pcre2_substring_length_bynumber_16(match_data, number, &slen);
     if (rc < 0) return rc;
-    buf = (dg_pcre2_uchar16 *)malloc((slen + 1) * sizeof(dg_pcre2_uchar16));
+    buf = (dg_pcre2_uchar16 *)g_dg_alloc.malloc_fn((slen + 1) * sizeof(dg_pcre2_uchar16));
     if (buf == NULL) return DG_PCRE2_ERROR_NOMEMORY;
     cap = slen + 1;
     rc = dg_pcre2_substring_copy_bynumber_16(match_data, number, buf, &cap);
     if (rc < 0) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         return rc;
     }
     *bufferptr = buf;
@@ -9746,7 +9746,7 @@ int EXPORT dg_pcre2_substring_get_byname_16(
 
 void EXPORT dg_pcre2_substring_free_16(dg_pcre2_uchar16 *buffer)
 {
-    free(buffer);
+    g_dg_alloc.free_fn(buffer);
 }
 
 int EXPORT dg_pcre2_substitute_16(
@@ -9801,7 +9801,7 @@ int EXPORT dg_pcre2_substitute_16(
                               stack_repl, sizeof(stack_repl),
                               &repl_u8, &repl_u8_len, NULL, NULL);
     if (rc < 0) {
-        if (subj_u8 != stack_subj) free(subj_u8);
+        if (subj_u8 != stack_subj) g_dg_alloc.free_fn(subj_u8);
         return rc;
     }
 
@@ -9812,10 +9812,10 @@ int EXPORT dg_pcre2_substitute_16(
         NULL, mcontext, repl_u8, repl_u8_len, out_u8, &out_u8_len);
 
     if (subst_rc == DG_PCRE2_ERROR_NOMEMORY) {
-        out_u8 = (unsigned char *)malloc(out_u8_len);
+        out_u8 = (unsigned char *)g_dg_alloc.malloc_fn(out_u8_len);
         if (out_u8 == NULL) {
-            if (subj_u8 != stack_subj) free(subj_u8);
-            if (repl_u8 != stack_repl) free(repl_u8);
+            if (subj_u8 != stack_subj) g_dg_alloc.free_fn(subj_u8);
+            if (repl_u8 != stack_repl) g_dg_alloc.free_fn(repl_u8);
             return DG_PCRE2_ERROR_NOMEMORY;
         }
         subst_rc = dg_pcre2_substitute(
@@ -9824,17 +9824,17 @@ int EXPORT dg_pcre2_substitute_16(
             NULL, mcontext, repl_u8, repl_u8_len, out_u8, &out_u8_len);
     }
 
-    if (subj_u8 != stack_subj) free(subj_u8);
-    if (repl_u8 != stack_repl) free(repl_u8);
+    if (subj_u8 != stack_subj) g_dg_alloc.free_fn(subj_u8);
+    if (repl_u8 != stack_repl) g_dg_alloc.free_fn(repl_u8);
 
     if (subst_rc < 0) {
-        if (out_u8 != stack_out) free(out_u8);
+        if (out_u8 != stack_out) g_dg_alloc.free_fn(out_u8);
         return subst_rc;
     }
 
     u16_cap = *outlengthptr;
     conv_rc = dg_utf8_to_utf16(out_u8, out_u8_len, outputbuffer, &u16_cap, DG_UTF_STRICT);
-    if (out_u8 != stack_out) free(out_u8);
+    if (out_u8 != stack_out) g_dg_alloc.free_fn(out_u8);
 
     if (conv_rc != 0 || outputbuffer == NULL) {
         if (options & DG_PCRE2_SUBSTITUTE_OVERFLOW_LENGTH) {

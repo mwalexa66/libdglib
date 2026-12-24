@@ -289,6 +289,7 @@ int avl_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return avl_test(argc, argv);
 }
 #endif

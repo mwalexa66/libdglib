@@ -706,6 +706,7 @@ int dgmapline_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return dgmapline_test(argc, argv);
 }
 #endif

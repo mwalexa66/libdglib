@@ -424,7 +424,9 @@ int sbuf_w_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
-    int rc = sbuf_w_test(argc, argv);
+    int rc;
+    dg_alloc_init();
+    rc = sbuf_w_test(argc, argv);
     dglib_shutdown();
     return rc;
 }

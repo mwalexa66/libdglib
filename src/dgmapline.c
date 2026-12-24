@@ -60,13 +60,13 @@
 
 /* Optional custom allocator hooks */
 #ifndef DG_MAPLINE_MALLOC
-#  define DG_MAPLINE_MALLOC(sz) malloc(sz)
+#  define DG_MAPLINE_MALLOC(sz) g_dg_alloc.malloc_fn(sz)
 #endif
 #ifndef DG_MAPLINE_REALLOC
-#  define DG_MAPLINE_REALLOC(ptr, sz) realloc(ptr, sz)
+#  define DG_MAPLINE_REALLOC(ptr, sz) g_dg_alloc.realloc_fn(ptr, sz)
 #endif
 #ifndef DG_MAPLINE_FREE
-#  define DG_MAPLINE_FREE(ptr) free(ptr)
+#  define DG_MAPLINE_FREE(ptr) g_dg_alloc.free_fn(ptr)
 #endif
 
 #define DG_MAPLINE_INIT_CAP 128

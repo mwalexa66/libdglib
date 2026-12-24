@@ -31,7 +31,7 @@
  */
 stack *stack_init(void)
 {
-	return (stack *)calloc(1, sizeof(stack));
+	return (stack *)g_dg_alloc.calloc_fn(1, sizeof(stack));
 }
 
 /**
@@ -47,7 +47,7 @@ void *stack_newnode(int size)
 	if (size < 0)
 		return NULL;
 
-	node = (stack_node *)calloc(1, sizeof(stack_node) + (size_t)size);
+	node = (stack_node *)g_dg_alloc.calloc_fn(1, sizeof(stack_node) + (size_t)size);
 	if (node)
 		return STACK_USERSPACE(node);
 	return NULL;
@@ -64,7 +64,7 @@ void stack_freenode(void *ptr)
 
 	if (ptr) {
 		node = STACK_HEADER(ptr);
-		free(node);
+		g_dg_alloc.free_fn(node);
 	}
 }
 
@@ -96,7 +96,7 @@ void stack_clear(stack *q, stack_free free_node)
 		if (free_node != NULL)
 			free_node(STACK_USERSPACE(p), q->user_ctx);
 		else
-			free(p);
+			g_dg_alloc.free_fn(p);
 	}
 
 	q->top = NULL;
@@ -120,7 +120,7 @@ void stack_kill(stack *q, stack_free free_node)
 {
 	if (q) {
 		stack_clear(q, free_node);
-		free(q);
+		g_dg_alloc.free_fn(q);
 	}
 }
 

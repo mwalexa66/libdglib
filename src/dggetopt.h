@@ -505,6 +505,6 @@ size_t EXPORT dg_getopt_format_help_w(wchar_t *buf, size_t cap,
 
 /**
  * @example sample_all.c
- * Combined dggetopt-driven runner executing all 48 modular libdglib sample suites.
+ * Combined dggetopt-driven runner executing all 57 modular libdglib sample suites.
  */
 #endif /* DGGETOPT_H */

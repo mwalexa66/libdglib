@@ -33,7 +33,7 @@
  */
 list *list_init(void)
 {
-    list *ptr = (list *)calloc(1, sizeof(list));
+    list *ptr = (list *)g_dg_alloc.calloc_fn(1, sizeof(list));
     if (ptr != NULL) {
         ptr->head = NULL;
         ptr->tail = NULL;
@@ -64,7 +64,7 @@ void list_clear(list *l, list_free fn)
         if (fn != NULL) {
             fn(LIST_USERSPACE(curr), l->user_ctx);
         } else {
-            free(curr);
+            g_dg_alloc.free_fn(curr);
         }
         curr = next;
     }
@@ -84,7 +84,7 @@ void list_kill(list *l, list_free fn)
 {
     if (l != NULL) {
         list_clear(l, fn);
-        free(l);
+        g_dg_alloc.free_fn(l);
     }
 }
 
@@ -156,7 +156,7 @@ void *list_newnode(size_t size)
         return NULL;
     }
 
-    node = (list_node *)calloc(1, sizeof(list_node) + size);
+    node = (list_node *)g_dg_alloc.calloc_fn(1, sizeof(list_node) + size);
     return LIST_USERSPACE(node);
 }
 
@@ -169,7 +169,7 @@ void list_freenode(void *ptr)
 {
     list_node *node = LIST_HEADER(ptr);
     if (node != NULL) {
-        free(node);
+        g_dg_alloc.free_fn(node);
     }
 }
 

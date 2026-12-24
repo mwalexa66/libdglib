@@ -37,10 +37,10 @@
 
 /* Optional custom allocator hooks */
 #ifndef DG_FFT_MALLOC
-#  define DG_FFT_MALLOC(sz) malloc(sz)
+#  define DG_FFT_MALLOC(sz) g_dg_alloc.malloc_fn(sz)
 #endif
 #ifndef DG_FFT_FREE
-#  define DG_FFT_FREE(ptr) free(ptr)
+#  define DG_FFT_FREE(ptr) g_dg_alloc.free_fn(ptr)
 #endif
 
 #define DG_FFT_PI 3.14159265358979323846264338327950288
@@ -65,6 +65,184 @@ static void *dg_fft_alloc_array(size_t count, size_t elem_size)
         return NULL;
     }
     return DG_FFT_MALLOC(count * elem_size);
+}
+
+/****************************************************************************
+ * Complex number arithmetic (dg_complex)
+ ****************************************************************************/
+dg_complex EXPORT dg_complex_make(double re, double im)
+{
+    dg_complex z;
+    z.re = re;
+    z.im = im;
+    return z;
+}
+
+dg_complex EXPORT dg_complex_from_polar(double mag, double phase_rad)
+{
+    dg_complex z;
+    z.re = mag * cos(phase_rad);
+    z.im = mag * sin(phase_rad);
+    return z;
+}
+
+dg_complex EXPORT dg_complex_add(dg_complex a, dg_complex b)
+{
+    dg_complex z;
+    z.re = a.re + b.re;
+    z.im = a.im + b.im;
+    return z;
+}
+
+dg_complex EXPORT dg_complex_sub(dg_complex a, dg_complex b)
+{
+    dg_complex z;
+    z.re = a.re - b.re;
+    z.im = a.im - b.im;
+    return z;
+}
+
+dg_complex EXPORT dg_complex_mul(dg_complex a, dg_complex b)
+{
+    dg_complex z;
+    z.re = a.re * b.re - a.im * b.im;
+    z.im = a.re * b.im + a.im * b.re;
+    return z;
+}
+
+int EXPORT dg_complex_div_safe(dg_complex a, dg_complex b, dg_complex *out)
+{
+    double abs_re;
+    double abs_im;
+    double r;
+    double denom;
+
+    if (out == NULL) {
+        return DG_FFT_ERR_INVALID;
+    }
+    if (b.re == 0.0 && b.im == 0.0) {
+        out->re = 0.0;
+        out->im = 0.0;
+        return DG_FFT_ERR_INVALID;
+    }
+
+    abs_re = fabs(b.re);
+    abs_im = fabs(b.im);
+    /* Smith's overflow-safe complex division */
+    if (abs_re >= abs_im) {
+        r = b.im / b.re;
+        denom = b.re + b.im * r;
+        out->re = (a.re + a.im * r) / denom;
+        out->im = (a.im - a.re * r) / denom;
+    } else {
+        r = b.re / b.im;
+        denom = b.im + b.re * r;
+        out->re = (a.re * r + a.im) / denom;
+        out->im = (a.im * r - a.re) / denom;
+    }
+    return DG_FFT_OK;
+}
+
+dg_complex EXPORT dg_complex_div(dg_complex a, dg_complex b)
+{
+    dg_complex z;
+    (void)dg_complex_div_safe(a, b, &z);
+    return z;
+}
+
+dg_complex EXPORT dg_complex_scale(dg_complex a, double s)
+{
+    dg_complex z;
+    z.re = a.re * s;
+    z.im = a.im * s;
+    return z;
+}
+
+dg_complex EXPORT dg_complex_neg(dg_complex a)
+{
+    dg_complex z;
+    z.re = -a.re;
+    z.im = -a.im;
+    return z;
+}
+
+dg_complex EXPORT dg_complex_conj(dg_complex a)
+{
+    dg_complex z;
+    z.re = a.re;
+    z.im = -a.im;
+    return z;
+}
+
+double EXPORT dg_complex_abs(dg_complex a)
+{
+    double x = fabs(a.re);
+    double y = fabs(a.im);
+    double t;
+
+    if (x == 0.0) {
+        return y;
+    }
+    if (y == 0.0) {
+        return x;
+    }
+    if (x > y) {
+        t = y / x;
+        return x * sqrt(1.0 + t * t);
+    }
+    t = x / y;
+    return y * sqrt(1.0 + t * t);
+}
+
+double EXPORT dg_complex_norm(dg_complex a)
+{
+    return a.re * a.re + a.im * a.im;
+}
+
+double EXPORT dg_complex_arg(dg_complex a)
+{
+    return atan2(a.im, a.re);
+}
+
+dg_complex EXPORT dg_complex_sqrt(dg_complex a)
+{
+    dg_complex z;
+    double mag;
+    double w;
+
+    if (a.re == 0.0 && a.im == 0.0) {
+        z.re = 0.0;
+        z.im = 0.0;
+        return z;
+    }
+    mag = dg_complex_abs(a);
+    if (a.re >= 0.0) {
+        w = sqrt(0.5 * (mag + a.re));
+        z.re = w;
+        z.im = (w != 0.0) ? (0.5 * a.im / w) : 0.0;
+    } else {
+        w = sqrt(0.5 * (mag - a.re));
+        z.re = (w != 0.0) ? (0.5 * fabs(a.im) / w) : 0.0;
+        z.im = (a.im < 0.0) ? -w : w;
+    }
+    return z;
+}
+
+dg_complex EXPORT dg_complex_exp(dg_complex a)
+{
+    dg_complex z;
+    double er = exp(a.re);
+    z.re = er * cos(a.im);
+    z.im = er * sin(a.im);
+    return z;
+}
+
+int EXPORT dg_complex_eq(dg_complex a, dg_complex b, double eps)
+{
+    if (eps < 0.0) {
+        eps = 0.0;
+    }
+    return (fabs(a.re - b.re) <= eps && fabs(a.im - b.im) <= eps) ? 1 : 0;
 }
 
 /****************************************************************************

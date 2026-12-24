@@ -353,6 +353,7 @@ int dghash_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return dghash_test(argc, argv);
 }
 #endif

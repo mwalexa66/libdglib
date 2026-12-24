@@ -67,7 +67,7 @@ rbuf *rbuf_init(size_t capacity, size_t elem_size)
         return NULL;
     }
 
-    ptr = (rbuf *)calloc(1, sizeof(rbuf) + (capacity * elem_size));
+    ptr = (rbuf *)g_dg_alloc.calloc_fn(1, sizeof(rbuf) + (capacity * elem_size));
     if (ptr != NULL) {
         ptr->capacity = capacity;
         ptr->elem_size = elem_size;
@@ -103,7 +103,7 @@ void rbuf_clear(rbuf *r)
 void rbuf_kill(rbuf *r)
 {
     if (r != NULL) {
-        free(r);
+        g_dg_alloc.free_fn(r);
     }
 }
 

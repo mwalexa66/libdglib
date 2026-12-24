@@ -22,16 +22,62 @@
  ******************************************************************************/
 /**
  * @file e6b.h
- * @brief Standalone strict ANSI C89 E6B aviation flight computer routines and
- *        unit conversion macros.
+ * @brief Strict ANSI C89 E6B aviation flight computer, weather decoder,
+ *        step-climb performance engine, World Magnetic Model, and unit
+ *        conversion toolkit (dual library & standalone build).
  *
- * Provides high-precision, overflow-safe aeronautical calculations (ground
- * speed, distance, endurance/range, fuel burn and density conversions,
- * magnetic/compass headings, compressible ICAO Doc 7488 TAS/IAS conversions,
- * Magnus-Tetens dew point / relative humidity, spherical great-circle distance
- * and offset, wind triangle solvers, elapsed-time decomposition compatible
- * with @c dg_datetime / 64-bit millisecond spans, and exact ICAO/SI unit
- * conversion macros).
+ * Provides high-precision, reentrant, overflow-safe aeronautical engineering
+ * calculations built into @c libdglib (and also compilable standalone without
+ * the rest of the library, alongside a 1:1 zero-DLL native Delphi / Free Pascal
+ * translation in @c wrappers/dg.math.e6b.pas):
+ *
+ *  - **Atmosphere & Airspeed**: 3-layer ICAO Doc 7488 ISA atmosphere
+ *    (@c -5 km to @c 32 km), ISA deviation, pressure altitude, dry and humid
+ *    density altitude, true altitude, freezing level, cloud base, Magnus-Tetens
+ *    dew point & relative humidity, compressible Saint-Venant TAS/IAS/Mach
+ *    conversions, TAT/SAT ram-rise recovery, and QFE/QNH altimetry.
+ *  - **Navigation, Geodesy & Solar**: Great-circle distance, initial/final
+ *    bearing & destination offset, 3D Cartesian/spherical/polar transforms
+ *    (e6b_ctos(), e6b_stoc(), e6b_stoce(), e6b_c2p(), e6b_p2c()), exact SLERP
+ *    great-circle interpolation & midpoint, RNAV cross-track & along-track
+ *    error (XTE/ATD), 2-radial GC intersection, ETP & PNR, wind triangle &
+ *    runway headwind/crosswind components, VHF radio horizon, DME slant-to-ground
+ *    distance, solar azimuth/elevation, and NOAA sunrise/sunset/civil twilight.
+ *  - **VNAV, Turns, Weight & Balance & Time**: Top-of-descent (TOD), climb
+ *    gradient to ROC, coordinated turn radius/rate/load factor, standard-rate
+ *    bank angle, multi-station weight & balance CG solver, and elapsed-time
+ *    Gregorian decomposition compatible with @c dg_datetime / 64-bit millisecond
+ *    spans.
+ *  - **Weather Decoding**: Zero-allocation **METAR / SPECI / TAF** parser
+ *    (e6b_decode_metar()) supporting winds/gusts/variable sectors, metric &
+ *    fractional SM visibility, ceilings/clouds/CB/TCU, `RMK Tsnnnsnnn`
+ *    precise temperatures, `Q`/`A` altimeters, and `BECMG`/`TEMPO`/`FM`/`PROB`
+ *    forecast change groups.
+ *  - **3-Table Step-Climb Flight Performance Engine**: Multi-phase climb,
+ *    step-climb cruise, and descent mission range/fuel/time integrator
+ *    (e6b_calc_flight_range()) backed by @c mmap.h performance multimaps,
+ *    ICAO reserve & contingency fuel budgeting, and FMS Cost Index (@c CI)
+ *    speed/fuel-flow optimization.
+ *  - **World Magnetic Model (`WMM2005` / `WMM2020` / `WMM2025`)**: Reentrant,
+ *    zero-global-state degree-12 spherical harmonic geomagnetic variation &
+ *    dip model (e6b_calc_magvar(), e6b_get_magvar_now()) verified against all
+ *    12 official NOAA/BGS WMM2025 test vectors, with automatic epoch selection
+ *    (@ref E6B_WMM_AUTO) and aviation sign convention (**West = `+`, East = `-`**,
+ *    in radians).
+ *  - **282 Exact Unit Conversion Macros**: Temperature, distance & flight
+ *    levels, area, mass & fuel density, pressure, volume, speed/vertical speed,
+ *    reciprocal heading, angle normalization, and safe inverse trigonometry.
+ *
+ * @par Unit Conventions
+ * All angles (except latitude/longitude in degrees) are in **radians**,
+ * temperatures in **degrees Celsius**, altitudes and distances in **metres**,
+ * pressures in **hPa**, speeds in **knots**, and magnetic variation follows
+ * **West = `+`, East = `-`**.
+ *
+ * @note When linking @c libdglib statically (@c libdglib_static.a /
+ *       @c libdglib_static.lib), remember to call dg_alloc_init() once at
+ *       startup and link the platform math/system libraries (@c -lm @c -lws2_32
+ *       on MinGW, @c ws2_32.lib on MSVC, or @c -lm @c -lpthread on POSIX).
  */
 
 #ifndef E6B_H
@@ -80,8 +126,10 @@ typedef unsigned long e6b_u64; /**< Fallback unsigned integer type. */
 #endif
 /** @} */
 
-/** @name Mathematical and Aviation Conversion Constants
- *  @{
+/**
+ * @defgroup e6b_constants E6B Mathematical & Aviation Conversion Constants
+ * @brief Core pi/angle constants, millisecond intervals, and invalid-input sentinels for @c e6b.h.
+ * @{
  */
 
 /** @brief Mathematical constant pi. */
@@ -1181,8 +1229,10 @@ int EXPORT e6b_format_elapsed_time_u64(const e6b_u64 elapsed_time_milliseconds,
                                        int *seconds,
                                        int *milliseconds);
 
-/** @name METAR / TAF Decoder Constants & Types
- *  @{
+/**
+ * @defgroup e6b_metar E6B METAR / SPECI / TAF Weather Decoder Types
+ * @brief Constants, enums, and output structs for zero-allocation aviation weather parsing.
+ * @{
  */
 
 /** @brief Maximum number of cloud layers stored per report or change group. */
@@ -2144,11 +2194,12 @@ int EXPORT e6b_sunrise_sunset(const double lat,
  * Group 6: Step-Climb Flight Performance & Range Engine (3-multimap)
  * ========================================================================= */
 
-/** @name Flight Performance Engine Constants & Structures
- *  Three-multimap (climb, cruise with step climbs, descent) flight performance
- *  interpolation and mission range engine with Cost Index, reserve, and
- *  contingency fuel planning.
- *  @{
+/**
+ * @defgroup e6b_perf E6B Step-Climb Flight Performance & Range Types
+ * @brief Three-multimap (climb, step-climb cruise, descent) flight performance
+ *        interpolation and mission range structures with Cost Index, reserve,
+ *        and contingency fuel planning.
+ * @{
  */
 
 /** @brief Maximum number of cruise flight-level segments recorded in ::e6b_range_result. */
@@ -2417,11 +2468,12 @@ double EXPORT e6b_calc_flight_range(const e6b_aircraft *aircraft,
  * Group 7: World Magnetic Model (WMM2005 / WMM2020 / WMM2025) MagVar
  * ========================================================================= */
 
-/** @name World Magnetic Model Constants & Structures
- *  Reentrant, zero-global-state degree-12 spherical harmonic geomagnetic
- *  variation (declination) and dip (inclination) calculator supporting
- *  NOAA/BGS WMM2005, WMM2020, and WMM2025.
- *  @{
+/**
+ * @defgroup e6b_wmm E6B World Magnetic Model (WMM2005 / WMM2020 / WMM2025) Types
+ * @brief Reentrant, zero-global-state degree-12 spherical harmonic geomagnetic
+ *        variation (declination) and dip (inclination) dataset selectors and
+ *        output structures supporting NOAA/BGS WMM2005, WMM2020, and WMM2025.
+ * @{
  */
 
 /**

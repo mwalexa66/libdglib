@@ -88,7 +88,7 @@ static char *smb_strdup_lower_trim(const char *s)
         end--;
     }
     len = (size_t)(end - start);
-    out = (char *)malloc(len + 1);
+    out = (char *)g_dg_alloc.malloc_fn(len + 1);
     if (out == NULL) {
         return NULL;
     }
@@ -328,7 +328,7 @@ void smb_freenode_cb(void *ptr, void *user_ctx)
 static void smb_free_htab_key(void *ptr, void *user_ctx)
 {
     (void)user_ctx;
-    free(ptr);
+    g_dg_alloc.free_fn(ptr);
 }
 
 static smb_file *smb_register_file(smb_conf *conf, const char *path,
@@ -340,7 +340,7 @@ static smb_file *smb_register_file(smb_conf *conf, const char *path,
 
     if (conf->file_count == conf->file_cap) {
         new_cap = (conf->file_cap == 0) ? 8 : (conf->file_cap * 2);
-        new_arr = (smb_file **)realloc(conf->files, new_cap * sizeof(smb_file *));
+        new_arr = (smb_file **)g_dg_alloc.realloc_fn(conf->files, new_cap * sizeof(smb_file *));
         if (new_arr == NULL) {
             return NULL;
         }
@@ -348,14 +348,14 @@ static smb_file *smb_register_file(smb_conf *conf, const char *path,
         conf->file_cap = new_cap;
     }
 
-    f = (smb_file *)calloc(1, sizeof(smb_file));
+    f = (smb_file *)g_dg_alloc.calloc_fn(1, sizeof(smb_file));
     if (f == NULL) {
         return NULL;
     }
     f->file_id = conf->file_count;
     f->path = sbuf_from_cstr(path != NULL ? path : "<memory>");
     if (f->path == NULL) {
-        free(f);
+        g_dg_alloc.free_fn(f);
         return NULL;
     }
     f->include_depth = depth;
@@ -388,12 +388,12 @@ static int smb_index_section(smb_conf *conf, smb_node *sec)
     }
     rc = htab_insert(conf->sec_index, lkey, sec, NULL);
     if (rc < 0) {
-        free(lkey);
+        g_dg_alloc.free_fn(lkey);
         return SMB_ERR_NOMEM;
     }
     if (rc == 1) {
         /* Existing key retained by htab; release duplicate key */
-        free(lkey);
+        g_dg_alloc.free_fn(lkey);
     }
     return SMB_OK;
 }
@@ -403,39 +403,39 @@ smb_conf *smb_create(void)
     smb_conf *conf;
     smb_node *root;
 
-    conf = (smb_conf *)calloc(1, sizeof(smb_conf));
+    conf = (smb_conf *)g_dg_alloc.calloc_fn(1, sizeof(smb_conf));
     if (conf == NULL) {
         return NULL;
     }
     conf->tree = dom_init();
     if (conf->tree == NULL) {
-        free(conf);
+        g_dg_alloc.free_fn(conf);
         return NULL;
     }
     conf->sec_index = htab_init(32, NULL, NULL);
     if (conf->sec_index == NULL) {
         dom_kill(conf->tree, smb_freenode_cb);
-        free(conf);
+        g_dg_alloc.free_fn(conf);
         return NULL;
     }
     root = smb_alloc_node(SMB_ROOT, 0, 0);
     if (root == NULL) {
         htab_kill(conf->sec_index, smb_free_htab_key, NULL);
         dom_kill(conf->tree, smb_freenode_cb);
-        free(conf);
+        g_dg_alloc.free_fn(conf);
         return NULL;
     }
     if (dom_set_root(conf->tree, root) == NULL) {
         smb_freenode(root);
         htab_kill(conf->sec_index, smb_free_htab_key, NULL);
         dom_kill(conf->tree, smb_freenode_cb);
-        free(conf);
+        g_dg_alloc.free_fn(conf);
         return NULL;
     }
     if (smb_register_file(conf, "<memory>", 0, root) == NULL) {
         htab_kill(conf->sec_index, smb_free_htab_key, NULL);
         dom_kill(conf->tree, smb_freenode_cb);
-        free(conf);
+        g_dg_alloc.free_fn(conf);
         return NULL;
     }
     return conf;
@@ -460,13 +460,13 @@ void smb_kill(smb_conf *conf)
         for (i = 0; i < conf->file_count; i++) {
             if (conf->files[i] != NULL) {
                 sbuf_kill(conf->files[i]->path);
-                free(conf->files[i]);
+                g_dg_alloc.free_fn(conf->files[i]);
             }
         }
-        free(conf->files);
+        g_dg_alloc.free_fn(conf->files);
         conf->files = NULL;
     }
-    free(conf);
+    g_dg_alloc.free_fn(conf);
 }
 
 smb_node *smb_root(const smb_conf *conf)
@@ -1320,7 +1320,7 @@ smb_node *smb_find_section(const smb_conf *conf, const char *section)
         return NULL;
     }
     found = (smb_node *)htab_search(conf->sec_index, lkey);
-    free(lkey);
+    g_dg_alloc.free_fn(lkey);
     return found;
 }
 
@@ -1695,9 +1695,9 @@ int smb_delete_section(smb_conf *conf, const char *section)
         return SMB_ERR_NOMEM;
     }
     sec = (smb_node *)htab_delete(conf->sec_index, lkey, &stored_key);
-    free(lkey);
+    g_dg_alloc.free_fn(lkey);
     if (stored_key != NULL) {
-        free(stored_key);
+        g_dg_alloc.free_fn(stored_key);
     }
     if (sec == NULL) {
         return SMB_ERR_NOTFOUND;

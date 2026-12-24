@@ -269,6 +269,7 @@ int slist_test(int argc, char *argv[])
 #ifndef MODULE
 int main(int argc, char *argv[])
 {
+    dg_alloc_init();
     return slist_test(argc, argv);
 }
 #endif

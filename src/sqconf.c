@@ -93,7 +93,7 @@ static char *sq_strdup(const char *s)
         return NULL;
     }
     n = strlen(s) + 1;
-    p = (char *)malloc(n);
+    p = (char *)g_dg_alloc.malloc_fn(n);
     if (p != NULL) {
         memcpy(p, s, n);
     }
@@ -269,9 +269,9 @@ static void sq_free_path_list(char **list, size_t count)
         return;
     }
     for (i = 0; i < count; i++) {
-        free(list[i]);
+        g_dg_alloc.free_fn(list[i]);
     }
-    free(list);
+    g_dg_alloc.free_fn(list);
 }
 
 static int sq_resolve_glob_files(const char *pattern, char ***out_paths, size_t *out_count)
@@ -321,13 +321,13 @@ static int sq_resolve_glob_files(const char *pattern, char ***out_paths, size_t 
             return rc;
         }
 #endif
-        list = (char **)malloc(sizeof(char *));
+        list = (char **)g_dg_alloc.malloc_fn(sizeof(char *));
         if (list == NULL) {
             return -1;
         }
         list[0] = sq_strdup(pattern);
         if (list[0] == NULL) {
-            free(list);
+            g_dg_alloc.free_fn(list);
             return -1;
         }
         *out_paths = list;
@@ -389,7 +389,7 @@ static int sq_resolve_glob_files(const char *pattern, char ***out_paths, size_t 
                         sq_join_path(sbuf_cstr(dir_sb), ffd.cFileName, full_sb);
                         if (count == cap) {
                             size_t ncap = (cap > 0) ? (cap * 2) : 8;
-                            char **nl = (char **)realloc(list, ncap * sizeof(char *));
+                            char **nl = (char **)g_dg_alloc.realloc_fn(list, ncap * sizeof(char *));
                             if (nl == NULL) {
                                 FindClose(hFind);
                                 sq_free_path_list(list, count);
@@ -431,7 +431,7 @@ static int sq_resolve_glob_files(const char *pattern, char ***out_paths, size_t 
                     if (stat(sbuf_cstr(full_sb), &st) == 0 && !S_ISDIR(st.st_mode)) {
                         if (count == cap) {
                             size_t ncap = (cap > 0) ? (cap * 2) : 8;
-                            char **nl = (char **)realloc(list, ncap * sizeof(char *));
+                            char **nl = (char **)g_dg_alloc.realloc_fn(list, ncap * sizeof(char *));
                             if (nl == NULL) {
                                 closedir(dp);
                                 sq_free_path_list(list, count);
@@ -588,7 +588,7 @@ static int sq_populate_args(squid_node *n, const char **argv, size_t argc)
         n->argc = 0;
         return 0;
     }
-    n->args = (sbuf **)calloc(argc, sizeof(sbuf *));
+    n->args = (sbuf **)g_dg_alloc.calloc_fn(argc, sizeof(sbuf *));
     if (n->args == NULL) {
         return -1;
     }
@@ -599,7 +599,7 @@ static int sq_populate_args(squid_node *n, const char **argv, size_t argc)
             for (j = 0; j < i; j++) {
                 sbuf_kill(n->args[j]);
             }
-            free(n->args);
+            g_dg_alloc.free_fn(n->args);
             n->args = NULL;
             return -1;
         }
@@ -677,7 +677,7 @@ void squid_freenode(void *ptr)
                 sbuf_kill(n->args[i]);
             }
         }
-        free(n->args);
+        g_dg_alloc.free_fn(n->args);
     }
     if (n->raw_text != NULL) {
         sbuf_kill(n->raw_text);
@@ -700,21 +700,21 @@ static squid_file *sq_register_file(squid_conf *conf, const char *path, size_t d
 
     if (conf->file_count == conf->file_cap) {
         size_t ncap = (conf->file_cap > 0) ? (conf->file_cap * 2) : 8;
-        squid_file **nf = (squid_file **)realloc(conf->files, ncap * sizeof(squid_file *));
+        squid_file **nf = (squid_file **)g_dg_alloc.realloc_fn(conf->files, ncap * sizeof(squid_file *));
         if (nf == NULL) {
             return NULL;
         }
         conf->files = nf;
         conf->file_cap = ncap;
     }
-    f = (squid_file *)calloc(1, sizeof(squid_file));
+    f = (squid_file *)g_dg_alloc.calloc_fn(1, sizeof(squid_file));
     if (f == NULL) {
         return NULL;
     }
     f->file_id = conf->file_count;
     f->path = sbuf_from_cstr(path != NULL ? path : "<memory>");
     if (f->path == NULL) {
-        free(f);
+        g_dg_alloc.free_fn(f);
         return NULL;
     }
     f->include_depth = depth;
@@ -739,12 +739,12 @@ void squid_kill(squid_conf *conf)
         for (i = 0; i < conf->file_count; i++) {
             if (conf->files[i] != NULL) {
                 sbuf_kill(conf->files[i]->path);
-                free(conf->files[i]);
+                g_dg_alloc.free_fn(conf->files[i]);
             }
         }
-        free(conf->files);
+        g_dg_alloc.free_fn(conf->files);
     }
-    free(conf);
+    g_dg_alloc.free_fn(conf);
 }
 
 /****************************************************************************
@@ -767,7 +767,7 @@ static void sq_free_sbuf_args(sbuf **args, size_t argc)
             sbuf_kill(args[i]);
         }
     }
-    free(args);
+    g_dg_alloc.free_fn(args);
 }
 
 static int sq_tokenize_args(const char *p, sbuf ***out_args, size_t *out_argc,
@@ -855,7 +855,7 @@ static int sq_tokenize_args(const char *p, sbuf ***out_args, size_t *out_argc,
 
         if (count == cap) {
             size_t ncap = (cap > 0) ? (cap * 2) : 4;
-            sbuf **nl = (sbuf **)realloc(list, ncap * sizeof(sbuf *));
+            sbuf **nl = (sbuf **)g_dg_alloc.realloc_fn(list, ncap * sizeof(sbuf *));
             if (nl == NULL) {
                 sbuf_kill(tok);
                 sq_free_sbuf_args(list, count);
@@ -976,7 +976,7 @@ static int sq_push_active_file(sq_parse_state *st, const char *path)
     }
     if (st->active_count == st->active_cap) {
         size_t ncap = (st->active_cap > 0) ? (st->active_cap * 2) : 8;
-        char **ns = (char **)realloc(st->active_paths, ncap * sizeof(char *));
+        char **ns = (char **)g_dg_alloc.realloc_fn(st->active_paths, ncap * sizeof(char *));
         if (ns == NULL) {
             return SQUID_ERR_NOMEM;
         }
@@ -1004,7 +1004,7 @@ static void sq_pop_active_file(sq_parse_state *st, const char *path)
         return;
     }
     if (sq_find_active_file(st, path, &idx)) {
-        free(st->active_paths[idx]);
+        g_dg_alloc.free_fn(st->active_paths[idx]);
         if (idx + 1 < st->active_count) {
             memmove(&st->active_paths[idx], &st->active_paths[idx + 1],
                     (st->active_count - (idx + 1)) * sizeof(char *));
@@ -1017,9 +1017,9 @@ static void sq_cleanup_parse_state(sq_parse_state *st)
 {
     size_t i;
     for (i = 0; i < st->active_count; i++) {
-        free(st->active_paths[i]);
+        g_dg_alloc.free_fn(st->active_paths[i]);
     }
-    free(st->active_paths);
+    g_dg_alloc.free_fn(st->active_paths);
     st->active_paths = NULL;
     st->active_count = 0;
     st->active_cap = 0;
@@ -1095,7 +1095,7 @@ static int sq_sax_process_file(sq_parse_state *st, const char *filename,
     }
     rewind(fp);
 
-    buf = (char *)malloc((size_t)fsz + 1);
+    buf = (char *)g_dg_alloc.malloc_fn((size_t)fsz + 1);
     if (buf == NULL) {
         fclose(fp);
         if (filename != NULL) {
@@ -1106,7 +1106,7 @@ static int sq_sax_process_file(sq_parse_state *st, const char *filename,
     }
     nread = fread(buf, 1, (size_t)fsz, fp);
     if (nread < (size_t)fsz && ferror(fp)) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         fclose(fp);
         if (filename != NULL) {
             sq_pop_active_file(st, filename);
@@ -1120,7 +1120,7 @@ static int sq_sax_process_file(sq_parse_state *st, const char *filename,
     path_sb = sbuf_from_cstr(disp_name);
     dir_sb = sbuf_init(64);
     if (path_sb == NULL || dir_sb == NULL) {
-        free(buf);
+        g_dg_alloc.free_fn(buf);
         sbuf_kill(path_sb);
         sbuf_kill(dir_sb);
         if (filename != NULL) {
@@ -1154,7 +1154,7 @@ static int sq_sax_process_file(sq_parse_state *st, const char *filename,
     }
 
 cleanup:
-    free(buf);
+    g_dg_alloc.free_fn(buf);
     sbuf_kill(path_sb);
     sbuf_kill(dir_sb);
     if (filename != NULL) {
@@ -1307,7 +1307,7 @@ static int sq_sax_parse_buffer(sq_parse_state *st, const squid_file *file,
                 case SQ_KW_IF:
                     if (if_depth == if_cap) {
                         size_t ncap = (if_cap > 0) ? (if_cap * 2) : 8;
-                        int *ns = (int *)realloc(else_seen_stack, ncap * sizeof(int));
+                        int *ns = (int *)g_dg_alloc.realloc_fn(else_seen_stack, ncap * sizeof(int));
                         if (ns == NULL) {
                             sq_report_error(st, SQUID_ERR_NOMEM, fname, start_line, "out of memory");
                             rc = SQUID_ERR_NOMEM;
@@ -1467,7 +1467,7 @@ static int sq_sax_parse_buffer(sq_parse_state *st, const squid_file *file,
         rc = SQUID_ERR_UNCLOSED;
     }
 
-    free(else_seen_stack);
+    g_dg_alloc.free_fn(else_seen_stack);
     sbuf_kill(line_sb);
     return rc;
 }
@@ -1625,7 +1625,7 @@ static int sq_dom_attach_args(squid_node *node, const sbuf * const *args, size_t
     if (argc == 0 || args == NULL) {
         return 0;
     }
-    node->args = (sbuf **)calloc(argc, sizeof(sbuf *));
+    node->args = (sbuf **)g_dg_alloc.calloc_fn(argc, sizeof(sbuf *));
     if (node->args == NULL) {
         return -1;
     }
@@ -1636,7 +1636,7 @@ static int sq_dom_attach_args(squid_node *node, const sbuf * const *args, size_t
             for (j = 0; j < i; j++) {
                 sbuf_kill(node->args[j]);
             }
-            free(node->args);
+            g_dg_alloc.free_fn(node->args);
             node->args = NULL;
             return -1;
         }
@@ -1850,7 +1850,7 @@ static int sq_dom_on_blank(void *ctx, const squid_file *fmeta, size_t line_no)
 
 static squid_conf *sq_conf_create(int options)
 {
-    squid_conf *conf = (squid_conf *)calloc(1, sizeof(squid_conf));
+    squid_conf *conf = (squid_conf *)g_dg_alloc.calloc_fn(1, sizeof(squid_conf));
     squid_node *root;
 
     if (conf == NULL) {
@@ -2088,7 +2088,7 @@ int squid_set_directive_args(squid_conf *conf, squid_node *node,
                 sbuf_kill(node->args[i]);
             }
         }
-        free(node->args);
+        g_dg_alloc.free_fn(node->args);
     }
     node->args = staging.args;
     node->argc = staging.argc;
