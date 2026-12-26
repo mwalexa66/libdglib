@@ -68,7 +68,7 @@ static void bt_free_node_shell(btree_node *node)
     g_dg_alloc.free_fn(node);
 }
 
-static void bt_destroy_subtree(btree *bt, btree_node *node)
+static void bt_destroy_subtree(btree *bt, btree_node *node, void *ctx)
 {
     int i;
 
@@ -77,12 +77,12 @@ static void bt_destroy_subtree(btree *bt, btree_node *node)
     }
     if (!node->leaf) {
         for (i = 0; i <= node->n; i++) {
-            bt_destroy_subtree(bt, node->children[i]);
+            bt_destroy_subtree(bt, node->children[i], ctx);
         }
     }
     if (bt->free_fn != NULL) {
         for (i = 0; i < node->n; i++) {
-            bt->free_fn(node->keys[i], node->vals[i], bt->user_ctx);
+            bt->free_fn(node->keys[i], node->vals[i], ctx);
         }
     }
     bt_free_node_shell(node);
@@ -171,22 +171,25 @@ btree EXPORT *btree_init(int min_degree, btree_cmp cmp, btree_free free_fn)
     return bt;
 }
 
-void EXPORT btree_clear(btree *bt)
+void EXPORT btree_clear(btree *bt, void *user_ctx)
 {
+    void *ctx;
+
     if (bt == NULL) {
         return;
     }
-    bt_destroy_subtree(bt, bt->root);
+    ctx = (user_ctx != NULL) ? user_ctx : bt->user_ctx;
+    bt_destroy_subtree(bt, bt->root, ctx);
     bt->root = NULL;
     bt->size = 0;
 }
 
-void EXPORT btree_kill(btree *bt)
+void EXPORT btree_kill(btree *bt, void *user_ctx)
 {
     if (bt == NULL) {
         return;
     }
-    btree_clear(bt);
+    btree_clear(bt, user_ctx);
     g_dg_alloc.free_fn(bt);
 }
 

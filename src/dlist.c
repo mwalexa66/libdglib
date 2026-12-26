@@ -44,10 +44,11 @@ dlist *dlist_init(void)
 /**
  * @brief Remove and free all elements in the list, leaving it empty for reuse.
  *
- * @param l  Target doubly-linked list container (NULL-safe).
- * @param fn Optional custom destructor; if NULL, @c free() is called directly.
+ * @param l        Target doubly-linked list container (NULL-safe).
+ * @param fn       Optional custom destructor; if NULL, @c free() is called directly.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  */
-void dlist_clear(dlist *l, dlist_free fn)
+void dlist_clear(dlist *l, dlist_free fn, void *user_ctx)
 {
     dlist_node *curr;
     dlist_node *next;
@@ -62,7 +63,7 @@ void dlist_clear(dlist *l, dlist_free fn)
         curr->prev = NULL;
         curr->next = NULL;
         if (fn != NULL) {
-            fn(DLST_USERSPACE(curr), l->user_ctx);
+            fn(DLST_USERSPACE(curr), user_ctx);
         } else {
             g_dg_alloc.free_fn(curr);
         }
@@ -77,13 +78,14 @@ void dlist_clear(dlist *l, dlist_free fn)
 /**
  * @brief Clear all nodes from a doubly-linked list and free the container itself.
  *
- * @param l  Target doubly-linked list container (NULL-safe).
- * @param fn Optional custom destructor forwarded to dlist_clear().
+ * @param l        Target doubly-linked list container (NULL-safe).
+ * @param fn       Optional custom destructor forwarded to dlist_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to dlist_clear().
  */
-void dlist_kill(dlist *l, dlist_free fn)
+void dlist_kill(dlist *l, dlist_free fn, void *user_ctx)
 {
     if (l != NULL) {
-        dlist_clear(l, fn);
+        dlist_clear(l, fn, user_ctx);
         g_dg_alloc.free_fn(l);
     }
 }
@@ -570,13 +572,14 @@ static void merge_sort_nodes(dlist_node **head_ref, dlist_node **tail_ref,
 /**
  * @brief Sort the doubly-linked list in place using stable O(n log n) merge sort.
  *
- * @param l   Target doubly-linked list container.
- * @param cmp Comparator callback ordering pairs of user-space elements.
+ * @param l        Target doubly-linked list container.
+ * @param cmp      Comparator callback ordering pairs of user-space elements.
+ * @param user_ctx Opaque caller context pointer forwarded to @p cmp.
  */
-void dlist_sort(dlist *l, dlist_cmp cmp)
+void dlist_sort(dlist *l, dlist_cmp cmp, void *user_ctx)
 {
     if (l == NULL || cmp == NULL || l->size < 2) {
         return;
     }
-    merge_sort_nodes(&l->head, &l->tail, cmp, l->user_ctx);
+    merge_sort_nodes(&l->head, &l->tail, cmp, user_ctx);
 }

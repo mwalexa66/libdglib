@@ -235,7 +235,7 @@ int slist_test(int argc, char *argv[])
 
     if (load_from_filemap(lst, fm) != 0) {
         fprintf(stderr, "Error: out of memory while parsing '%s'\n", argv[1]);
-        list_kill(lst, list_freenode_cb);
+        list_kill(lst, list_freenode_cb, NULL);
         dg_mclose(fm);
         return -1;
     }
@@ -244,7 +244,7 @@ int slist_test(int argc, char *argv[])
            (unsigned long)lst->size, (unsigned long)dg_msize(fm));
 
     /* In-place O(n log n) merge sort by GUID key */
-    list_sort(lst, cmp_record_by_key);
+    list_sort(lst, cmp_record_by_key, NULL);
 
     /* Iterate sorted list and print each packed "key\0value\0\0" node */
     for (node = (const char *)list_first(lst);
@@ -256,7 +256,7 @@ int slist_test(int argc, char *argv[])
     }
 
     /* Release every intrusive node + list container, then unmap file */
-    list_kill(lst, list_freenode_cb);
+    list_kill(lst, list_freenode_cb, NULL);
     dg_mclose(fm);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;

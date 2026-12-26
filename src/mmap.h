@@ -79,7 +79,7 @@ typedef void (*mmap_free_fn)(void *ptr, void *user_ctx);
  *
  * @param fp       Destination output stream.
  * @param ptr      User-space key or value pointer to format.
- * @param user_ctx Opaque caller context pointer (@c mm->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to mmap_dump().
  */
 typedef void (*mmap_print_fn)(FILE *fp, const void *ptr, void *user_ctx);
 
@@ -153,16 +153,18 @@ multimap EXPORT *mmap_init(mmap_cmp_fn cmp, mmap_free_fn freekey, mmap_free_fn f
  * key's doubly-linked value list via @c mm->freeval (or mmap_freeval()) and each
  * key node via @c mm->freekey (or mmap_freekey()).
  *
- * @param mm Target multimap container (NULL-safe).
+ * @param mm       Target multimap container (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c freekey/@c freeval; if @c NULL, falls back to @c mm->user_ctx.
  */
-void EXPORT mmap_clear(multimap *mm);
+void EXPORT mmap_clear(multimap *mm, void *user_ctx);
 
 /**
  * @brief Destroy all keys and values in @p mm and free the container descriptor itself.
  *
- * @param mm Target multimap container (NULL-safe).
+ * @param mm       Target multimap container (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c freekey/@c freeval; if @c NULL, falls back to @c mm->user_ctx.
  */
-void EXPORT mmap_kill(multimap *mm);
+void EXPORT mmap_kill(multimap *mm, void *user_ctx);
 
 /**
  * @brief Allocate a zero-initialized @c mmap_key_node header followed by @p size key bytes.
@@ -487,9 +489,11 @@ int EXPORT mmap_height(const multimap *mm);
  * @param fp        Destination @c FILE* output stream.
  * @param print_key Optional key formatting callback, or NULL to print addresses.
  * @param print_val Optional value formatting callback, or NULL to print addresses.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_key and @p print_val (may be NULL).
  */
 void EXPORT mmap_dump(const multimap *mm, FILE *fp,
-                      mmap_print_fn print_key, mmap_print_fn print_val);
+                      mmap_print_fn print_key, mmap_print_fn print_val,
+                      void *user_ctx);
 
 #ifdef __cplusplus
 }

@@ -79,15 +79,15 @@ int main(void)
     assert(count == 5);
 
     printf("Delete a subtree...\n");
-    assert(dom_delete(t, a, NULL) == 0);
+    assert(dom_delete(t, a, NULL, NULL) == 0);
     assert(dom_size(t) == 2); /* root + b */
 
     printf("Dump...\n");
-    dom_dump(t, stdout, NULL);
+    dom_dump(t, stdout, NULL, NULL);
 
-    dom_clear(t, NULL);
+    dom_clear(t, NULL, NULL);
     assert(dom_size(t) == 0);
-    dom_kill(t, NULL);
+    dom_kill(t, NULL, NULL);
 
     dom_pool_shutdown();
 

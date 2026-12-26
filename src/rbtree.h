@@ -69,7 +69,7 @@ typedef int (*rb_visit_fn)(void *data, void *user_ctx);
  *
  * @param fp       Destination output stream.
  * @param data     User-space payload pointer of the node being printed.
- * @param user_ctx Opaque caller context pointer (@c t->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to rb_dump() / rb_dumptofile().
  */
 typedef void (*rb_print_fn)(FILE *fp, const void *data, void *user_ctx);
 
@@ -77,7 +77,7 @@ typedef void (*rb_print_fn)(FILE *fp, const void *data, void *user_ctx);
  * @brief Node destructor callback invoked by rb_clear() and rb_kill().
  *
  * @param ptr      User-space payload pointer of the node being destroyed.
- * @param user_ctx Opaque caller context pointer (@c t->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to rb_clear() / rb_kill().
  */
 typedef void (*rb_free)(void *ptr, void *user_ctx);
 
@@ -126,18 +126,20 @@ rbtree EXPORT *rb_init(rb_cmp cmp);
  * pointers. If @p fn is non-NULL, invokes `fn(RB_USERSPACE(node))` on each
  * detached node; if @p fn is NULL, frees each node block via standard @c free().
  *
- * @param t  Target Red-Black tree (NULL-safe).
- * @param fn Optional custom node destructor callback, or NULL for standard @c free().
+ * @param t        Target Red-Black tree (NULL-safe).
+ * @param fn       Optional custom node destructor callback, or NULL for standard @c free().
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT rb_clear(rbtree *t, rb_free fn);
+void EXPORT rb_clear(rbtree *t, rb_free fn, void *user_ctx);
 
 /**
  * @brief Destroy all nodes in the Red-Black tree and free the tree descriptor itself.
  *
- * @param t  Target Red-Black tree (NULL-safe).
- * @param fn Optional custom node destructor callback forwarded to rb_clear().
+ * @param t        Target Red-Black tree (NULL-safe).
+ * @param fn       Optional custom node destructor callback forwarded to rb_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT rb_kill(rbtree *t, rb_free fn);
+void EXPORT rb_kill(rbtree *t, rb_free fn, void *user_ctx);
 
 /**
  * @brief Allocate a single zero-initialized block containing an @c rb_node header
@@ -289,8 +291,9 @@ int EXPORT rb_traverse(const rbtree *t, int order, rb_visit_fn visit, void *user
  * @param t        Target Red-Black tree.
  * @param fp       Destination @c FILE* output stream.
  * @param print_fn Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  */
-void EXPORT rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn);
+void EXPORT rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn, void *user_ctx);
 
 /**
  * @brief Open a file in binary write mode and dump the Red-Black tree structure to it.
@@ -299,10 +302,12 @@ void EXPORT rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn);
  * @param filename  UTF-8/ANSI file path (takes precedence if non-NULL).
  * @param wfilename Wide-character file path used on Windows when @p filename is NULL.
  * @param print_fn  Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  * @return 0 on success, or -1 on invalid arguments, I/O open/write error, or close failure.
  */
 int EXPORT rb_dumptofile(const rbtree *t, const char *filename,
-                         const wchar_t *wfilename, rb_print_fn print_fn);
+                         const wchar_t *wfilename, rb_print_fn print_fn,
+                         void *user_ctx);
 
 #ifdef __cplusplus
 }

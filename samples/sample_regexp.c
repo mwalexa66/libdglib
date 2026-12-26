@@ -524,7 +524,7 @@ int regexp_test(int argc, char *argv[])
     re_hlink  = regexp_list_add(re_list, "html_link", g_pat_html_link, RE_CASELESS);
     re_uri    = regexp_list_add(re_list, "uri",       g_pat_uri,       0);
     if (re_latlon == NULL || re_email == NULL || re_hlink == NULL || re_uri == NULL) {
-        queue_kill(re_list, free_re_rule_cb);
+        queue_kill(re_list, free_re_rule_cb, NULL);
         return -1;
     }
     printf("Compiled regexp list queued: %lu rules (lookup \"latlon\"=%s)\n\n",
@@ -638,7 +638,7 @@ int regexp_test(int argc, char *argv[])
                 }
                 queue_freenode(item);
             }
-            queue_kill(email_q, queue_freenode_cb);
+            queue_kill(email_q, queue_freenode_cb, NULL);
             email_q = NULL;
 
             /* Email benchmark (BENCH_EMAIL_N pre-generated addresses) */
@@ -720,7 +720,7 @@ int regexp_test(int argc, char *argv[])
                 }
                 queue_freenode(tag);
             }
-            queue_kill(html_q, queue_freenode_cb);
+            queue_kill(html_q, queue_freenode_cb, NULL);
             html_q = NULL;
 
             /* HTML link + URI benchmark (BENCH_HTML_N pairs = 20,000 regex execs) */
@@ -758,7 +758,7 @@ int regexp_test(int argc, char *argv[])
     }
 
     /* Cleanly destroy the compiled regexp list queue */
-    queue_kill(re_list, free_re_rule_cb);
+    queue_kill(re_list, free_re_rule_cb, NULL);
 
     /* ======================================================================
      * PART 4: LAZY DFA ENGINE SHOWCASE (64 KB Multi-Alt Scan + ReDoS Proof)

@@ -247,7 +247,7 @@ int mmap_test(int argc, char *argv[])
     probe_key[0] = '\0';
     if (load_grouped_lines(mm, fm, probe_key, sizeof(probe_key)) != 0) {
         fprintf(stderr, "Error: out of memory while loading '%s'\n", argv[1]);
-        mmap_kill(mm);
+        mmap_kill(mm, NULL);
         dg_mclose(fm);
         return -1;
     }
@@ -283,7 +283,7 @@ int mmap_test(int argc, char *argv[])
     }
 
     /* Free all intrusive keys, child values, and container, then unmap file */
-    mmap_kill(mm);
+    mmap_kill(mm, NULL);
     dg_mclose(fm);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;

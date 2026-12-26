@@ -107,9 +107,9 @@ int main(void)
     found = lru_get_found(c, "nullv", &old);
     CHECK(found == 1 && old == NULL, "cached NULL");
 
-    lru_clear(c);
+    lru_clear(c, NULL);
     CHECK(lru_is_empty(c) == 1, "clear");
-    lru_kill(c);
+    lru_kill(c, NULL);
 
     /* second cache, no free fns, just exercise evict_n / mru/lru accessors */
     c = lru_init(2, NULL, NULL, NULL, NULL);
@@ -117,7 +117,7 @@ int main(void)
     lru_put(c, "y", "2", NULL);
     CHECK(lru_evict_n(c, 5) == 2, "evict_n");
     CHECK(lru_is_empty(c) == 1, "empty after evict_n");
-    lru_kill(c);
+    lru_kill(c, NULL);
 
     printf("LRU stress done. Failures: %d  (evicts=%d free_key=%d free_val=%d)\n",
            fails, evict_count, free_key_count, free_val_count);

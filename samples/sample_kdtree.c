@@ -177,7 +177,7 @@ static int kd_part1_aviation(void)
         ok = 0;
     }
 
-    kdtree_kill(kd);
+    kdtree_kill(kd, NULL);
     printf("Aviation spatial verification: %s\n", ok ? "OK" : "FAILED");
     return ok ? 0 : -1;
 }
@@ -232,7 +232,7 @@ static int kd_part2_box_and_ctx(void)
             double pt[2];
             int *val = (int *)malloc(sizeof(int));
             if (val == NULL) {
-                kdtree_kill(kd);
+                kdtree_kill(kd, NULL);
                 return -1;
             }
             *val = x * 10 + y;
@@ -251,7 +251,7 @@ static int kd_part2_box_and_ctx(void)
     kdtree_range_box(kd, lo, hi, kd_box_count_cb, &box_hits);
     kdtree_foreach(kd, kd_box_count_cb, &all_hits);
 
-    kdtree_kill(kd);
+    kdtree_kill(kd, NULL);
 
     printf("  10x10 grid: foreach=%lu, box([2..5]x[3..6])=%lu (expected 16), user_ctx freed=%lu\n",
            all_hits, box_hits, freed_count);
@@ -377,7 +377,7 @@ static int kd_part3_benchmark(void)
            (ms_kd_1nn > 0.0) ? (ms_brute / ms_kd_1nn) : 0.0,
            (unsigned long)mismatches);
 
-    kdtree_kill(kd);
+    kdtree_kill(kd, NULL);
     free(pts);
     return (mismatches == 0) ? 0 : -1;
 }

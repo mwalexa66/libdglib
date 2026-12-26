@@ -1443,7 +1443,7 @@ void json_freenode_cb(void *ptr, void *user_ctx)
 void json_kill(dom_tree *doc)
 {
     if (doc != NULL) {
-        dom_kill(doc, json_freenode_cb);
+        dom_kill(doc, json_freenode_cb, NULL);
     }
 }
 
@@ -1869,7 +1869,7 @@ static void json_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 void json_dump_tree(const dom_tree *doc, FILE *fp)
 {
     if (doc != NULL && fp != NULL) {
-        dom_dump(doc, fp, json_print_dom_node);
+        dom_dump(doc, fp, json_print_dom_node, NULL);
     }
 }
 

@@ -135,8 +135,8 @@ int main(void)
         dg_tsp_free(&res);
     }
 
-    dg_clear(g, free_v, free_e);
-    dg_kill(g, NULL, NULL);
+    dg_clear(g, free_v, free_e, NULL);
+    dg_kill(g, NULL, NULL, NULL);
 
     printf("\nALL DIGRAPH STRESS PASSED. Dogging God rulez 🇹🇭\n");
     return 0;

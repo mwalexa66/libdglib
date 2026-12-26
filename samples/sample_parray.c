@@ -222,7 +222,7 @@ static int demo_unpooled_walkthrough(const char *filename)
     arr->user_ctx = &ctx;
 
     if (load_sample_strings(arr, filename) != 0) {
-        parray_kill(arr, free_str_cb);
+        parray_kill(arr, free_str_cb, &ctx);
         return -1;
     }
 
@@ -247,7 +247,7 @@ static int demo_unpooled_walkthrough(const char *filename)
     (void)parray_reverse(arr);
     parray_seed(1989UL);
     (void)parray_shuffle(arr);
-    (void)parray_sort_by(arr, cmp_cstr_desc);
+    (void)parray_sort_by(arr, cmp_cstr_desc, &ctx);
     printf("Unsorted sort_by(desc): first=\"%s\", last=\"%s\"\n",
            (const char *)parray_first(arr),
            (const char *)parray_last(arr));
@@ -297,13 +297,13 @@ static int demo_unpooled_walkthrough(const char *filename)
     printf(" -> after shrink_to_fit: cap=%lu\n",
            (unsigned long)parray_capacity(arr));
 
-    parray_clear(arr, free_str_cb);
+    parray_clear(arr, free_str_cb, &ctx);
     printf("After parray_clear(): is_empty=%d | user_ctx: cmp_calls=%lu, free_calls=%lu\n\n",
            parray_is_empty(arr),
            (unsigned long)ctx.cmp_calls,
            (unsigned long)ctx.free_calls);
 
-    parray_kill(arr, NULL);
+    parray_kill(arr, NULL, NULL);
     return 0;
 }
 
@@ -347,7 +347,7 @@ static int demo_pooled_walkthrough(void)
            *(int *)parray_data(arr)[0],
            *(int *)parray_data(arr)[parray_count(arr) - 1]);
 
-    parray_kill(arr, NULL);
+    parray_kill(arr, NULL, NULL);
     return 0;
 }
 
@@ -380,7 +380,7 @@ static int run_parray_benchmark(int use_pool, double *out_ms, dg_dt_u64 *out_tic
 
         for (i = 0; i < PARRAY_BENCH_ITEMS; i++) {
             if (parray_add(arr, &keys[i], NULL) != PARRAY_OK) {
-                parray_kill(arr, NULL);
+                parray_kill(arr, NULL, NULL);
                 return -1;
             }
         }
@@ -397,7 +397,7 @@ static int run_parray_benchmark(int use_pool, double *out_ms, dg_dt_u64 *out_tic
             (void)parray_pop(arr);
         }
 
-        parray_kill(arr, NULL);
+        parray_kill(arr, NULL, NULL);
     }
 
     *out_tick_ms = dg_dt_tick_count64() - t0_ms;

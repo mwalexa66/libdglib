@@ -63,7 +63,7 @@ typedef int (*avl_visit_fn)(void *data, void *user_ctx);
  *
  * @param fp       Destination output stream.
  * @param data     User-space payload pointer of the node being printed.
- * @param user_ctx Opaque caller context pointer (@c t->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to avl_dump() / avl_dumptofile().
  */
 typedef void (*avl_print_fn)(FILE *fp, const void *data, void *user_ctx);
 
@@ -71,7 +71,7 @@ typedef void (*avl_print_fn)(FILE *fp, const void *data, void *user_ctx);
  * @brief Node destructor callback invoked by avl_clear() and avl_kill().
  *
  * @param ptr      User-space payload pointer of the node being destroyed.
- * @param user_ctx Opaque caller context pointer (@c t->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to avl_clear() / avl_kill().
  */
 typedef void (*avl_free)(void *ptr, void *user_ctx);
 
@@ -121,18 +121,20 @@ avltree EXPORT *avl_init(avl_cmp cmp);
  * (pass avl_freenode() for nodes allocated with avl_newnode(), or a custom
  * destructor for arena/pool-backed nodes). Pass NULL to unlink without freeing.
  *
- * @param t  Target AVL tree (NULL-safe).
- * @param fn Optional node destructor callback, or NULL.
+ * @param t        Target AVL tree (NULL-safe).
+ * @param fn       Optional node destructor callback, or NULL.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT avl_clear(avltree *t, avl_free fn);
+void EXPORT avl_clear(avltree *t, avl_free fn, void *user_ctx);
 
 /**
  * @brief Destroy all nodes in the AVL tree and free the tree descriptor itself.
  *
- * @param t  Target AVL tree (NULL-safe).
- * @param fn Optional node destructor callback forwarded to avl_clear().
+ * @param t        Target AVL tree (NULL-safe).
+ * @param fn       Optional node destructor callback forwarded to avl_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT avl_kill(avltree *t, avl_free fn);
+void EXPORT avl_kill(avltree *t, avl_free fn, void *user_ctx);
 
 /**
  * @brief Allocate a single zero-initialized block containing an @c avl_node header
@@ -284,8 +286,9 @@ int EXPORT avl_traverse(const avltree *t, int order, avl_visit_fn visit, void *u
  * @param t        Target AVL tree.
  * @param fp       Destination @c FILE* output stream.
  * @param print_fn Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  */
-void EXPORT avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn);
+void EXPORT avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn, void *user_ctx);
 
 /**
  * @brief Open a file in binary write mode and dump the AVL tree structure to it.
@@ -294,10 +297,12 @@ void EXPORT avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn);
  * @param filename  UTF-8/ANSI file path (takes precedence if non-NULL).
  * @param wfilename Wide-character file path used on Windows when @p filename is NULL.
  * @param print_fn  Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  * @return 0 on success, or -1 on invalid arguments, I/O open/write error, or close failure.
  */
 int EXPORT avl_dumptofile(const avltree *t, const char *filename,
-                          const wchar_t *wfilename, avl_print_fn print_fn);
+                          const wchar_t *wfilename, avl_print_fn print_fn,
+                          void *user_ctx);
 
 #ifdef __cplusplus
 }

@@ -730,10 +730,10 @@ void squid_kill(squid_conf *conf)
         return;
     }
     if (conf->index != NULL) {
-        htab_kill(conf->index, NULL, NULL);
+        htab_kill(conf->index, NULL, NULL, NULL);
     }
     if (conf->tree != NULL) {
-        dom_kill(conf->tree, squid_freenode_cb);
+        dom_kill(conf->tree, squid_freenode_cb, NULL);
     }
     if (conf->files != NULL) {
         for (i = 0; i < conf->file_count; i++) {
@@ -2179,7 +2179,7 @@ int squid_remove_node(squid_conf *conf, squid_node *node)
         }
     }
 
-    if (dom_delete(conf->tree, node, squid_freenode_cb) != 0) {
+    if (dom_delete(conf->tree, node, squid_freenode_cb, NULL) != 0) {
         return SQUID_ERR_INVALID;
     }
     return SQUID_OK;
@@ -2499,6 +2499,6 @@ static void sq_dump_print_node(FILE *fp, const void *ptr, void *user_ctx)
 void squid_dump_tree(const squid_conf *conf, FILE *fp)
 {
     if (conf != NULL && conf->tree != NULL && fp != NULL) {
-        dom_dump(conf->tree, fp, sq_dump_print_node);
+        dom_dump(conf->tree, fp, sq_dump_print_node, NULL);
     }
 }

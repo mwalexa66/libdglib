@@ -148,7 +148,7 @@ static int run_getline_pass(stack *s, const char *filename)
     display_stack(s, "Pass 1: dg_getline() stream");
 
     /* Clear every node using the intrusive deallocator adapter stack_freenode_cb */
-    stack_clear(s, stack_freenode_cb);
+    stack_clear(s, stack_freenode_cb, NULL);
     printf("Cleared stack after Pass 1 (count = %lu).\n\n", (unsigned long)s->count);
     return 0;
 }
@@ -183,7 +183,7 @@ static int run_mapline_pass(stack *s, const char *filename)
     display_stack(s, "Pass 2: dg_mapline() memory-mapped stream");
 
     /* Clear every node using the intrusive deallocator adapter stack_freenode_cb */
-    stack_clear(s, stack_freenode_cb);
+    stack_clear(s, stack_freenode_cb, NULL);
     printf("Cleared stack after Pass 2 (count = %lu).\n", (unsigned long)s->count);
     return 0;
 }
@@ -218,7 +218,7 @@ int stack_test(int argc, char *argv[])
     }
 
     /* Stack is already empty after stack_clear(); free the container itself */
-    stack_kill(s, stack_freenode_cb);
+    stack_kill(s, stack_freenode_cb, NULL);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;
     dt_us = dg_dt_tick_us64() - t0_us;

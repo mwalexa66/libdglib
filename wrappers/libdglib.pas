@@ -3106,8 +3106,8 @@ function parray_init_pooled(cmp: parray_cmp; dupes: parray_dupes): Pparray; cdec
 function parray_use_pool(arr: Pparray; use_pool: cint): cint; cdecl; external LIBDGLIB_DLL name 'parray_use_pool';
 function parray_is_pooled(arr: Pparray): cint; cdecl; external LIBDGLIB_DLL name 'parray_is_pooled';
 procedure parray_pool_shutdown; cdecl; external LIBDGLIB_DLL name 'parray_pool_shutdown';
-procedure parray_clear(arr: Pparray; free_fn: parray_free_fn); cdecl; external LIBDGLIB_DLL name 'parray_clear';
-procedure parray_kill(arr: Pparray; free_fn: parray_free_fn); cdecl; external LIBDGLIB_DLL name 'parray_kill';
+procedure parray_clear(arr: Pparray; free_fn: parray_free_fn; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'parray_clear';
+procedure parray_kill(arr: Pparray; free_fn: parray_free_fn; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'parray_kill';
 function parray_set_sorted(arr: Pparray; sorted: cint): cint; cdecl; external LIBDGLIB_DLL name 'parray_set_sorted';
 function parray_is_sorted(arr: Pparray): cint; cdecl; external LIBDGLIB_DLL name 'parray_is_sorted';
 function parray_set_dupes(arr: Pparray; dupes: parray_dupes): cint; cdecl; external LIBDGLIB_DLL name 'parray_set_dupes';
@@ -3136,7 +3136,7 @@ function parray_shuffle(arr: Pparray): cint; cdecl; external LIBDGLIB_DLL name '
 function parray_bsearch(arr: Pparray; key: Pointer; out_index: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'parray_bsearch';
 function parray_find(arr: Pparray; key: Pointer; out_index: psize_t): cint; cdecl; external LIBDGLIB_DLL name 'parray_find';
 function parray_sort(arr: Pparray): cint; cdecl; external LIBDGLIB_DLL name 'parray_sort';
-function parray_sort_by(arr: Pparray; cmp: parray_cmp): cint; cdecl; external LIBDGLIB_DLL name 'parray_sort_by';
+function parray_sort_by(arr: Pparray; cmp: parray_cmp; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'parray_sort_by';
 function parray_foreach(arr: Pparray; visit: parray_visit_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'parray_foreach';
 
 { --- bitset.h --- }
@@ -3209,8 +3209,8 @@ function dsu_foreach_root(d: Pdsu; visit: dsu_root_visit; user_ctx: Pointer): ci
 
 { --- slist.h --- }
 function list_init: Plist; cdecl; external LIBDGLIB_DLL name 'list_init';
-procedure list_clear(l: Plist; fn: list_free); cdecl; external LIBDGLIB_DLL name 'list_clear';
-procedure list_kill(l: Plist; fn: list_free); cdecl; external LIBDGLIB_DLL name 'list_kill';
+procedure list_clear(l: Plist; fn: list_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'list_clear';
+procedure list_kill(l: Plist; fn: list_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'list_kill';
 function list_push_front(l: Plist; data: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'list_push_front';
 function list_push_back(l: Plist; data: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'list_push_back';
 function list_pop_back(l: Plist): Pointer; cdecl; external LIBDGLIB_DLL name 'list_pop_back';
@@ -3223,12 +3223,12 @@ procedure list_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'list_f
 procedure list_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'list_freenode_cb';
 function list_first(l: Plist): Pointer; cdecl; external LIBDGLIB_DLL name 'list_first';
 function list_next(prev: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'list_next';
-procedure list_sort(l: Plist; cmp: list_cmp); cdecl; external LIBDGLIB_DLL name 'list_sort';
+procedure list_sort(l: Plist; cmp: list_cmp; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'list_sort';
 
 { --- dlist.h --- }
 function dlist_init: Pdlist; cdecl; external LIBDGLIB_DLL name 'dlist_init';
-procedure dlist_clear(l: Pdlist; fn: dlist_free); cdecl; external LIBDGLIB_DLL name 'dlist_clear';
-procedure dlist_kill(l: Pdlist; fn: dlist_free); cdecl; external LIBDGLIB_DLL name 'dlist_kill';
+procedure dlist_clear(l: Pdlist; fn: dlist_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dlist_clear';
+procedure dlist_kill(l: Pdlist; fn: dlist_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dlist_kill';
 function dlist_push_front(l: Pdlist; data: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dlist_push_front';
 function dlist_push_back(l: Pdlist; data: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dlist_push_back';
 function dlist_pop_front(l: Pdlist): Pointer; cdecl; external LIBDGLIB_DLL name 'dlist_pop_front';
@@ -3244,13 +3244,13 @@ function dlist_first(l: Pdlist): Pointer; cdecl; external LIBDGLIB_DLL name 'dli
 function dlist_last(l: Pdlist): Pointer; cdecl; external LIBDGLIB_DLL name 'dlist_last';
 function dlist_next(prev: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dlist_next';
 function dlist_prev(curr: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dlist_prev';
-procedure dlist_sort(l: Pdlist; cmp: dlist_cmp); cdecl; external LIBDGLIB_DLL name 'dlist_sort';
+procedure dlist_sort(l: Pdlist; cmp: dlist_cmp; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dlist_sort';
 
 { --- stack.h --- }
 function stack_init: Pstack; cdecl; external LIBDGLIB_DLL name 'stack_init';
 function stack_newnode(size: cint): Pointer; cdecl; external LIBDGLIB_DLL name 'stack_newnode';
-procedure stack_clear(q: Pstack; free_node: stack_free); cdecl; external LIBDGLIB_DLL name 'stack_clear';
-procedure stack_kill(q: Pstack; free_node: stack_free); cdecl; external LIBDGLIB_DLL name 'stack_kill';
+procedure stack_clear(q: Pstack; free_node: stack_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'stack_clear';
+procedure stack_kill(q: Pstack; free_node: stack_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'stack_kill';
 procedure stack_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'stack_freenode';
 procedure stack_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'stack_freenode_cb';
 procedure stack_push(q: Pstack; ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'stack_push';
@@ -3262,11 +3262,11 @@ function stack_next(prev: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name '
 
 { --- queue.h --- }
 function queue_init: Pqueue; cdecl; external LIBDGLIB_DLL name 'queue_init';
-procedure queue_kill(q: Pqueue; fn: queue_free); cdecl; external LIBDGLIB_DLL name 'queue_kill';
+procedure queue_kill(q: Pqueue; fn: queue_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'queue_kill';
 function queue_newnode(size: cint): Pointer; cdecl; external LIBDGLIB_DLL name 'queue_newnode';
 procedure queue_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'queue_freenode';
 procedure queue_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'queue_freenode_cb';
-procedure queue_clear(q: Pqueue; fn: queue_free); cdecl; external LIBDGLIB_DLL name 'queue_clear';
+procedure queue_clear(q: Pqueue; fn: queue_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'queue_clear';
 procedure queue_push(q: Pqueue; ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'queue_push';
 function queue_pop(q: Pqueue): Pointer; cdecl; external LIBDGLIB_DLL name 'queue_pop';
 function queue_popfirst(q: Pqueue): Pointer; cdecl; external LIBDGLIB_DLL name 'queue_popfirst';
@@ -3290,8 +3290,8 @@ function rbuf_is_full(r: Prbuf): cint; cdecl; external LIBDGLIB_DLL name 'rbuf_i
 
 { --- heap.h --- }
 function heap_init(initial_capacity: size_t; cmp: heap_cmp): Pheap; cdecl; external LIBDGLIB_DLL name 'heap_init';
-procedure heap_clear(h: Pheap; freenode: heap_free); cdecl; external LIBDGLIB_DLL name 'heap_clear';
-procedure heap_kill(h: Pheap; freenode: heap_free); cdecl; external LIBDGLIB_DLL name 'heap_kill';
+procedure heap_clear(h: Pheap; freenode: heap_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'heap_clear';
+procedure heap_kill(h: Pheap; freenode: heap_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'heap_kill';
 function heap_newnode(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'heap_newnode';
 procedure heap_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'heap_freenode';
 procedure heap_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'heap_freenode_cb';
@@ -3306,12 +3306,12 @@ function heap_is_empty(h: Pheap): cint; cdecl; external LIBDGLIB_DLL name 'heap_
 function heap_at(h: Pheap; index_: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'heap_at';
 function heap_first(h: Pheap): Pointer; cdecl; external LIBDGLIB_DLL name 'heap_first';
 function heap_next(h: Pheap; prev: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'heap_next';
-function heap_dumptofile(h: Pheap; filename: PAnsiChar; wfilename: pcwchar; print_fn: heap_print_fn): cint; cdecl; external LIBDGLIB_DLL name 'heap_dumptofile';
+function heap_dumptofile(h: Pheap; filename: PAnsiChar; wfilename: pcwchar; print_fn: heap_print_fn; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'heap_dumptofile';
 
 { --- avl.h --- }
 function avl_init(cmp: avl_cmp): Pavltree; cdecl; external LIBDGLIB_DLL name 'avl_init';
-procedure avl_clear(t: Pavltree; fn: avl_free); cdecl; external LIBDGLIB_DLL name 'avl_clear';
-procedure avl_kill(t: Pavltree; fn: avl_free); cdecl; external LIBDGLIB_DLL name 'avl_kill';
+procedure avl_clear(t: Pavltree; fn: avl_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'avl_clear';
+procedure avl_kill(t: Pavltree; fn: avl_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'avl_kill';
 function avl_newnode(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'avl_newnode';
 procedure avl_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'avl_freenode';
 procedure avl_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'avl_freenode_cb';
@@ -3325,12 +3325,12 @@ function avl_getlast(t: Pavltree): Pointer; cdecl; external LIBDGLIB_DLL name 'a
 function avl_getnext(prev: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'avl_getnext';
 function avl_getprev(curr: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'avl_getprev';
 function avl_traverse(t: Pavltree; order: cint; visit: avl_visit_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'avl_traverse';
-function avl_dumptofile(t: Pavltree; filename: PAnsiChar; wfilename: pcwchar; print_fn: avl_print_fn): cint; cdecl; external LIBDGLIB_DLL name 'avl_dumptofile';
+function avl_dumptofile(t: Pavltree; filename: PAnsiChar; wfilename: pcwchar; print_fn: avl_print_fn; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'avl_dumptofile';
 
 { --- avlset.h --- }
 function avlset_init(cmp: avlset_cmp; copy_fn: avlset_copy; free_fn: avlset_free): Pavlset; cdecl; external LIBDGLIB_DLL name 'avlset_init';
-procedure avlset_clear(s: Pavlset); cdecl; external LIBDGLIB_DLL name 'avlset_clear';
-procedure avlset_kill(s: Pavlset); cdecl; external LIBDGLIB_DLL name 'avlset_kill';
+procedure avlset_clear(s: Pavlset; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'avlset_clear';
+procedure avlset_kill(s: Pavlset; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'avlset_kill';
 function avlset_clone(s: Pavlset): Pavlset; cdecl; external LIBDGLIB_DLL name 'avlset_clone';
 function avlset_add(s: Pavlset; elem: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'avlset_add';
 function avlset_add_copy(s: Pavlset; elem: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'avlset_add_copy';
@@ -3366,8 +3366,8 @@ function avlset_update_difference(dst: Pavlset; src: Pavlset): cint; cdecl; exte
 
 { --- rbtree.h --- }
 function rb_init(cmp: rb_cmp): Prbtree; cdecl; external LIBDGLIB_DLL name 'rb_init';
-procedure rb_clear(t: Prbtree; fn: rb_free); cdecl; external LIBDGLIB_DLL name 'rb_clear';
-procedure rb_kill(t: Prbtree; fn: rb_free); cdecl; external LIBDGLIB_DLL name 'rb_kill';
+procedure rb_clear(t: Prbtree; fn: rb_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'rb_clear';
+procedure rb_kill(t: Prbtree; fn: rb_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'rb_kill';
 function rb_newnode(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'rb_newnode';
 procedure rb_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'rb_freenode';
 procedure rb_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'rb_freenode_cb';
@@ -3381,12 +3381,12 @@ function rb_getlast(t: Prbtree): Pointer; cdecl; external LIBDGLIB_DLL name 'rb_
 function rb_getnext(prev: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'rb_getnext';
 function rb_getprev(curr: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'rb_getprev';
 function rb_traverse(t: Prbtree; order: cint; visit: rb_visit_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'rb_traverse';
-function rb_dumptofile(t: Prbtree; filename: PAnsiChar; wfilename: pcwchar; print_fn: rb_print_fn): cint; cdecl; external LIBDGLIB_DLL name 'rb_dumptofile';
+function rb_dumptofile(t: Prbtree; filename: PAnsiChar; wfilename: pcwchar; print_fn: rb_print_fn; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'rb_dumptofile';
 
 { --- btree.h --- }
 function btree_init(min_degree: cint; cmp: btree_cmp; free_fn: btree_free): Pbtree; cdecl; external LIBDGLIB_DLL name 'btree_init';
-procedure btree_clear(bt: Pbtree); cdecl; external LIBDGLIB_DLL name 'btree_clear';
-procedure btree_kill(bt: Pbtree); cdecl; external LIBDGLIB_DLL name 'btree_kill';
+procedure btree_clear(bt: Pbtree; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'btree_clear';
+procedure btree_kill(bt: Pbtree; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'btree_kill';
 function btree_insert(bt: Pbtree; key: Pointer; val: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'btree_insert';
 function btree_upsert(bt: Pbtree; key: Pointer; val: Pointer; old_val_out: PPointer): cint; cdecl; external LIBDGLIB_DLL name 'btree_upsert';
 function btree_contains(bt: Pbtree; key: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'btree_contains';
@@ -3405,8 +3405,8 @@ function btree_range(bt: Pbtree; lo: Pointer; hi: Pointer; visit: btree_visit; u
 { --- skiplist.h --- }
 function skiplist_init(cmp: skiplist_cmp; free_fn: skiplist_free): Pskiplist; cdecl; external LIBDGLIB_DLL name 'skiplist_init';
 procedure skiplist_seed(sl: Pskiplist; seed: culong); cdecl; external LIBDGLIB_DLL name 'skiplist_seed';
-procedure skiplist_clear(sl: Pskiplist); cdecl; external LIBDGLIB_DLL name 'skiplist_clear';
-procedure skiplist_kill(sl: Pskiplist); cdecl; external LIBDGLIB_DLL name 'skiplist_kill';
+procedure skiplist_clear(sl: Pskiplist; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'skiplist_clear';
+procedure skiplist_kill(sl: Pskiplist; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'skiplist_kill';
 function skiplist_insert(sl: Pskiplist; key: Pointer; val: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'skiplist_insert';
 function skiplist_upsert(sl: Pskiplist; key: Pointer; val: Pointer; old_val_out: PPointer): cint; cdecl; external LIBDGLIB_DLL name 'skiplist_upsert';
 function skiplist_contains(sl: Pskiplist; key: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'skiplist_contains';
@@ -3432,8 +3432,8 @@ function skiplist_range(sl: Pskiplist; lo: Pointer; hi: Pointer; visit: skiplist
 
 { --- kdtree.h --- }
 function kdtree_init(dims: cint; free_fn: kd_free): Pkdtree; cdecl; external LIBDGLIB_DLL name 'kdtree_init';
-procedure kdtree_clear(kd: Pkdtree); cdecl; external LIBDGLIB_DLL name 'kdtree_clear';
-procedure kdtree_kill(kd: Pkdtree); cdecl; external LIBDGLIB_DLL name 'kdtree_kill';
+procedure kdtree_clear(kd: Pkdtree; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'kdtree_clear';
+procedure kdtree_kill(kd: Pkdtree; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'kdtree_kill';
 function kdtree_insert(kd: Pkdtree; coords: pcdouble; data: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'kdtree_insert';
 function kdtree_rebalance(kd: Pkdtree): cint; cdecl; external LIBDGLIB_DLL name 'kdtree_rebalance';
 function kdtree_size(kd: Pkdtree): size_t; cdecl; external LIBDGLIB_DLL name 'kdtree_size';
@@ -3457,8 +3457,8 @@ function htab_init_pooled(initial_capacity: size_t; hash_fn: htab_hash_fn; cmp_f
 function htab_use_pool(t: Phtab; use_pool: cint): cint; cdecl; external LIBDGLIB_DLL name 'htab_use_pool';
 function htab_is_pooled(t: Phtab): cint; cdecl; external LIBDGLIB_DLL name 'htab_is_pooled';
 procedure htab_pool_shutdown; cdecl; external LIBDGLIB_DLL name 'htab_pool_shutdown';
-procedure htab_clear(t: Phtab; free_key: htab_free_fn; free_val: htab_free_fn); cdecl; external LIBDGLIB_DLL name 'htab_clear';
-procedure htab_kill(t: Phtab; free_key: htab_free_fn; free_val: htab_free_fn); cdecl; external LIBDGLIB_DLL name 'htab_kill';
+procedure htab_clear(t: Phtab; free_key: htab_free_fn; free_val: htab_free_fn; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'htab_clear';
+procedure htab_kill(t: Phtab; free_key: htab_free_fn; free_val: htab_free_fn; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'htab_kill';
 function htab_insert(t: Phtab; key: Pointer; value: Pointer; old_value: PPointer): cint; cdecl; external LIBDGLIB_DLL name 'htab_insert';
 function htab_search(t: Phtab; key: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'htab_search';
 function htab_contains(t: Phtab; key: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'htab_contains';
@@ -3472,8 +3472,8 @@ function htab_capacity(t: Phtab): size_t; cdecl; external LIBDGLIB_DLL name 'hta
 
 { --- mmap.h --- }
 function mmap_init(cmp: mmap_cmp_fn; freekey: mmap_free_fn; freeval: mmap_free_fn): Pmultimap; cdecl; external LIBDGLIB_DLL name 'mmap_init';
-procedure mmap_clear(mm: Pmultimap); cdecl; external LIBDGLIB_DLL name 'mmap_clear';
-procedure mmap_kill(mm: Pmultimap); cdecl; external LIBDGLIB_DLL name 'mmap_kill';
+procedure mmap_clear(mm: Pmultimap; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'mmap_clear';
+procedure mmap_kill(mm: Pmultimap; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'mmap_kill';
 function mmap_newkey(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'mmap_newkey';
 procedure mmap_freekey(key: Pointer); cdecl; external LIBDGLIB_DLL name 'mmap_freekey';
 procedure mmap_freekey_cb(key: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'mmap_freekey_cb';
@@ -3512,8 +3512,8 @@ function mmap_height(mm: Pmultimap): cint; cdecl; external LIBDGLIB_DLL name 'mm
 function lru_init(max_entries: size_t; hash_fn: lru_hash_fn; cmp_fn: lru_cmp_fn; free_key: lru_free_fn; free_val: lru_free_fn): Plru; cdecl; external LIBDGLIB_DLL name 'lru_init';
 function lru_init_ex(max_entries: size_t; slab_blocks: size_t; hash_fn: lru_hash_fn; cmp_fn: lru_cmp_fn; free_key: lru_free_fn; free_val: lru_free_fn): Plru; cdecl; external LIBDGLIB_DLL name 'lru_init_ex';
 procedure lru_set_evict_cb(cache: Plru; on_evict: lru_evict_fn; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'lru_set_evict_cb';
-procedure lru_clear(cache: Plru); cdecl; external LIBDGLIB_DLL name 'lru_clear';
-procedure lru_kill(cache: Plru); cdecl; external LIBDGLIB_DLL name 'lru_kill';
+procedure lru_clear(cache: Plru; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'lru_clear';
+procedure lru_kill(cache: Plru; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'lru_kill';
 function lru_resize(cache: Plru; new_max_entries: size_t): cint; cdecl; external LIBDGLIB_DLL name 'lru_resize';
 function lru_put(cache: Plru; key: Pointer; value: Pointer; old_value: PPointer): cint; cdecl; external LIBDGLIB_DLL name 'lru_put';
 function lru_get(cache: Plru; key: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'lru_get';
@@ -3545,8 +3545,8 @@ procedure lru_reset_stats(cache: Plru); cdecl; external LIBDGLIB_DLL name 'lru_r
 
 { --- trie.h --- }
 function trie_init: Ptrie; cdecl; external LIBDGLIB_DLL name 'trie_init';
-procedure trie_clear(t: Ptrie; fn: trie_free); cdecl; external LIBDGLIB_DLL name 'trie_clear';
-procedure trie_kill(t: Ptrie; fn: trie_free); cdecl; external LIBDGLIB_DLL name 'trie_kill';
+procedure trie_clear(t: Ptrie; fn: trie_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'trie_clear';
+procedure trie_kill(t: Ptrie; fn: trie_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'trie_kill';
 function trie_newnode(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'trie_newnode';
 procedure trie_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'trie_freenode';
 procedure trie_freenode_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'trie_freenode_cb';
@@ -3567,8 +3567,8 @@ function trie_longest_prefix(t: Ptrie; query: PAnsiChar; match_len: psize_t): Po
 function trie_longest_prefix_mem(t: Ptrie; query: Pointer; len: size_t; match_len: psize_t): Pointer; cdecl; external LIBDGLIB_DLL name 'trie_longest_prefix_mem';
 function trie_count_prefix(t: Ptrie; prefix: PAnsiChar): size_t; cdecl; external LIBDGLIB_DLL name 'trie_count_prefix';
 function trie_count_prefix_mem(t: Ptrie; prefix: Pointer; len: size_t): size_t; cdecl; external LIBDGLIB_DLL name 'trie_count_prefix_mem';
-function trie_delete_prefix(t: Ptrie; prefix: PAnsiChar; fn: trie_free): size_t; cdecl; external LIBDGLIB_DLL name 'trie_delete_prefix';
-function trie_delete_prefix_mem(t: Ptrie; prefix: Pointer; len: size_t; fn: trie_free): size_t; cdecl; external LIBDGLIB_DLL name 'trie_delete_prefix_mem';
+function trie_delete_prefix(t: Ptrie; prefix: PAnsiChar; fn: trie_free; user_ctx: Pointer = nil): size_t; cdecl; external LIBDGLIB_DLL name 'trie_delete_prefix';
+function trie_delete_prefix_mem(t: Ptrie; prefix: Pointer; len: size_t; fn: trie_free; user_ctx: Pointer = nil): size_t; cdecl; external LIBDGLIB_DLL name 'trie_delete_prefix_mem';
 function trie_key_len(data: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'trie_key_len';
 function trie_get_key(data: Pointer; buf: PAnsiChar; buf_size: size_t): size_t; cdecl; external LIBDGLIB_DLL name 'trie_get_key';
 function trie_get_key_mem(data: Pointer; buf: Pointer; buf_size: size_t): size_t; cdecl; external LIBDGLIB_DLL name 'trie_get_key_mem';
@@ -3589,8 +3589,8 @@ function trie_max_depth(t: Ptrie): size_t; cdecl; external LIBDGLIB_DLL name 'tr
 
 { --- dom.h --- }
 function dom_init: Pdom_tree; cdecl; external LIBDGLIB_DLL name 'dom_init';
-procedure dom_clear(t: Pdom_tree; freenode: dom_free); cdecl; external LIBDGLIB_DLL name 'dom_clear';
-procedure dom_kill(t: Pdom_tree; freenode: dom_free); cdecl; external LIBDGLIB_DLL name 'dom_kill';
+procedure dom_clear(t: Pdom_tree; freenode: dom_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dom_clear';
+procedure dom_kill(t: Pdom_tree; freenode: dom_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dom_kill';
 procedure dom_pool_shutdown; cdecl; external LIBDGLIB_DLL name 'dom_pool_shutdown';
 function dom_newnode(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_newnode';
 procedure dom_freenode(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'dom_freenode';
@@ -3602,8 +3602,8 @@ function dom_insert_before(t: Pdom_tree; sibling: Pointer; new_node: Pointer): P
 function dom_insert_after(t: Pdom_tree; sibling: Pointer; new_node: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_insert_after';
 function dom_wrap_node(t: Pdom_tree; target: Pointer; new_parent: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_wrap_node';
 function dom_detach(t: Pdom_tree; node: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_detach';
-function dom_delete(t: Pdom_tree; node: Pointer; freenode: dom_free): cint; cdecl; external LIBDGLIB_DLL name 'dom_delete';
-function dom_delete_children(t: Pdom_tree; parent: Pointer; freenode: dom_free): cint; cdecl; external LIBDGLIB_DLL name 'dom_delete_children';
+function dom_delete(t: Pdom_tree; node: Pointer; freenode: dom_free; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'dom_delete';
+function dom_delete_children(t: Pdom_tree; parent: Pointer; freenode: dom_free; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'dom_delete_children';
 function dom_root(t: Pdom_tree): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_root';
 function dom_parent(node: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_parent';
 function dom_first_child(node: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_first_child';
@@ -3624,12 +3624,12 @@ function dom_find_sibling(node: Pointer; pred: dom_pred_fn; ctx: Pointer): Point
 function dom_find_ancestor(node: Pointer; pred: dom_pred_fn; ctx: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dom_find_ancestor';
 function dom_find_all(subtree_root: Pointer; pred: dom_pred_fn; ctx: Pointer; on_match: dom_visit_fn; visit_ctx: Pointer): size_t; cdecl; external LIBDGLIB_DLL name 'dom_find_all';
 function dom_traverse(subtree_root: Pointer; order: cint; visit: dom_visit_fn; user_ctx: Pointer): cint; cdecl; external LIBDGLIB_DLL name 'dom_traverse';
-function dom_dumptofile(t: Pdom_tree; filename: PAnsiChar; wfilename: pcwchar; print_fn: dom_print_fn): cint; cdecl; external LIBDGLIB_DLL name 'dom_dumptofile';
+function dom_dumptofile(t: Pdom_tree; filename: PAnsiChar; wfilename: pcwchar; print_fn: dom_print_fn; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'dom_dumptofile';
 
 { --- digraph.h --- }
 function dg_init(cmp: dg_cmp): Pdigraph; cdecl; external LIBDGLIB_DLL name 'dg_init';
-procedure dg_clear(g: Pdigraph; free_v: dg_free; free_e: dg_free); cdecl; external LIBDGLIB_DLL name 'dg_clear';
-procedure dg_kill(g: Pdigraph; free_v: dg_free; free_e: dg_free); cdecl; external LIBDGLIB_DLL name 'dg_kill';
+procedure dg_clear(g: Pdigraph; free_v: dg_free; free_e: dg_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dg_clear';
+procedure dg_kill(g: Pdigraph; free_v: dg_free; free_e: dg_free; user_ctx: Pointer = nil); cdecl; external LIBDGLIB_DLL name 'dg_kill';
 function dg_newvertex(size: size_t): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_newvertex';
 procedure dg_freevertex(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_freevertex';
 procedure dg_freevertex_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_freevertex_cb';
@@ -3638,7 +3638,7 @@ procedure dg_freeedge(ptr: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_freee
 procedure dg_freeedge_cb(ptr: Pointer; user_ctx: Pointer); cdecl; external LIBDGLIB_DLL name 'dg_freeedge_cb';
 function dg_add_vertex(g: Pdigraph; vdata: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_add_vertex';
 function dg_search(g: Pdigraph; key: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_search';
-function dg_remove_vertex(g: Pdigraph; vdata: Pointer; free_e: dg_free): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_remove_vertex';
+function dg_remove_vertex(g: Pdigraph; vdata: Pointer; free_e: dg_free; user_ctx: Pointer = nil): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_remove_vertex';
 function dg_vertex_count(g: Pdigraph): size_t; cdecl; external LIBDGLIB_DLL name 'dg_vertex_count';
 function dg_add_edge(g: Pdigraph; from_v: Pointer; to_v: Pointer; weight: cdouble; edata: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_add_edge';
 function dg_find_edge(g: Pdigraph; from_v: Pointer; to_v: Pointer): Pointer; cdecl; external LIBDGLIB_DLL name 'dg_find_edge';
@@ -3667,7 +3667,7 @@ function dg_shortest_path(g: Pdigraph; start_v: Pointer; goal_v: Pointer; out_pa
 procedure dg_path_free(path: Pdg_path); cdecl; external LIBDGLIB_DLL name 'dg_path_free';
 function dg_tsp_solve(g: Pdigraph; waypoints: PPointer; count: size_t; mode: cint; out_result: Pdg_tsp_result): cint; cdecl; external LIBDGLIB_DLL name 'dg_tsp_solve';
 procedure dg_tsp_free(res: Pdg_tsp_result); cdecl; external LIBDGLIB_DLL name 'dg_tsp_free';
-function dg_dumptofile(g: Pdigraph; filename: PAnsiChar; wfilename: pcwchar; print_v: dg_print_fn; print_e: dg_print_fn): cint; cdecl; external LIBDGLIB_DLL name 'dg_dumptofile';
+function dg_dumptofile(g: Pdigraph; filename: PAnsiChar; wfilename: pcwchar; print_v: dg_print_fn; print_e: dg_print_fn; user_ctx: Pointer = nil): cint; cdecl; external LIBDGLIB_DLL name 'dg_dumptofile';
 
 { --- dgstr.h --- }
 function dg_strend(s: PAnsiChar): PAnsiChar; cdecl; external LIBDGLIB_DLL name 'dg_strend';
@@ -4917,14 +4917,14 @@ type
   TdgStreamPrintFn = procedure(Stream: TStream; data: Pointer; user_ctx: Pointer);
 
 { --- Container Dumpers (TStream) --- }
-procedure avl_dump(t: Pavltree; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
-procedure rb_dump(t: Prbtree; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
-procedure heap_dump(h: Pheap; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
-procedure dom_dump(t: Pdom_tree; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
-procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
-procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn = nil; print_e: TdgStreamPrintFn = nil);
-procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn = nil; print_val: TdgStreamPrintFn = nil);
-procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn = nil);
+procedure avl_dump(t: Pavltree; Stream: TStream; print_fn: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure rb_dump(t: Prbtree; Stream: TStream; print_fn: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure heap_dump(h: Pheap; Stream: TStream; print_fn: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure dom_dump(t: Pdom_tree; Stream: TStream; print_fn: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn = nil; print_e: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn = nil; print_val: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
+procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn = nil; user_ctx: Pointer = nil);
 procedure dg_mat2d_dump(m: Pdg_mat2d; Stream: TStream);
 procedure dg_mat3d_dump(m: Pdg_mat3d; Stream: TStream);
 
@@ -5339,14 +5339,14 @@ begin
   DgAvlDumpRec(node^.right, Stream, depth + 1, 'R: ', print_fn, user_ctx);
 end;
 
-procedure avl_dump(t: Pavltree; Stream: TStream; print_fn: TdgStreamPrintFn);
+procedure avl_dump(t: Pavltree; Stream: TStream; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
 begin
   if (t = nil) or (Stream = nil) then Exit;
   DgStreamWriteLn(Stream, AnsiString('AVLTree (size=' + IntToStr(t^.size) + '):'));
   if t^.root = nil then
     DgStreamWriteLn(Stream, '  (empty)')
   else
-    DgAvlDumpRec(t^.root, Stream, 1, 'ROOT: ', print_fn, t^.user_ctx);
+    DgAvlDumpRec(t^.root, Stream, 1, 'ROOT: ', print_fn, user_ctx);
 end;
 
 procedure DgRbDumpRec(node: Prb_node; Stream: TStream; depth: Integer;
@@ -5363,17 +5363,17 @@ begin
   DgRbDumpRec(node^.right, Stream, depth + 1, 'R: ', print_fn, user_ctx);
 end;
 
-procedure rb_dump(t: Prbtree; Stream: TStream; print_fn: TdgStreamPrintFn);
+procedure rb_dump(t: Prbtree; Stream: TStream; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
 begin
   if (t = nil) or (Stream = nil) then Exit;
   DgStreamWriteLn(Stream, AnsiString('RBTree (size=' + IntToStr(t^.size) + '):'));
   if t^.root = nil then
     DgStreamWriteLn(Stream, '  (empty)')
   else
-    DgRbDumpRec(t^.root, Stream, 1, 'ROOT: ', print_fn, t^.user_ctx);
+    DgRbDumpRec(t^.root, Stream, 1, 'ROOT: ', print_fn, user_ctx);
 end;
 
-procedure heap_dump(h: Pheap; Stream: TStream; print_fn: TdgStreamPrintFn);
+procedure heap_dump(h: Pheap; Stream: TStream; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
 var
   i: size_t;
   node: Pheap_node;
@@ -5390,7 +5390,7 @@ begin
   begin
     node := Pheap_node(PPointer(PAnsiChar(h^.items) + i * SizeOf(Pointer))^);
     DgStreamWriteRaw(Stream, AnsiString('  [' + IntToStr(i) + '] '));
-    DgStreamPrintItem(Stream, HEAP_USERSPACE(node), h^.user_ctx, print_fn);
+    DgStreamPrintItem(Stream, HEAP_USERSPACE(node), user_ctx, print_fn);
     DgStreamWriteLn(Stream, '');
     Inc(i);
   end;
@@ -5413,23 +5413,23 @@ begin
   end;
 end;
 
-procedure dom_dump(t: Pdom_tree; Stream: TStream; print_fn: TdgStreamPrintFn);
+procedure dom_dump(t: Pdom_tree; Stream: TStream; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
 begin
   if (t = nil) or (Stream = nil) then Exit;
   DgStreamWriteLn(Stream, AnsiString('DOMTree (size=' + IntToStr(dom_size(t)) + '):'));
   if dom_root(t) = nil then
     DgStreamWriteLn(Stream, '  (empty)')
   else
-    DgDomDumpRec(dom_root(t), Stream, 1, print_fn, t^.user_ctx);
+    DgDomDumpRec(dom_root(t), Stream, 1, print_fn, user_ctx);
 end;
 
-procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: TdgStreamPrintFn);
+procedure dom_dump_subtree(subtree_root: Pointer; Stream: TStream; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
 begin
   if (subtree_root = nil) or (Stream = nil) then Exit;
-  DgDomDumpRec(subtree_root, Stream, 0, print_fn, nil);
+  DgDomDumpRec(subtree_root, Stream, 0, print_fn, user_ctx);
 end;
 
-procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn; print_e: TdgStreamPrintFn);
+procedure dg_dump(g: Pdigraph; Stream: TStream; print_v: TdgStreamPrintFn; print_e: TdgStreamPrintFn; user_ctx: Pointer);
 var
   v: Pdg_vertex;
   e: Pdg_edge;
@@ -5440,18 +5440,18 @@ begin
   while v <> nil do
   begin
     DgStreamWriteRaw(Stream, '  V[');
-    DgStreamPrintItem(Stream, DG_V_USERSPACE(v), g^.user_ctx, print_v);
+    DgStreamPrintItem(Stream, DG_V_USERSPACE(v), user_ctx, print_v);
     DgStreamWriteLn(Stream, AnsiString('] (out=' + IntToStr(v^.out_degree) + ', in=' + IntToStr(v^.in_degree) + ')'));
     e := v^.out_head;
     while e <> nil do
     begin
       DgStreamWriteRaw(Stream, '    -> [');
-      DgStreamPrintItem(Stream, DG_V_USERSPACE(e^.to_), g^.user_ctx, print_v);
+      DgStreamPrintItem(Stream, DG_V_USERSPACE(e^.to_), user_ctx, print_v);
       DgStreamWriteRaw(Stream, AnsiString('] w=' + FloatToStr(e^.weight)));
       if Assigned(print_e) then
       begin
         DgStreamWriteRaw(Stream, ' (');
-        print_e(Stream, DG_E_USERSPACE(e), g^.user_ctx);
+        print_e(Stream, DG_E_USERSPACE(e), user_ctx);
         DgStreamWriteRaw(Stream, ')');
       end;
       DgStreamWriteLn(Stream, '');
@@ -5485,14 +5485,14 @@ begin
   DgMmapDumpRec(k^.right, Stream, print_key, print_val, user_ctx);
 end;
 
-procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn; print_val: TdgStreamPrintFn);
+procedure mmap_dump(mm: Pmultimap; Stream: TStream; print_key: TdgStreamPrintFn; print_val: TdgStreamPrintFn; user_ctx: Pointer);
 begin
   if (mm = nil) or (Stream = nil) then Exit;
   DgStreamWriteLn(Stream, AnsiString('Multimap (keys=' + IntToStr(mm^.key_count) + ', vals=' + IntToStr(mm^.val_count) + '):'));
   if mm^.root = nil then
     DgStreamWriteLn(Stream, '  (empty)')
   else
-    DgMmapDumpRec(mm^.root, Stream, print_key, print_val, mm^.user_ctx);
+    DgMmapDumpRec(mm^.root, Stream, print_key, print_val, user_ctx);
 end;
 
 procedure DgTrieDumpRec(node: Ptrie_node; Stream: TStream; const prefix: AnsiString;
@@ -5520,14 +5520,14 @@ begin
   end;
 end;
 
-procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn);
+procedure trie_dump(t: Ptrie; Stream: TStream; print_fn: TdgStreamPrintFn; user_ctx: Pointer);
 begin
   if (t = nil) or (Stream = nil) then Exit;
   DgStreamWriteLn(Stream, AnsiString('Trie (size=' + IntToStr(t^.size) + '):'));
   if t^.root = nil then
     DgStreamWriteLn(Stream, '  (empty)')
   else
-    DgTrieDumpRec(t^.root, Stream, '', print_fn, t^.user_ctx);
+    DgTrieDumpRec(t^.root, Stream, '', print_fn, user_ctx);
 end;
 
 { --- Parser Stream Loaders, Serializers & Tree Dumpers --- }

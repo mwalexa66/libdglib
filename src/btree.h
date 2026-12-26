@@ -140,15 +140,17 @@ btree EXPORT *btree_init(int min_degree, btree_cmp cmp, btree_free free_fn);
 
 /**
  * @brief Remove all entries from @p bt (invoking @c free_fn if set) and keep @p bt reusable.
- * @param bt Target B-Tree (NULL-safe).
+ * @param bt       Target B-Tree (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c bt->user_ctx.
  */
-void EXPORT btree_clear(btree *bt);
+void EXPORT btree_clear(btree *bt, void *user_ctx);
 
 /**
  * @brief Destroy all entries in @p bt and free the container descriptor itself.
- * @param bt Target B-Tree (NULL-safe).
+ * @param bt       Target B-Tree (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c bt->user_ctx.
  */
-void EXPORT btree_kill(btree *bt);
+void EXPORT btree_kill(btree *bt, void *user_ctx);
 
 /* =========================================================================
  * Insertion, lookup, deletion, & metrics

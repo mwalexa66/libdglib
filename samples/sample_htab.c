@@ -270,7 +270,7 @@ static int run_htab_benchmark(int use_pool, double *out_ms, dg_dt_u64 *out_tick_
         /* Grow through prime tiers: 127 -> 257 -> 521 */
         for (i = 0; i < HTAB_BENCH_ITEMS; i++) {
             if (htab_insert(tbl, &keys[i], &keys[i], NULL) < 0) {
-                htab_kill(tbl, NULL, NULL);
+                htab_kill(tbl, NULL, NULL, NULL);
                 return -1;
             }
         }
@@ -288,7 +288,7 @@ static int run_htab_benchmark(int use_pool, double *out_ms, dg_dt_u64 *out_tick_
             (void)htab_delete(tbl, &keys[i], NULL);
         }
 
-        htab_kill(tbl, NULL, NULL);
+        htab_kill(tbl, NULL, NULL, NULL);
     }
 
     *out_tick_ms = dg_dt_tick_count64() - t0_ms;
@@ -350,7 +350,7 @@ int htab_test(int argc, char *argv[])
         rc = load_defaults(tbl, probe_key, sizeof(probe_key));
     }
     if (rc != 0) {
-        htab_kill(tbl, free_str_cb, free_str_cb);
+        htab_kill(tbl, free_str_cb, free_str_cb, &ctx);
         dg_mclose(fm);
         return -1;
     }
@@ -393,7 +393,7 @@ int htab_test(int argc, char *argv[])
         dg_strfree((char *)removed_val);
     }
 
-    htab_kill(tbl, free_str_cb, free_str_cb);
+    htab_kill(tbl, free_str_cb, free_str_cb, &ctx);
     printf("After htab_kill(): user_ctx free_calls=%lu\n\n", (unsigned long)ctx.free_calls);
 
     /* ======================================================================
@@ -428,7 +428,7 @@ int htab_test(int argc, char *argv[])
         rc = load_defaults(tbl, probe_key, sizeof(probe_key));
     }
     if (rc != 0) {
-        htab_kill(tbl, free_str_cb, free_str_cb);
+        htab_kill(tbl, free_str_cb, free_str_cb, &ctx);
         dg_mclose(fm);
         htab_pool_shutdown();
         return -1;
@@ -451,7 +451,7 @@ int htab_test(int argc, char *argv[])
            htab_is_pooled(tbl), tbl->buf_pooled, probe_key,
            (const char *)htab_search(tbl, probe_key));
 
-    htab_kill(tbl, free_str_cb, free_str_cb);
+    htab_kill(tbl, free_str_cb, free_str_cb, &ctx);
     dg_mclose(fm);
 
     /* ======================================================================

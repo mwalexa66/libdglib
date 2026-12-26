@@ -68,7 +68,7 @@ begin
       end;
 
     finally
-      stack_kill(p,stack_freenode_cb);
+      stack_kill(p, stack_freenode_cb, nil);
     end;
     ReadLn;
 end;

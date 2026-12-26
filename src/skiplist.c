@@ -126,21 +126,23 @@ void EXPORT skiplist_seed(skiplist *sl, unsigned long seed)
     sl->rng = (seed & 0xFFFFFFFFUL) ? (seed & 0xFFFFFFFFUL) : SL_DEFAULT_SEED;
 }
 
-void EXPORT skiplist_clear(skiplist *sl)
+void EXPORT skiplist_clear(skiplist *sl, void *user_ctx)
 {
     sl_node *cur;
     sl_node *nxt;
+    void *ctx;
     int i;
 
     if (sl == NULL || sl->head == NULL) {
         return;
     }
 
+    ctx = (user_ctx != NULL) ? user_ctx : sl->user_ctx;
     cur = sl->head->forward[0];
     while (cur != NULL) {
         nxt = cur->forward[0];
         if (sl->free_fn != NULL) {
-            sl->free_fn(cur->key, cur->val, sl->user_ctx);
+            sl->free_fn(cur->key, cur->val, ctx);
         }
         g_dg_alloc.free_fn(cur);
         cur = nxt;
@@ -154,12 +156,12 @@ void EXPORT skiplist_clear(skiplist *sl)
     sl->level = 1;
 }
 
-void EXPORT skiplist_kill(skiplist *sl)
+void EXPORT skiplist_kill(skiplist *sl, void *user_ctx)
 {
     if (sl == NULL) {
         return;
     }
-    skiplist_clear(sl);
+    skiplist_clear(sl, user_ctx);
     g_dg_alloc.free_fn(sl->head);
     sl->head = NULL;
     g_dg_alloc.free_fn(sl);

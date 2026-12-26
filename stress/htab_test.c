@@ -132,13 +132,13 @@ static void stress_edges(void)
 		double *v = malloc(sizeof(double));
 		*v = 42.0;
 		assert(htab_insert(t, "solo", v, &old) == 0);
-		htab_clear(t, NULL, free_val_cb);
+		htab_clear(t, NULL, free_val_cb, NULL);
 		assert(htab_size(t) == 0);
 	}
 
-	htab_kill(t, NULL, NULL);
-	htab_kill(NULL, NULL, NULL);
-	htab_clear(NULL, NULL, NULL);
+	htab_kill(t, NULL, NULL, NULL);
+	htab_kill(NULL, NULL, NULL, NULL);
+	htab_clear(NULL, NULL, NULL, NULL);
 }
 
 int main(void)
@@ -154,10 +154,10 @@ int main(void)
 	stress_insert_search_delete(t);
 
 	/* clear remaining with value free */
-	htab_clear(t, free_key_cb, free_val_cb);
+	htab_clear(t, free_key_cb, free_val_cb, NULL);
 	assert(htab_size(t) == 0);
 
-	htab_kill(t, NULL, NULL);
+	htab_kill(t, NULL, NULL, NULL);
 
 	stress_edges();
 

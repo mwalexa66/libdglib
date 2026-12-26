@@ -349,10 +349,11 @@ rbtree *rb_init(rb_cmp cmp)
 /**
  * @brief Remove all nodes from the Red-Black tree and reset it to empty for reuse.
  *
- * @param t  Target Red-Black tree (NULL-safe).
- * @param fn Optional custom node destructor callback, or NULL for standard @c free().
+ * @param t        Target Red-Black tree (NULL-safe).
+ * @param fn       Optional custom node destructor callback, or NULL for standard @c free().
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  */
-void rb_clear(rbtree *t, rb_free fn)
+void rb_clear(rbtree *t, rb_free fn, void *user_ctx)
 {
     rb_node *curr;
     rb_node *parent;
@@ -387,7 +388,7 @@ void rb_clear(rbtree *t, rb_free fn)
                 t->size--;
             }
             if (fn != NULL) {
-                fn(RB_USERSPACE(curr), t->user_ctx);
+                fn(RB_USERSPACE(curr), user_ctx);
             } else {
                 g_dg_alloc.free_fn(curr);
             }
@@ -402,13 +403,14 @@ void rb_clear(rbtree *t, rb_free fn)
 /**
  * @brief Destroy all nodes in the Red-Black tree and free the tree descriptor itself.
  *
- * @param t  Target Red-Black tree (NULL-safe).
- * @param fn Optional custom node destructor callback forwarded to rb_clear().
+ * @param t        Target Red-Black tree (NULL-safe).
+ * @param fn       Optional custom node destructor callback forwarded to rb_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to rb_clear().
  */
-void rb_kill(rbtree *t, rb_free fn)
+void rb_kill(rbtree *t, rb_free fn, void *user_ctx)
 {
     if (t != NULL) {
-        rb_clear(t, fn);
+        rb_clear(t, fn, user_ctx);
         g_dg_alloc.free_fn(t);
     }
 }
@@ -928,8 +930,9 @@ static void rb_dump_node(const rb_node *node, FILE *fp, rb_print_fn print_fn,
  * @param t        Target Red-Black tree.
  * @param fp       Destination @c FILE* output stream.
  * @param print_fn Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn.
  */
-void rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn)
+void rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn, void *user_ctx)
 {
     unsigned char branches[RB_MAX_STACK];
     size_t i;
@@ -947,7 +950,7 @@ void rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn)
         branches[i] = 0;
     }
 
-    rb_dump_node(t->root, fp, print_fn, t->user_ctx, branches, 0, 1, ' ');
+    rb_dump_node(t->root, fp, print_fn, user_ctx, branches, 0, 1, ' ');
 }
 
 /**
@@ -957,10 +960,12 @@ void rb_dump(const rbtree *t, FILE *fp, rb_print_fn print_fn)
  * @param filename  UTF-8/ANSI file path (takes precedence if non-NULL).
  * @param wfilename Wide-character file path used on Windows when @p filename is NULL.
  * @param print_fn  Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn.
  * @return 0 on success, or -1 on invalid arguments or I/O failure.
  */
 int rb_dumptofile(const rbtree *t, const char *filename,
-                  const wchar_t *wfilename, rb_print_fn print_fn)
+                  const wchar_t *wfilename, rb_print_fn print_fn,
+                  void *user_ctx)
 {
     FILE *fp;
     int rc;
@@ -985,7 +990,7 @@ int rb_dumptofile(const rbtree *t, const char *filename,
         return -1;
     }
 
-    rb_dump(t, fp, print_fn);
+    rb_dump(t, fp, print_fn, user_ctx);
     rc = ferror(fp) ? -1 : 0;
 
     if (fclose(fp) != 0) {

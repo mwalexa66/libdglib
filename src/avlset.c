@@ -43,14 +43,19 @@ static int avlset_slot_cmp(const void *a, const void *b, void *ctx)
     return s->cmp(sa->elem, sb->elem, s->user_ctx);
 }
 
+typedef struct avlset_clear_ctx {
+    avlset *set;
+    void   *user_ctx;
+} avlset_clear_ctx;
+
 /* Internal AVL destructor shim used by avlset_clear / avlset_kill */
 static void avlset_slot_free(void *ptr, void *ctx)
 {
-    avlset *s = (avlset *)ctx;
+    avlset_clear_ctx *cc = (avlset_clear_ctx *)ctx;
     avlset_slot *slot = (avlset_slot *)ptr;
     if (slot != NULL) {
-        if (s != NULL && s->free_fn != NULL) {
-            s->free_fn(slot->elem, s->user_ctx);
+        if (cc != NULL && cc->set != NULL && cc->set->free_fn != NULL) {
+            cc->set->free_fn(slot->elem, cc->user_ctx);
         }
         avl_freenode(slot);
     }
@@ -139,21 +144,29 @@ avlset EXPORT *avlset_init(avlset_cmp cmp, avlset_copy copy_fn, avlset_free free
     return s;
 }
 
-void EXPORT avlset_clear(avlset *s)
+void EXPORT avlset_clear(avlset *s, void *user_ctx)
 {
+    avlset_clear_ctx cc;
+
     if (s == NULL || s->tree == NULL) {
         return;
     }
-    avl_clear(s->tree, avlset_slot_free);
+    cc.set      = s;
+    cc.user_ctx = (user_ctx != NULL) ? user_ctx : s->user_ctx;
+    avl_clear(s->tree, avlset_slot_free, &cc);
 }
 
-void EXPORT avlset_kill(avlset *s)
+void EXPORT avlset_kill(avlset *s, void *user_ctx)
 {
+    avlset_clear_ctx cc;
+
     if (s == NULL) {
         return;
     }
     if (s->tree != NULL) {
-        avl_kill(s->tree, avlset_slot_free);
+        cc.set      = s;
+        cc.user_ctx = (user_ctx != NULL) ? user_ctx : s->user_ctx;
+        avl_kill(s->tree, avlset_slot_free, &cc);
         s->tree = NULL;
     }
     g_dg_alloc.free_fn(s);
@@ -173,7 +186,7 @@ avlset EXPORT *avlset_clone(const avlset *s)
          cur != NULL;
          cur = (avlset_slot *)avl_getnext(cur)) {
         if (avlset_insert_copied(out, cur->elem) != AVLSET_OK) {
-            avlset_kill(out);
+            avlset_kill(out, NULL);
             return NULL;
         }
     }
@@ -608,19 +621,19 @@ avlset EXPORT *avlset_union(const avlset *a, const avlset *b)
         int c = a->cmp(pa->elem, pb->elem, a->user_ctx);
         if (c < 0) {
             if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pa = (avlset_slot *)avl_getnext(pa);
         } else if (c > 0) {
             if (avlset_insert_copied(out, pb->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pb = (avlset_slot *)avl_getnext(pb);
         } else {
             if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pa = (avlset_slot *)avl_getnext(pa);
@@ -629,14 +642,14 @@ avlset EXPORT *avlset_union(const avlset *a, const avlset *b)
     }
     while (pa != NULL) {
         if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-            avlset_kill(out);
+            avlset_kill(out, NULL);
             return NULL;
         }
         pa = (avlset_slot *)avl_getnext(pa);
     }
     while (pb != NULL) {
         if (avlset_insert_copied(out, pb->elem) != AVLSET_OK) {
-            avlset_kill(out);
+            avlset_kill(out, NULL);
             return NULL;
         }
         pb = (avlset_slot *)avl_getnext(pb);
@@ -668,7 +681,7 @@ avlset EXPORT *avlset_intersection(const avlset *a, const avlset *b)
             pb = (avlset_slot *)avl_getnext(pb);
         } else {
             if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pa = (avlset_slot *)avl_getnext(pa);
@@ -698,7 +711,7 @@ avlset EXPORT *avlset_difference(const avlset *a, const avlset *b)
         int c = a->cmp(pa->elem, pb->elem, a->user_ctx);
         if (c < 0) {
             if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pa = (avlset_slot *)avl_getnext(pa);
@@ -711,7 +724,7 @@ avlset EXPORT *avlset_difference(const avlset *a, const avlset *b)
     }
     while (pa != NULL) {
         if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-            avlset_kill(out);
+            avlset_kill(out, NULL);
             return NULL;
         }
         pa = (avlset_slot *)avl_getnext(pa);
@@ -739,13 +752,13 @@ avlset EXPORT *avlset_sym_diff(const avlset *a, const avlset *b)
         int c = a->cmp(pa->elem, pb->elem, a->user_ctx);
         if (c < 0) {
             if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pa = (avlset_slot *)avl_getnext(pa);
         } else if (c > 0) {
             if (avlset_insert_copied(out, pb->elem) != AVLSET_OK) {
-                avlset_kill(out);
+                avlset_kill(out, NULL);
                 return NULL;
             }
             pb = (avlset_slot *)avl_getnext(pb);
@@ -756,14 +769,14 @@ avlset EXPORT *avlset_sym_diff(const avlset *a, const avlset *b)
     }
     while (pa != NULL) {
         if (avlset_insert_copied(out, pa->elem) != AVLSET_OK) {
-            avlset_kill(out);
+            avlset_kill(out, NULL);
             return NULL;
         }
         pa = (avlset_slot *)avl_getnext(pa);
     }
     while (pb != NULL) {
         if (avlset_insert_copied(out, pb->elem) != AVLSET_OK) {
-            avlset_kill(out);
+            avlset_kill(out, NULL);
             return NULL;
         }
         pb = (avlset_slot *)avl_getnext(pb);
@@ -849,7 +862,7 @@ int EXPORT avlset_update_difference(avlset *dst, const avlset *src)
         return AVLSET_ERR_INVALID;
     }
     if (dst == src) {
-        avlset_clear(dst);
+        avlset_clear(dst, NULL);
         return AVLSET_OK;
     }
 

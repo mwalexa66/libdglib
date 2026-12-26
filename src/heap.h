@@ -85,7 +85,7 @@ typedef int (*heap_cmp)(const void *a, const void *b, void *user_ctx);
  * @brief Element destructor callback invoked by heap_clear() and heap_kill().
  *
  * @param ptr      User-space element pointer (`HEAP_USERSPACE`).
- * @param user_ctx Opaque caller context pointer (@c h->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to heap_clear() / heap_kill().
  */
 typedef void (*heap_free)(void *ptr, void *user_ctx);
 
@@ -94,7 +94,7 @@ typedef void (*heap_free)(void *ptr, void *user_ctx);
  *
  * @param fp       Destination output stream.
  * @param data     User-space element pointer (`HEAP_USERSPACE`).
- * @param user_ctx Opaque caller context pointer (@c h->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to heap_dump() / heap_dumptofile().
  */
 typedef void (*heap_print_fn)(FILE *fp, const void *data, void *user_ctx);
 
@@ -153,15 +153,17 @@ heap EXPORT *heap_init(size_t initial_capacity, heap_cmp cmp);
  * @param h        Target binary heap (NULL-safe).
  * @param freenode Optional element destructor callback receiving user-space
  *                 pointers; if NULL, underlying node blocks are freed directly.
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode (may be NULL).
  */
-void EXPORT heap_clear(heap *h, heap_free freenode);
+void EXPORT heap_clear(heap *h, heap_free freenode, void *user_ctx);
 
 /**
  * @brief Destroy all elements in @p h and free the @c heap container itself.
  * @param h        Target binary heap (NULL-safe).
  * @param freenode Optional element destructor callback (see heap_clear()).
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode (may be NULL).
  */
-void EXPORT heap_kill(heap *h, heap_free freenode);
+void EXPORT heap_kill(heap *h, heap_free freenode, void *user_ctx);
 
 /*
  * node creation or destruction (single calloc per node + payload)
@@ -290,8 +292,9 @@ void EXPORT *heap_next(const heap *h, const void *prev);
  * @param h        Source binary heap.
  * @param fp       Destination output stream.
  * @param print_fn Optional element formatting callback (prints pointer address if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  */
-void EXPORT heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn);
+void EXPORT heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn, void *user_ctx);
 
 /**
  * @brief Write an ASCII directory-style tree diagram of @p h to a file path.
@@ -302,10 +305,11 @@ void EXPORT heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn);
  * @param filename  Narrow file path, or NULL to use @p wfilename.
  * @param wfilename Wide file path (Windows `_wfopen`), or NULL.
  * @param print_fn  Optional element formatting callback.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  * @return 0 on success, 1 on invalid arguments, or 2 on file open/write/close error.
  */
 int EXPORT heap_dumptofile(const heap *h, const char *filename, const wchar_t *wfilename,
-                           heap_print_fn print_fn);
+                           heap_print_fn print_fn, void *user_ctx);
 
 #ifdef __cplusplus
 }

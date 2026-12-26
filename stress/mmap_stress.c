@@ -118,11 +118,11 @@ static void stress_edges(void)
 	assert(mmap_key_count(mm) == 1);
 	assert(mmap_count(mm) == 1);
 
-	mmap_clear(mm);
+	mmap_clear(mm, NULL);
 	assert(mmap_is_empty(mm));
-	mmap_kill(mm);
-	mmap_kill(NULL);
-	mmap_clear(NULL);
+	mmap_kill(mm, NULL);
+	mmap_kill(NULL, NULL);
+	mmap_clear(NULL, NULL);
 }
 
 int main(void)
@@ -137,9 +137,9 @@ int main(void)
 
 	stress_basic(mm);
 
-	mmap_clear(mm);
+	mmap_clear(mm, NULL);
 	assert(mmap_is_empty(mm));
-	mmap_kill(mm);
+	mmap_kill(mm, NULL);
 
 	stress_edges();
 

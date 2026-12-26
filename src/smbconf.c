@@ -414,27 +414,27 @@ smb_conf *smb_create(void)
     }
     conf->sec_index = htab_init(32, NULL, NULL);
     if (conf->sec_index == NULL) {
-        dom_kill(conf->tree, smb_freenode_cb);
+        dom_kill(conf->tree, smb_freenode_cb, NULL);
         g_dg_alloc.free_fn(conf);
         return NULL;
     }
     root = smb_alloc_node(SMB_ROOT, 0, 0);
     if (root == NULL) {
-        htab_kill(conf->sec_index, smb_free_htab_key, NULL);
-        dom_kill(conf->tree, smb_freenode_cb);
+        htab_kill(conf->sec_index, smb_free_htab_key, NULL, NULL);
+        dom_kill(conf->tree, smb_freenode_cb, NULL);
         g_dg_alloc.free_fn(conf);
         return NULL;
     }
     if (dom_set_root(conf->tree, root) == NULL) {
         smb_freenode(root);
-        htab_kill(conf->sec_index, smb_free_htab_key, NULL);
-        dom_kill(conf->tree, smb_freenode_cb);
+        htab_kill(conf->sec_index, smb_free_htab_key, NULL, NULL);
+        dom_kill(conf->tree, smb_freenode_cb, NULL);
         g_dg_alloc.free_fn(conf);
         return NULL;
     }
     if (smb_register_file(conf, "<memory>", 0, root) == NULL) {
-        htab_kill(conf->sec_index, smb_free_htab_key, NULL);
-        dom_kill(conf->tree, smb_freenode_cb);
+        htab_kill(conf->sec_index, smb_free_htab_key, NULL, NULL);
+        dom_kill(conf->tree, smb_freenode_cb, NULL);
         g_dg_alloc.free_fn(conf);
         return NULL;
     }
@@ -449,11 +449,11 @@ void smb_kill(smb_conf *conf)
         return;
     }
     if (conf->sec_index != NULL) {
-        htab_kill(conf->sec_index, smb_free_htab_key, NULL);
+        htab_kill(conf->sec_index, smb_free_htab_key, NULL, NULL);
         conf->sec_index = NULL;
     }
     if (conf->tree != NULL) {
-        dom_kill(conf->tree, smb_freenode_cb);
+        dom_kill(conf->tree, smb_freenode_cb, NULL);
         conf->tree = NULL;
     }
     if (conf->files != NULL) {
@@ -1502,7 +1502,7 @@ smb_node *smb_ensure_section(smb_conf *conf, const char *section)
         return NULL;
     }
     if (smb_index_section(conf, sec) != SMB_OK) {
-        (void)dom_delete(conf->tree, sec, smb_freenode_cb);
+        (void)dom_delete(conf->tree, sec, smb_freenode_cb, NULL);
         return NULL;
     }
     smb_mark_dirty(conf, 0);
@@ -1671,7 +1671,7 @@ int smb_delete_param(smb_conf *conf, const char *section, const char *key)
         if (child->type == SMB_PARAM && child->name != NULL &&
             smb_canon_key_eq(sbuf_cstr(child->name), key)) {
             size_t fid = child->file_id;
-            if (dom_delete(conf->tree, child, smb_freenode_cb) == 0) {
+            if (dom_delete(conf->tree, child, smb_freenode_cb, NULL) == 0) {
                 smb_mark_dirty(conf, fid);
                 removed = 1;
             }
@@ -1704,7 +1704,7 @@ int smb_delete_section(smb_conf *conf, const char *section)
     }
 
     fid = sec->file_id;
-    (void)dom_delete(conf->tree, sec, smb_freenode_cb);
+    (void)dom_delete(conf->tree, sec, smb_freenode_cb, NULL);
     smb_mark_dirty(conf, fid);
     return SMB_OK;
 }
@@ -1944,5 +1944,5 @@ void smb_dump_tree(const smb_conf *conf, FILE *fp)
     if (conf == NULL || conf->tree == NULL || fp == NULL) {
         return;
     }
-    dom_dump(conf->tree, fp, smb_print_dom_node);
+    dom_dump(conf->tree, fp, smb_print_dom_node, NULL);
 }

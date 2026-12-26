@@ -79,8 +79,9 @@ void stack_freenode_cb(void *ptr, void *user_ctx)
  *
  * @param q         Target stack container (NULL-safe).
  * @param free_node Optional custom destructor; if NULL, @c free() is called directly.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p free_node.
  */
-void stack_clear(stack *q, stack_free free_node)
+void stack_clear(stack *q, stack_free free_node, void *user_ctx)
 {
 	stack_node *p;
 	stack_node *ptr;
@@ -94,7 +95,7 @@ void stack_clear(stack *q, stack_free free_node)
 		p = ptr;
 		ptr = ptr->next;
 		if (free_node != NULL)
-			free_node(STACK_USERSPACE(p), q->user_ctx);
+			free_node(STACK_USERSPACE(p), user_ctx);
 		else
 			g_dg_alloc.free_fn(p);
 	}
@@ -115,11 +116,12 @@ void stack_clear(stack *q, stack_free free_node)
  *
  * @param q         Target stack container (NULL-safe).
  * @param free_node Optional custom destructor forwarded to stack_clear().
+ * @param user_ctx  Opaque caller context pointer forwarded to stack_clear().
  */
-void stack_kill(stack *q, stack_free free_node)
+void stack_kill(stack *q, stack_free free_node, void *user_ctx)
 {
 	if (q) {
-		stack_clear(q, free_node);
+		stack_clear(q, free_node, user_ctx);
 		g_dg_alloc.free_fn(q);
 	}
 }

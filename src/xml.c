@@ -1987,7 +1987,7 @@ void xml_freenode_cb(void *ptr, void *user_ctx)
 void xml_kill(dom_tree *doc)
 {
     if (doc != NULL) {
-        dom_kill(doc, xml_freenode_cb);
+        dom_kill(doc, xml_freenode_cb, NULL);
     }
 }
 
@@ -2179,7 +2179,7 @@ int xml_remove_attr(dom_tree *doc, xml_node *elem, const char *name)
         return -1;
     }
 
-    return dom_delete(doc, attr, xml_freenode_cb);
+    return dom_delete(doc, attr, xml_freenode_cb, NULL);
 }
 
 /**
@@ -2619,7 +2619,7 @@ static void xml_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 void xml_dump_tree(const dom_tree *doc, FILE *fp)
 {
     if (doc != NULL && fp != NULL) {
-        dom_dump(doc, fp, xml_print_dom_node);
+        dom_dump(doc, fp, xml_print_dom_node, NULL);
     }
 }
 

@@ -221,16 +221,18 @@ void EXPORT lru_set_evict_cb(lru *cache, lru_evict_fn on_evict, void *user_ctx);
  * clears @c htab and @c dlist, and rewinds all @c mpool slabs so existing
  * memory remains warm for immediate reuse.
  *
- * @param cache Target LRU cache (NULL-safe).
+ * @param cache    Target LRU cache (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_key/@c free_val; if @c NULL, falls back to @c cache->user_ctx.
  */
-void EXPORT lru_clear(lru *cache);
+void EXPORT lru_clear(lru *cache, void *user_ctx);
 
 /**
  * @brief Destroy the LRU cache and release all entries, tables, lists, and pool slabs.
  *
- * @param cache Target LRU cache (NULL-safe).
+ * @param cache    Target LRU cache (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_key/@c free_val; if @c NULL, falls back to @c cache->user_ctx.
  */
-void EXPORT lru_kill(lru *cache);
+void EXPORT lru_kill(lru *cache, void *user_ctx);
 
 /**
  * @brief Dynamically change the maximum entry capacity of the cache.

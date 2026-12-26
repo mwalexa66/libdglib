@@ -230,7 +230,7 @@ int dlist_test(int argc, char *argv[])
 
     if (load_from_filemap(dl, fm) != 0) {
         fprintf(stderr, "Error: out of memory while parsing '%s'\n", argv[1]);
-        dlist_kill(dl, dlist_freenode_cb);
+        dlist_kill(dl, dlist_freenode_cb, NULL);
         dg_mclose(fm);
         return -1;
     }
@@ -239,7 +239,7 @@ int dlist_test(int argc, char *argv[])
            (unsigned long)dl->size, (unsigned long)dg_msize(fm));
 
     /* In-place O(n log n) merge sort relinking both prev and next pointers */
-    dlist_sort(dl, cmp_record_by_key);
+    dlist_sort(dl, cmp_record_by_key, NULL);
 
     /* Pass 1: Forward walk head-to-tail (ascending GUID order) */
     printf("=== Pass 1: Forward walk (dlist_first / dlist_next, ascending) ===\n");
@@ -262,7 +262,7 @@ int dlist_test(int argc, char *argv[])
     }
 
     /* Release every intrusive node + list container, then unmap file */
-    dlist_kill(dl, dlist_freenode_cb);
+    dlist_kill(dl, dlist_freenode_cb, NULL);
     dg_mclose(fm);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;

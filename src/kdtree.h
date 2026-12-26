@@ -142,15 +142,17 @@ kdtree EXPORT *kdtree_init(int dims, kd_free free_fn);
 
 /**
  * @brief Remove all nodes from @p kd in O(1) extra space and keep @p kd reusable.
- * @param kd Target K-D tree (NULL-safe).
+ * @param kd       Target K-D tree (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c kd->user_ctx.
  */
-void EXPORT kdtree_clear(kdtree *kd);
+void EXPORT kdtree_clear(kdtree *kd, void *user_ctx);
 
 /**
  * @brief Remove all nodes from @p kd and free the container descriptor itself.
- * @param kd Target K-D tree (NULL-safe).
+ * @param kd       Target K-D tree (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c kd->user_ctx.
  */
-void EXPORT kdtree_kill(kdtree *kd);
+void EXPORT kdtree_kill(kdtree *kd, void *user_ctx);
 
 /**
  * @brief Insert a point with @c kd->dims coordinates and associated @p data payload.

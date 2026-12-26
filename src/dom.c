@@ -392,14 +392,14 @@ dom_tree *dom_init(void)
  * @param t        Target DOM tree (NULL-safe).
  * @param freenode Optional node destructor callback (defaults to dom_freenode() if NULL).
  */
-void dom_clear(dom_tree *t, dom_free freenode)
+void dom_clear(dom_tree *t, dom_free freenode, void *user_ctx)
 {
     if (t == NULL) {
         return;
     }
 
     if (t->root != NULL) {
-        dom_free_subtree(t->root, freenode, t->user_ctx);
+        dom_free_subtree(t->root, freenode, user_ctx);
         t->root = NULL;
     }
     t->size = 0;
@@ -410,11 +410,12 @@ void dom_clear(dom_tree *t, dom_free freenode)
  *
  * @param t        Target DOM tree (NULL-safe).
  * @param freenode Optional node destructor callback (defaults to dom_freenode() if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to dom_clear().
  */
-void dom_kill(dom_tree *t, dom_free freenode)
+void dom_kill(dom_tree *t, dom_free freenode, void *user_ctx)
 {
     if (t != NULL) {
-        dom_clear(t, freenode);
+        dom_clear(t, freenode, user_ctx);
         dom_mpool_free(&g_tree_pool, t);
     }
 }
@@ -798,7 +799,7 @@ void *dom_detach(dom_tree *t, void *node)
  * @param freenode Optional node destructor callback (defaults to dom_freenode() if NULL).
  * @return 0 on success, or -1 if @p node does not belong to @p t.
  */
-int dom_delete(dom_tree *t, void *node, dom_free freenode)
+int dom_delete(dom_tree *t, void *node, dom_free freenode, void *user_ctx)
 {
     void *detached;
 
@@ -807,7 +808,7 @@ int dom_delete(dom_tree *t, void *node, dom_free freenode)
         return -1;
     }
 
-    dom_free_subtree(DOM_HEADER(detached), freenode, t->user_ctx);
+    dom_free_subtree(DOM_HEADER(detached), freenode, user_ctx);
     return 0;
 }
 
@@ -817,9 +818,10 @@ int dom_delete(dom_tree *t, void *node, dom_free freenode)
  * @param t        Target DOM tree.
  * @param parent   User-space node pointer belonging to @p t.
  * @param freenode Optional node destructor callback (defaults to dom_freenode() if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode.
  * @return 0 on success, or -1 if @p parent does not belong to @p t.
  */
-int dom_delete_children(dom_tree *t, void *parent, dom_free freenode)
+int dom_delete_children(dom_tree *t, void *parent, dom_free freenode, void *user_ctx)
 {
     dom_node *p;
     dom_node *curr;
@@ -839,7 +841,7 @@ int dom_delete_children(dom_tree *t, void *parent, dom_free freenode)
         curr->parent = NULL;
         curr->prev_sibling = NULL;
         curr->next_sibling = NULL;
-        dom_free_subtree(curr, freenode, t->user_ctx);
+        dom_free_subtree(curr, freenode, user_ctx);
         curr = next;
     }
 
@@ -1470,9 +1472,10 @@ static void dom_dump_subtree_ctx(const void *subtree_root, FILE *fp,
  * @param fp           Destination output stream.
  * @param print_fn     Optional node formatting callback (prints address if NULL).
  */
-void dom_dump_subtree(const void *subtree_root, FILE *fp, dom_print_fn print_fn)
+void dom_dump_subtree(const void *subtree_root, FILE *fp, dom_print_fn print_fn,
+                      void *user_ctx)
 {
-    dom_dump_subtree_ctx(subtree_root, fp, print_fn, NULL);
+    dom_dump_subtree_ctx(subtree_root, fp, print_fn, user_ctx);
 }
 
 /**
@@ -1481,13 +1484,14 @@ void dom_dump_subtree(const void *subtree_root, FILE *fp, dom_print_fn print_fn)
  * @param t        Source DOM tree.
  * @param fp       Destination output stream.
  * @param print_fn Optional node formatting callback (prints address if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn.
  */
-void dom_dump(const dom_tree *t, FILE *fp, dom_print_fn print_fn)
+void dom_dump(const dom_tree *t, FILE *fp, dom_print_fn print_fn, void *user_ctx)
 {
     if (t == NULL || fp == NULL) {
         return;
     }
-    dom_dump_subtree_ctx(DOM_USERSPACE(t->root), fp, print_fn, t->user_ctx);
+    dom_dump_subtree_ctx(DOM_USERSPACE(t->root), fp, print_fn, user_ctx);
 }
 
 /**
@@ -1502,7 +1506,7 @@ void dom_dump(const dom_tree *t, FILE *fp, dom_print_fn print_fn)
  * @return 0 on success, 1 on invalid arguments, or 2 on file open/write/close error.
  */
 int dom_dumptofile(const dom_tree *t, const char *filename, const wchar_t *wfilename,
-                   dom_print_fn print_fn)
+                   dom_print_fn print_fn, void *user_ctx)
 {
     FILE *fp;
     int rc;
@@ -1527,7 +1531,7 @@ int dom_dumptofile(const dom_tree *t, const char *filename, const wchar_t *wfile
         return 2;
     }
 
-    dom_dump(t, fp, print_fn);
+    dom_dump(t, fp, print_fn, user_ctx);
     rc = ferror(fp) ? 2 : 0;
 
     if (fclose(fp) != 0) {

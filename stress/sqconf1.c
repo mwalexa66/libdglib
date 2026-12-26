@@ -722,10 +722,10 @@ void squid_kill(squid_conf *conf)
         return;
     }
     if (conf->index != NULL) {
-        htab_kill(conf->index, NULL, NULL);
+        htab_kill(conf->index, NULL, NULL, NULL);
     }
     if (conf->tree != NULL) {
-        dom_kill(conf->tree, squid_freenode);
+        dom_kill(conf->tree, squid_freenode, NULL);
     }
     if (conf->files != NULL) {
         for (i = 0; i < conf->file_count; i++) {

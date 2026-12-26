@@ -97,15 +97,15 @@ int main(void)
     trie_freenode(found);
     assert(trie_size(t) == 50); /* 50 string + 1 binary - 1 */
 
-    trie_delete_prefix(t, "key1", free_payload);
+    trie_delete_prefix(t, "key1", free_payload, NULL);
     assert(trie_size(t) < 50);
 
     printf("Dump (to stdout)...\n");
-    trie_dump(t, stdout, NULL);
+    trie_dump(t, stdout, NULL, NULL);
 
-    trie_clear(t, free_payload);
+    trie_clear(t, free_payload, NULL);
     assert(trie_is_empty(t));
-    trie_kill(t, NULL);
+    trie_kill(t, NULL, NULL);
     /*trie_kill(t,NULL);
 */
     printf("ALL TRIE STRESS PASSED - insert/upsert/prefix/walk clean. Dogging God rulez 🇹🇭\n");

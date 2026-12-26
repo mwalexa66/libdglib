@@ -124,12 +124,12 @@ static void stress_edges(void)
 	*n = 42.0;
 	assert(rb_insert(t, n) == n);
 	assert(rb_size(t) == 1);
-	rb_clear(t, free_cb);
+	rb_clear(t, free_cb, NULL);
 	assert(rb_size(t) == 0);
 
-	rb_kill(t, NULL);
-	rb_kill(NULL, NULL);
-	rb_clear(NULL, NULL);
+	rb_kill(t, NULL, NULL);
+	rb_kill(NULL, NULL, NULL);
+	rb_clear(NULL, NULL, NULL);
 	rb_freenode(NULL);
 }
 
@@ -145,10 +145,10 @@ int main(void)
 
 	stress_insert_search_delete(t);
 
-	rb_clear(t, free_cb);
+	rb_clear(t, free_cb, NULL);
 	assert(rb_size(t) == 0);
 
-	rb_kill(t, NULL);
+	rb_kill(t, NULL, NULL);
 
 	stress_edges();
 

@@ -227,7 +227,7 @@ static int demo_guid_prefix_index(const char *filename)
     t->user_ctx = &ctx;
 
     if (load_guid_file(t, fm, probe_key, sizeof(probe_key)) != 0) {
-        trie_kill(t, free_payload_cb);
+        trie_kill(t, free_payload_cb, &ctx);
         dg_mclose(fm);
         return -1;
     }
@@ -298,15 +298,15 @@ static int demo_guid_prefix_index(const char *filename)
     }
 
     /* Bulk prefix prune via trie_delete_prefix() using t->user_ctx */
-    deleted_prefix = trie_delete_prefix(t, "_altocumulus58-", free_payload_cb);
+    deleted_prefix = trie_delete_prefix(t, "_altocumulus58-", free_payload_cb, &ctx);
     printf("  trie_delete_prefix(\"_altocumulus58-\") removed %lu entries (remaining=%lu).\n",
            (unsigned long)deleted_prefix, (unsigned long)trie_size(t));
 
-    trie_clear(t, free_payload_cb);
+    trie_clear(t, free_payload_cb, &ctx);
     printf("  user_ctx free_calls = %lu, is_empty = %d.\n\n",
            (unsigned long)ctx.free_calls, trie_is_empty(t));
 
-    trie_kill(t, NULL);
+    trie_kill(t, NULL, NULL);
     dg_mclose(fm);
     return 0;
 }
@@ -350,7 +350,7 @@ static int demo_routing_and_binary_keys(void)
         char *node = make_trie_str_node(routes[i].handler);
         if (node == NULL || trie_insert(router, routes[i].path, node) == NULL) {
             trie_freenode(node);
-            trie_kill(router, trie_freenode_cb);
+            trie_kill(router, trie_freenode_cb, NULL);
             return -1;
         }
     }
@@ -367,10 +367,10 @@ static int demo_routing_and_binary_keys(void)
     (void)trie_prefix_foreach(router, "/api", visit_print_entry, &prefixed_count);
 
     printf("\nASCII Trie Dump (trie_dump with user_ctx):\n");
-    trie_dump(router, stdout, print_payload_cb);
+    trie_dump(router, stdout, print_payload_cb, &ctx);
     printf("user_ctx print_calls = %lu.\n\n", (unsigned long)ctx.print_calls);
 
-    trie_kill(router, trie_freenode_cb);
+    trie_kill(router, trie_freenode_cb, NULL);
 
     /* Binary keys containing embedded 0x00 bytes */
     bin_trie = trie_init();
@@ -395,7 +395,7 @@ static int demo_routing_and_binary_keys(void)
         printf("\n");
     }
 
-    trie_kill(bin_trie, trie_freenode_cb);
+    trie_kill(bin_trie, trie_freenode_cb, NULL);
     return 0;
 }
 

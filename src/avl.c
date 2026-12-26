@@ -290,10 +290,11 @@ avltree *avl_init(avl_cmp cmp)
 /**
  * @brief Remove all nodes from the AVL tree and reset it to empty for reuse.
  *
- * @param t  Target AVL tree (NULL-safe).
- * @param fn Optional node destructor callback, or NULL to unlink without freeing.
+ * @param t        Target AVL tree (NULL-safe).
+ * @param fn       Optional node destructor callback, or NULL to unlink without freeing.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  */
-void avl_clear(avltree *t, avl_free fn)
+void avl_clear(avltree *t, avl_free fn, void *user_ctx)
 {
     avl_node *curr;
     avl_node *parent;
@@ -326,7 +327,7 @@ void avl_clear(avltree *t, avl_free fn)
                 t->size--;
             }
             if (fn != NULL) {
-                fn(AVL_USERSPACE(curr), t->user_ctx);
+                fn(AVL_USERSPACE(curr), user_ctx);
             }
             curr = parent;
         }
@@ -339,13 +340,14 @@ void avl_clear(avltree *t, avl_free fn)
 /**
  * @brief Destroy all nodes in the AVL tree and free the tree descriptor itself.
  *
- * @param t  Target AVL tree (NULL-safe).
- * @param fn Optional node destructor callback forwarded to avl_clear().
+ * @param t        Target AVL tree (NULL-safe).
+ * @param fn       Optional node destructor callback forwarded to avl_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to avl_clear().
  */
-void avl_kill(avltree *t, avl_free fn)
+void avl_kill(avltree *t, avl_free fn, void *user_ctx)
 {
     if (t != NULL) {
-        avl_clear(t, fn);
+        avl_clear(t, fn, user_ctx);
         g_dg_alloc.free_fn(t);
     }
 }
@@ -859,8 +861,9 @@ static void avl_dump_rec(const avl_node *node, FILE *fp, avl_print_fn print_fn,
  * @param t        Target AVL tree.
  * @param fp       Destination @c FILE* output stream.
  * @param print_fn Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn.
  */
-void avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn)
+void avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn, void *user_ctx)
 {
     unsigned char branches[AVL_MAX_DUMP_DEPTH];
     size_t i;
@@ -878,7 +881,7 @@ void avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn)
         branches[i] = 0;
     }
 
-    avl_dump_rec(t->root, fp, print_fn, t->user_ctx, branches, 0, 0, 1);
+    avl_dump_rec(t->root, fp, print_fn, user_ctx, branches, 0, 0, 1);
 }
 
 /**
@@ -888,10 +891,12 @@ void avl_dump(const avltree *t, FILE *fp, avl_print_fn print_fn)
  * @param filename  UTF-8/ANSI file path (takes precedence if non-NULL).
  * @param wfilename Wide-character file path used on Windows when @p filename is NULL.
  * @param print_fn  Optional payload formatting callback, or NULL to print addresses.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn.
  * @return 0 on success, or -1 on invalid arguments or I/O failure.
  */
 int avl_dumptofile(const avltree *t, const char *filename,
-                   const wchar_t *wfilename, avl_print_fn print_fn)
+                   const wchar_t *wfilename, avl_print_fn print_fn,
+                   void *user_ctx)
 {
     FILE *fp;
     int rc;
@@ -916,7 +921,7 @@ int avl_dumptofile(const avltree *t, const char *filename,
         return -1;
     }
 
-    avl_dump(t, fp, print_fn);
+    avl_dump(t, fp, print_fn, user_ctx);
     rc = ferror(fp) ? -1 : 0;
 
     if (fclose(fp) != 0) {

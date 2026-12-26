@@ -856,10 +856,10 @@ void httpd_kill(httpd_conf *conf)
         return;
     }
     if (conf->index != NULL) {
-        htab_kill(conf->index, NULL, NULL);
+        htab_kill(conf->index, NULL, NULL, NULL);
     }
     if (conf->tree != NULL) {
-        dom_kill(conf->tree, httpd_freenode_cb);
+        dom_kill(conf->tree, httpd_freenode_cb, NULL);
     }
     if (conf->files != NULL) {
         for (i = 0; i < conf->file_count; i++) {
@@ -2341,7 +2341,7 @@ int httpd_remove_node(httpd_conf *conf, httpd_node *node)
         return HTTPD_ERR_INVALID;
     }
     hc_unindex_subtree(conf, node);
-    dom_delete(conf->tree, node, httpd_freenode_cb);
+    dom_delete(conf->tree, node, httpd_freenode_cb, NULL);
     return HTTPD_OK;
 }
 
@@ -2637,6 +2637,6 @@ static void hc_dump_print_node(FILE *fp, const void *ptr, void *user_ctx)
 void httpd_dump_tree(const httpd_conf *conf, FILE *fp)
 {
     if (conf != NULL && conf->tree != NULL && fp != NULL) {
-        dom_dump(conf->tree, fp, hc_dump_print_node);
+        dom_dump(conf->tree, fp, hc_dump_print_node, NULL);
     }
 }

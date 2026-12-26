@@ -255,7 +255,7 @@ static int demo_intrusive_avl_with_mpool(void)
     node_pool = mpool_init(sizeof(avl_node) + sizeof(pooled_rec), 16);
     tree = avl_init(cmp_pooled_rec);
     if (node_pool == NULL || tree == NULL) {
-        avl_kill(tree, NULL);
+        avl_kill(tree, NULL, NULL);
         mpool_kill(node_pool);
         return -1;
     }
@@ -269,7 +269,7 @@ static int demo_intrusive_avl_with_mpool(void)
             if (rec != NULL) {
                 mpool_free(node_pool, AVL_HEADER(rec));
             }
-            avl_kill(tree, NULL);
+            avl_kill(tree, NULL, NULL);
             mpool_kill(node_pool);
             return -1;
         }
@@ -288,7 +288,7 @@ static int demo_intrusive_avl_with_mpool(void)
     }
 
     /* Mode A: Per-node recycling via avl_clear() + tree->user_ctx callback */
-    avl_clear(tree, free_pooled_avl_node);
+    avl_clear(tree, free_pooled_avl_node, node_pool);
     printf("After avl_clear(tree, free_pooled_avl_node): tree_size=%lu, pool active=%lu.\n",
            (unsigned long)avl_size(tree),
            (unsigned long)mpool_active_count(node_pool));
@@ -300,13 +300,13 @@ static int demo_intrusive_avl_with_mpool(void)
             (void)avl_insert(tree, rec);
         }
     }
-    avl_clear(tree, NULL);   /* Unlinks nodes without calling free() */
+    avl_clear(tree, NULL, NULL);   /* Unlinks nodes without calling free() */
     mpool_clear(node_pool);  /* Reclaims every slab slot in O(chunks) */
     printf("After bulk avl_clear(NULL) + mpool_clear() : tree_size=%lu, pool active=%lu.\n\n",
            (unsigned long)avl_size(tree),
            (unsigned long)mpool_active_count(node_pool));
 
-    avl_kill(tree, NULL);
+    avl_kill(tree, NULL, NULL);
     mpool_kill(node_pool);
     return 0;
 }

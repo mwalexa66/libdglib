@@ -536,7 +536,7 @@ void netrc_freenode_cb(void *ptr, void *user_ctx)
 void netrc_kill(dom_tree *doc)
 {
     if (doc != NULL) {
-        dom_kill(doc, netrc_freenode_cb);
+        dom_kill(doc, netrc_freenode_cb, NULL);
     }
 }
 
@@ -791,7 +791,7 @@ dom_tree *netrc_parse_str(const char *src, size_t len, int options, netrc_error 
 
     root = netrc_new_root();
     if (root == NULL) {
-        dom_kill(p.doc, NULL);
+        dom_kill(p.doc, NULL, NULL);
         netrc_set_error(err, NETRC_ERR_NOMEM, 1, 1, "out of memory");
         return NULL;
     }
@@ -1168,7 +1168,7 @@ int netrc_remove_machine(dom_tree *doc, const char *hostname)
         return -1;
     }
 
-    return dom_delete(doc, m, netrc_freenode_cb);
+    return dom_delete(doc, m, netrc_freenode_cb, NULL);
 }
 
 /****************************************************************************
@@ -1417,13 +1417,10 @@ int netrc_save_file(const dom_tree *doc, const char *filename,
     return rc;
 }
 
-static int g_dump_mask_secrets = 1;
-
 static void netrc_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 {
     const netrc_node *n = (const netrc_node *)ptr;
-
-    (void)user_ctx;
+    int mask_secrets = (user_ctx != NULL) ? (*(const int *)user_ctx) : 1;
 
     switch (n->type) {
         case NETRC_ROOT:
@@ -1447,14 +1444,14 @@ static void netrc_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
             break;
         case NETRC_PASSWORD:
             fprintf(fp, "[PASSWORD] %s",
-                    g_dump_mask_secrets ? "********" : (n->value ? sbuf_cstr(n->value) : ""));
+                    mask_secrets ? "********" : (n->value ? sbuf_cstr(n->value) : ""));
             if (n->inline_comment != NULL) {
                 fprintf(fp, " #%s", sbuf_cstr(n->inline_comment));
             }
             break;
         case NETRC_ACCOUNT:
             fprintf(fp, "[ACCOUNT] %s",
-                    g_dump_mask_secrets ? "********" : (n->value ? sbuf_cstr(n->value) : ""));
+                    mask_secrets ? "********" : (n->value ? sbuf_cstr(n->value) : ""));
             if (n->inline_comment != NULL) {
                 fprintf(fp, " #%s", sbuf_cstr(n->inline_comment));
             }
@@ -1475,14 +1472,12 @@ static void netrc_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 
 void netrc_dump_tree(const dom_tree *doc, FILE *fp, int mask_secrets)
 {
-    int prev_mask;
+    int mask_flag;
 
     if (doc == NULL || fp == NULL) {
         return;
     }
 
-    prev_mask = g_dump_mask_secrets;
-    g_dump_mask_secrets = mask_secrets ? 1 : 0;
-    dom_dump(doc, fp, netrc_print_dom_node);
-    g_dump_mask_secrets = prev_mask;
+    mask_flag = mask_secrets ? 1 : 0;
+    dom_dump(doc, fp, netrc_print_dom_node, &mask_flag);
 }

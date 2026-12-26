@@ -439,7 +439,7 @@ static int exercise_graph_primitives(digraph *g)
         dg_freeedge(tmp_e1);
     }
     /* Remove vertex and let dg_remove_vertex clean up remaining incident edges */
-    if (dg_remove_vertex(g, tmp_v, dg_freeedge_cb) == tmp_v) {
+    if (dg_remove_vertex(g, tmp_v, dg_freeedge_cb, NULL) == tmp_v) {
         dg_freevertex(tmp_v);
     }
     printf("After temporary fix add/remove: %lu waypoints, %lu airway legs.\n",
@@ -447,7 +447,7 @@ static int exercise_graph_primitives(digraph *g)
            (unsigned long)dg_edge_count(g));
 
     /* Dump full graph to a temporary file via dg_dumptofile() and clean it up */
-    if (dg_dumptofile(g, dump_path, NULL, print_wp_cb, print_leg_cb) == 0) {
+    if (dg_dumptofile(g, dump_path, NULL, print_wp_cb, print_leg_cb, g->user_ctx) == 0) {
         printf("dg_dumptofile() wrote adjacency listing cleanly (verified & removed temp file).\n\n");
         (void)remove(dump_path);
     } else {
@@ -697,7 +697,7 @@ static int run_guid_file_graph_test(const char *filename)
         } else {
             line_buf = dg_strndup((const char *)ptr, line_len);
             if (line_buf == NULL) {
-                dg_kill(g, dg_freevertex_cb, dg_freeedge_cb);
+                dg_kill(g, dg_freevertex_cb, dg_freeedge_cb, NULL);
                 dg_mclose(fm);
                 return -1;
             }
@@ -709,7 +709,7 @@ static int run_guid_file_graph_test(const char *filename)
             dg_strfree(line_buf);
         }
         if (rc < 0) {
-            dg_kill(g, dg_freevertex_cb, dg_freeedge_cb);
+            dg_kill(g, dg_freevertex_cb, dg_freeedge_cb, NULL);
             dg_mclose(fm);
             return -1;
         }
@@ -726,7 +726,7 @@ static int run_guid_file_graph_test(const char *filename)
             void *e = dg_newedge(0);
             if (e == NULL || dg_add_edge(g, prev_v, curr_v, 10.0, e) == NULL) {
                 dg_freeedge(e);
-                dg_kill(g, dg_freevertex_cb, dg_freeedge_cb);
+                dg_kill(g, dg_freevertex_cb, dg_freeedge_cb, NULL);
                 dg_mclose(fm);
                 return -1;
             }
@@ -744,7 +744,7 @@ static int run_guid_file_graph_test(const char *filename)
     }
 
     printf("\n=== Step 6: GUID File Graph Test (%s) ===\n", filename);
-    dg_dump(g, stdout, print_guid_vertex, NULL);
+    dg_dump(g, stdout, print_guid_vertex, NULL, NULL);
 
     if (last_v != NULL) {
         const char *target_guid = (const char *)last_v;
@@ -763,8 +763,8 @@ static int run_guid_file_graph_test(const char *filename)
         }
     }
 
-    dg_clear(g, dg_freevertex_cb, dg_freeedge_cb);
-    dg_kill(g, NULL, NULL);
+    dg_clear(g, dg_freevertex_cb, dg_freeedge_cb, NULL);
+    dg_kill(g, NULL, NULL, NULL);
     dg_mclose(fm);
     return 0;
 }
@@ -793,7 +793,7 @@ int digraph_test(int argc, char *argv[])
 
     if (build_thailand_airspace(g) != 0) {
         fprintf(stderr, "Error: failed to construct Thailand airway network\n");
-        dg_kill(g, dg_freevertex_cb, dg_freeedge_cb);
+        dg_kill(g, dg_freevertex_cb, dg_freeedge_cb, NULL);
         return -1;
     }
 
@@ -808,8 +808,8 @@ int digraph_test(int argc, char *argv[])
            (unsigned long)ctx.print_e_calls);
 
     /* Clear then kill to exercise both teardown routines cleanly */
-    dg_clear(g, dg_freevertex_cb, dg_freeedge_cb);
-    dg_kill(g, NULL, NULL);
+    dg_clear(g, dg_freevertex_cb, dg_freeedge_cb, NULL);
+    dg_kill(g, NULL, NULL, NULL);
 
     /* Optional Part 2: run GUID file graph test if a path was passed in argv[1] */
     if (rc == 0 && argc >= 2 && argv[1] != NULL && argv[1][0] != '\0') {

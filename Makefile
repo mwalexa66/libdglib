@@ -55,7 +55,7 @@ help:
 	@echo Top-level targets:
 	@echo   all      Build platform shared lib (DLL on Windows, .so on POSIX) and static lib
 	@echo   dll      Build Windows DLL (lib/libdglib.dll + lib/libdglib_def.def)
-	@echo   so       Build POSIX/Linux shared library (lib/libdglib.so.1.3.1.0)
+	@echo   so       Build POSIX/Linux shared library (lib/libdglib.so.1.3.1.2)
 	@echo   static   Build static library (lib/libdglib_static.a)
 	@echo   release  Build in release mode (-O2)
 	@echo   debug    Build in debug mode (-g3 -O0)

@@ -82,9 +82,9 @@ int main(void)
     assert(parray_use_pool(a, 0) == PARRAY_OK);
 
     printf("Clear / kill...\n");
-    parray_clear(a, free_item);
+    parray_clear(a, free_item, NULL);
     assert(parray_is_empty(a));
-    parray_kill(a, NULL);
+    parray_kill(a, NULL, NULL);
 
     /* pooled instance */
     a = parray_init_pooled(NULL, PARRAY_DUP_ACCEPT);
@@ -94,7 +94,7 @@ int main(void)
         it->val = i;
         parray_add(a, it, NULL);
     }
-    parray_kill(a, free_item);
+    parray_kill(a, free_item, NULL);
 
     parray_pool_shutdown();
 

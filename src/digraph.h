@@ -122,7 +122,7 @@ typedef int (*dg_cmp)(const void *a, const void *b, void *user_ctx);
  * @brief Destructor callback for vertex or edge user-space payloads.
  *
  * @param ptr      User-space pointer (`DG_V_USERSPACE` or `DG_E_USERSPACE`) to release.
- * @param user_ctx Opaque caller context pointer from @c digraph::user_ctx.
+ * @param user_ctx Opaque caller context pointer passed to dg_clear() / dg_kill() / dg_remove_vertex().
  */
 typedef void (*dg_free)(void *ptr, void *user_ctx);
 
@@ -131,7 +131,7 @@ typedef void (*dg_free)(void *ptr, void *user_ctx);
  *
  * @param fp       Destination output stream.
  * @param data     User-space vertex or edge payload pointer.
- * @param user_ctx Opaque caller context pointer from @c digraph::user_ctx.
+ * @param user_ctx Opaque caller context pointer passed to dg_dump() / dg_dumptofile().
  */
 typedef void (*dg_print_fn)(FILE *fp, const void *data, void *user_ctx);
 
@@ -229,20 +229,22 @@ digraph EXPORT *dg_init(dg_cmp cmp);
  * If @p free_v or @p free_e is non-NULL, it is invoked on each vertex or edge
  * user-space pointer; if NULL, the underlying intrusive block is freed via @c free().
  *
- * @param g      Target directed graph (NULL-safe).
- * @param free_v Optional vertex destructor callback (e.g. dg_freevertex()).
- * @param free_e Optional edge destructor callback (e.g. dg_freeedge()).
+ * @param g        Target directed graph (NULL-safe).
+ * @param free_v   Optional vertex destructor callback (e.g. dg_freevertex()).
+ * @param free_e   Optional edge destructor callback (e.g. dg_freeedge()).
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_v and @p free_e (may be NULL).
  */
-void EXPORT dg_clear(digraph *g, dg_free free_v, dg_free free_e);
+void EXPORT dg_clear(digraph *g, dg_free free_v, dg_free free_e, void *user_ctx);
 
 /**
  * @brief Clear all vertices and edges and free the @c digraph container itself.
  *
- * @param g      Target directed graph (NULL-safe).
- * @param free_v Optional vertex destructor callback (falls back to @c free() if NULL).
- * @param free_e Optional edge destructor callback (falls back to @c free() if NULL).
+ * @param g        Target directed graph (NULL-safe).
+ * @param free_v   Optional vertex destructor callback (falls back to @c free() if NULL).
+ * @param free_e   Optional edge destructor callback (falls back to @c free() if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_v and @p free_e (may be NULL).
  */
-void EXPORT dg_kill(digraph *g, dg_free free_v, dg_free free_e);
+void EXPORT dg_kill(digraph *g, dg_free free_v, dg_free free_e, void *user_ctx);
 
 /**
  * @brief Allocate a zero-initialized intrusive vertex header plus @p size payload bytes.
@@ -313,12 +315,13 @@ void EXPORT *dg_search(const digraph *g, const void *key);
  *
  * Updates dense vertex indices for remaining vertices in O(V + deg).
  *
- * @param g      Target directed graph.
- * @param vdata  User-space pointer of a vertex belonging to @p g.
- * @param free_e Optional destructor invoked on each unlinked incident edge's user pointer.
+ * @param g        Target directed graph.
+ * @param vdata    User-space pointer of a vertex belonging to @p g.
+ * @param free_e   Optional destructor invoked on each unlinked incident edge's user pointer.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_e (may be NULL).
  * @return Unlinked @p vdata pointer on success, or NULL if @p vdata does not belong to @p g.
  */
-void EXPORT *dg_remove_vertex(digraph *g, void *vdata, dg_free free_e);
+void EXPORT *dg_remove_vertex(digraph *g, void *vdata, dg_free free_e, void *user_ctx);
 
 /**
  * @brief Return the total number of vertices currently in @p g.
@@ -576,12 +579,14 @@ void EXPORT dg_tsp_free(dg_tsp_result *res);
 /**
  * @brief Render an ASCII adjacency listing of @p g to @p fp.
  *
- * @param g       Source directed graph.
- * @param fp      Destination output stream.
- * @param print_v Optional vertex print callback (prints pointer address if NULL).
- * @param print_e Optional edge print callback (prints weight only if NULL).
+ * @param g        Source directed graph.
+ * @param fp       Destination output stream.
+ * @param print_v  Optional vertex print callback (prints pointer address if NULL).
+ * @param print_e  Optional edge print callback (prints weight only if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_v and @p print_e (may be NULL).
  */
-void EXPORT dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_e);
+void EXPORT dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_e,
+                    void *user_ctx);
 
 /**
  * @brief Write an ASCII adjacency listing of @p g to a file path (ANSI or UTF-16LE).
@@ -593,10 +598,11 @@ void EXPORT dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn
  * @param wfilename Wide file path (Windows `_wfopen`), or NULL.
  * @param print_v   Optional vertex print callback.
  * @param print_e   Optional edge print callback.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_v and @p print_e (may be NULL).
  * @return 0 on success, or -1 on invalid arguments or file I/O failure.
  */
 int EXPORT dg_dumptofile(const digraph *g, const char *filename, const wchar_t *wfilename,
-                         dg_print_fn print_v, dg_print_fn print_e);
+                         dg_print_fn print_v, dg_print_fn print_e, void *user_ctx);
 
 #ifdef __cplusplus
 }

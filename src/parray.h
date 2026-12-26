@@ -80,7 +80,7 @@ typedef int (*parray_cmp)(const void *a, const void *b, void *user_ctx);
  * @brief Element destructor callback used by parray_clear() and parray_kill().
  *
  * @param item     Pointer stored in the array slot being cleared.
- * @param user_ctx Opaque caller context pointer from @c parray::user_ctx.
+ * @param user_ctx Opaque caller context pointer passed to parray_clear() / parray_kill().
  */
 typedef void (*parray_free_fn)(void *item, void *user_ctx);
 
@@ -173,18 +173,20 @@ void EXPORT parray_pool_shutdown(void);
  *
  * Leaves the container empty and ready for reuse.
  *
- * @param arr     Target pointer array.
- * @param free_fn Optional destructor invoked on each stored pointer before removal.
+ * @param arr      Target pointer array.
+ * @param free_fn  Optional destructor invoked on each stored pointer before removal.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_fn (may be NULL).
  */
-void EXPORT parray_clear(parray *arr, parray_free_fn free_fn);
+void EXPORT parray_clear(parray *arr, parray_free_fn free_fn, void *user_ctx);
 
 /**
  * @brief Clear all elements and destroy the pointer array container.
  *
- * @param arr     Target pointer array (NULL-safe).
- * @param free_fn Optional destructor invoked on each stored pointer before freeing.
+ * @param arr      Target pointer array (NULL-safe).
+ * @param free_fn  Optional destructor invoked on each stored pointer before freeing.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_fn (may be NULL).
  */
-void EXPORT parray_kill(parray *arr, parray_free_fn free_fn);
+void EXPORT parray_kill(parray *arr, parray_free_fn free_fn, void *user_ctx);
 
 /**
  * @brief Enable or disable sorted mode (Delphi TStringList Sorted behavior).
@@ -485,11 +487,12 @@ int EXPORT parray_sort(parray *arr);
  * Disallowed if @p arr is currently locked to a primary sort order (unless
  * @p cmp matches @p arr->cmp).
  *
- * @param arr Target pointer array.
- * @param cmp Comparator function to order elements.
+ * @param arr      Target pointer array.
+ * @param cmp      Comparator function to order elements.
+ * @param user_ctx Opaque caller context pointer forwarded to @p cmp (may be NULL).
  * @return PARRAY_OK on success, PARRAY_ESORTED if locked to another comparator, or PARRAY_ERR.
  */
-int EXPORT parray_sort_by(parray *arr, parray_cmp cmp);
+int EXPORT parray_sort_by(parray *arr, parray_cmp cmp, void *user_ctx);
 
 /**
  * @brief Iterate over every pointer in index order [0 .. count - 1].

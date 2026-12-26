@@ -147,15 +147,17 @@ void EXPORT skiplist_seed(skiplist *sl, unsigned long seed);
 
 /**
  * @brief Remove all entries from @p sl (invoking @c free_fn if set) and keep @p sl reusable.
- * @param sl Target skip list (NULL-safe).
+ * @param sl       Target skip list (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c sl->user_ctx.
  */
-void EXPORT skiplist_clear(skiplist *sl);
+void EXPORT skiplist_clear(skiplist *sl, void *user_ctx);
 
 /**
  * @brief Destroy all entries in @p sl and free the skip list descriptor itself.
- * @param sl Target skip list (NULL-safe).
+ * @param sl       Target skip list (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c sl->user_ctx.
  */
-void EXPORT skiplist_kill(skiplist *sl);
+void EXPORT skiplist_kill(skiplist *sl, void *user_ctx);
 
 /* =========================================================================
  * Core insertion, lookup, deletion, & metrics

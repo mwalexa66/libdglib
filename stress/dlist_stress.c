@@ -188,7 +188,7 @@ static void stress_sort(dlist *l)
 		dlist_push_back(l, d);
 	}
 
-	dlist_sort(l, cmp_double);
+	dlist_sort(l, cmp_double, NULL);
 
 	prev = -1e300;
 	for (item = dlist_first(l); item != NULL; item = dlist_next(item))
@@ -206,7 +206,7 @@ static void stress_sort(dlist *l)
 		item = dlist_prev(item);
 	}
 
-	dlist_clear(l, freenode_cb);
+	dlist_clear(l, freenode_cb, NULL);
 	assert(l->size == 0);
 
 	printf("Sort strings...\n");
@@ -217,7 +217,7 @@ static void stress_sort(dlist *l)
 		strcpy(s, strings[(i * 13) % N]);
 		dlist_push_front(l, s);
 	}
-	dlist_sort(l, cmp_string);
+	dlist_sort(l, cmp_string, NULL);
 
 	item = dlist_first(l);
 	while (item && dlist_next(item))
@@ -226,7 +226,7 @@ static void stress_sort(dlist *l)
 		item = dlist_next(item);
 	}
 
-	dlist_clear(l, freenode_cb);
+	dlist_clear(l, freenode_cb, NULL);
 }
 
 static void stress_edges(void)
@@ -252,8 +252,8 @@ static void stress_edges(void)
 	assert(dlist_insert_after(l, NULL, NULL) == NULL);
 	assert(dlist_delete_next(l, NULL, NULL) == NULL);
 	assert(dlist_remove(l, NULL) == NULL);
-	dlist_sort(l, NULL);
-	dlist_sort(NULL, cmp_double);
+	dlist_sort(l, NULL, NULL);
+	dlist_sort(NULL, cmp_double, NULL);
 
 	n = dlist_newnode(16);
 	assert(n);
@@ -262,10 +262,10 @@ static void stress_edges(void)
 	assert(dlist_remove(l, n) == n);
 	dlist_freenode(n);
 
-	dlist_clear(l, NULL);
-	dlist_kill(l, NULL);
-	dlist_kill(NULL, NULL);
-	dlist_clear(NULL, NULL);
+	dlist_clear(l, NULL, NULL);
+	dlist_kill(l, NULL, NULL);
+	dlist_kill(NULL, NULL, NULL);
+	dlist_clear(NULL, NULL, NULL);
 }
 
 int main(void)
@@ -282,7 +282,7 @@ int main(void)
 	stress_insert_remove(l);
 	stress_sort(l);
 
-	dlist_kill(l, NULL);
+	dlist_kill(l, NULL, NULL);
 
 	stress_edges();
 

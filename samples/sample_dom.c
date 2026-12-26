@@ -357,7 +357,7 @@ int dom_test(int argc, char *argv[])
 
     if (build_random_guid_tree(tree, fm, probe_guid, sizeof(probe_guid)) != 0) {
         fprintf(stderr, "Error: failed building random DOM hierarchy\n");
-        dom_kill(tree, free_guid_node_cb);
+        dom_kill(tree, free_guid_node_cb, &ctx);
         dom_pool_shutdown();
         dg_mclose(fm);
         return -1;
@@ -365,9 +365,9 @@ int dom_test(int argc, char *argv[])
 
     printf("=== Step 1: Random DOM Tree Hierarchy (dom_size = %lu) ===\n",
            (unsigned long)dom_size(tree));
-    dom_dump(tree, stdout, print_guid_node);
+    dom_dump(tree, stdout, print_guid_node, &ctx);
 
-    if (dom_dumptofile(tree, dump_path, NULL, print_guid_node) == 0) {
+    if (dom_dumptofile(tree, dump_path, NULL, print_guid_node, &ctx) == 0) {
         printf("\ndom_dumptofile() succeeded (verified & removed temp file).\n");
         (void)remove(dump_path);
     }
@@ -446,7 +446,7 @@ int dom_test(int argc, char *argv[])
         if (wrapper != NULL && dom_wrap_node(tree, first_ch, wrapper) != NULL) {
             printf("Wrapped '%s' inside 'WrappedGroup' (dom_size=%lu):\n",
                    node_val(first_ch), (unsigned long)dom_size(tree));
-            dom_dump_subtree(wrapper, stdout, print_guid_node);
+            dom_dump_subtree(wrapper, stdout, print_guid_node, &ctx);
 
             /* Detach and re-append wrapper at the end of root's child list */
             if (dom_detach(tree, wrapper) == wrapper) {
@@ -456,21 +456,21 @@ int dom_test(int argc, char *argv[])
             }
 
             /* Delete all children under wrapper, then delete wrapper itself */
-            (void)dom_delete_children(tree, wrapper, free_guid_node_cb);
-            (void)dom_delete(tree, wrapper, free_guid_node_cb);
+            (void)dom_delete_children(tree, wrapper, free_guid_node_cb, &ctx);
+            (void)dom_delete(tree, wrapper, free_guid_node_cb, &ctx);
             printf("Deleted 'WrappedGroup' subtree (remaining dom_size=%lu).\n",
                    (unsigned long)dom_size(tree));
         }
     }
 
     /* Step 5: Clean teardown via dom_clear() + dom_kill() + dom_pool_shutdown() */
-    dom_clear(tree, free_guid_node_cb);
+    dom_clear(tree, free_guid_node_cb, &ctx);
     printf("\nAfter dom_clear(): dom_size=%lu | user_ctx telemetry: prints=%lu, frees=%lu.\n",
            (unsigned long)dom_size(tree),
            (unsigned long)ctx.print_calls,
            (unsigned long)ctx.free_calls);
 
-    dom_kill(tree, NULL);
+    dom_kill(tree, NULL, NULL);
     dom_pool_shutdown();
     dg_mclose(fm);
 

@@ -546,16 +546,17 @@ trie *trie_init(void)
 /**
  * @brief Remove all keys and nodes from the trie, leaving it empty and ready for reuse.
  *
- * @param t  Target trie (NULL-safe).
- * @param fn Optional destructor callback for terminal user-space pointers.
+ * @param t        Target trie (NULL-safe).
+ * @param fn       Optional destructor callback for terminal user-space pointers.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  */
-void trie_clear(trie *t, trie_free fn)
+void trie_clear(trie *t, trie_free fn, void *user_ctx)
 {
     if (t == NULL) {
         return;
     }
 
-    trie_destroy_subtree(t->root, fn, t->user_ctx);
+    trie_destroy_subtree(t->root, fn, user_ctx);
     t->root = NULL;
     t->size = 0;
 }
@@ -563,13 +564,14 @@ void trie_clear(trie *t, trie_free fn)
 /**
  * @brief Clear all nodes in the trie and free the @c trie container itself.
  *
- * @param t  Target trie (NULL-safe).
- * @param fn Optional destructor callback for terminal user-space pointers.
+ * @param t        Target trie (NULL-safe).
+ * @param fn       Optional destructor callback for terminal user-space pointers.
+ * @param user_ctx Opaque caller context pointer forwarded to trie_clear().
  */
-void trie_kill(trie *t, trie_free fn)
+void trie_kill(trie *t, trie_free fn, void *user_ctx)
 {
     if (t != NULL) {
-        trie_clear(t, fn);
+        trie_clear(t, fn, user_ctx);
         g_dg_alloc.free_fn(t);
     }
 }
@@ -958,30 +960,32 @@ size_t trie_count_prefix_mem(const trie *t, const void *prefix, size_t len)
 /**
  * @brief Remove and destroy all keys sharing a NUL-terminated @p prefix.
  *
- * @param t      Target trie.
- * @param prefix NUL-terminated prefix string.
- * @param fn     Optional destructor callback invoked on each removed user-space pointer.
+ * @param t        Target trie.
+ * @param prefix   NUL-terminated prefix string.
+ * @param fn       Optional destructor callback invoked on each removed user-space pointer.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  * @return Number of keys removed from the trie.
  */
-size_t trie_delete_prefix(trie *t, const char *prefix, trie_free fn)
+size_t trie_delete_prefix(trie *t, const char *prefix, trie_free fn, void *user_ctx)
 {
     if (prefix == NULL) {
         return 0;
     }
-    return trie_delete_prefix_mem(t, prefix, strlen(prefix), fn);
+    return trie_delete_prefix_mem(t, prefix, strlen(prefix), fn, user_ctx);
 }
 
 /**
  * @brief Remove and destroy all keys sharing a binary @p prefix.
  *
- * @param t      Target trie.
- * @param prefix Pointer to prefix bytes.
- * @param len    Length of @p prefix in bytes.
- * @param fn     Optional destructor callback invoked on each removed user-space pointer.
+ * @param t        Target trie.
+ * @param prefix   Pointer to prefix bytes.
+ * @param len      Length of @p prefix in bytes.
+ * @param fn       Optional destructor callback invoked on each removed user-space pointer.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  * @return Number of keys removed from the trie.
  */
 size_t trie_delete_prefix_mem(trie *t, const void *prefix,
-                              size_t len, trie_free fn)
+                              size_t len, trie_free fn, void *user_ctx)
 {
     trie_node *anchor;
     trie_node *parent;
@@ -993,7 +997,7 @@ size_t trie_delete_prefix_mem(trie *t, const void *prefix,
 
     if (len == 0) {
         removed = t->size;
-        trie_clear(t, fn);
+        trie_clear(t, fn, user_ctx);
         return removed;
     }
 
@@ -1009,7 +1013,7 @@ size_t trie_delete_prefix_mem(trie *t, const void *prefix,
         t->root = NULL;
     }
 
-    removed = trie_destroy_subtree(anchor, fn, t->user_ctx);
+    removed = trie_destroy_subtree(anchor, fn, user_ctx);
     if (t->size >= removed) {
         t->size -= removed;
     } else {
@@ -1462,8 +1466,9 @@ size_t trie_max_depth(const trie *t)
  * @param t        Source trie.
  * @param fp       Destination output stream (defaults to @c stdout if NULL).
  * @param print_fn Optional callback to print user-space payload details.
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn.
  */
-void trie_dump(const trie *t, FILE *fp, trie_print_fn print_fn)
+void trie_dump(const trie *t, FILE *fp, trie_print_fn print_fn, void *user_ctx)
 {
     if (fp == NULL) {
         fp = stdout;
@@ -1474,5 +1479,5 @@ void trie_dump(const trie *t, FILE *fp, trie_print_fn print_fn)
         return;
     }
 
-    trie_dump_node(t->root, fp, "", 1, 1, 0, print_fn, t->user_ctx);
+    trie_dump_node(t->root, fp, "", 1, 1, 0, print_fn, user_ctx);
 }

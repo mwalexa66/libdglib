@@ -247,13 +247,13 @@ int dgalloc_test(int argc, char *argv[])
         /* Tear down everything cleanly */
         dg_regfree_w(rew);
         json_kill(jdoc);
-        parray_kill(pa, NULL);
+        parray_kill(pa, NULL, NULL);
         dg_strfree(cent);
         dg_strfree_w(wdup);
         dg_strfree(dup);
         sbuf_kill_w(sbw);
         sbuf_kill(sb);
-        avl_kill(tree, avl_freenode_cb);
+        avl_kill(tree, avl_freenode_cb, NULL);
         dglib_shutdown();
 
         al_check(g_tr_mallocs > 0 && g_tr_callocs > 0,

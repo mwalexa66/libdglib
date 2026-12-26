@@ -75,22 +75,28 @@ static void lru_release_entry(lru *cache, lru_entry *entry)
     }
 }
 
-/* run key/value destructors on an entry */
-static void lru_destroy_payload(const lru *cache, lru_entry *entry)
+/* run key/value destructors on an entry with explicit context */
+static void lru_destroy_payload_ctx(const lru *cache, lru_entry *entry, void *ctx)
 {
     if (entry == NULL) {
         return;
     }
 
     if (cache->free_key != NULL && entry->key != NULL) {
-        cache->free_key(entry->key, cache->user_ctx);
+        cache->free_key(entry->key, ctx);
     }
     if (cache->free_val != NULL && entry->value != NULL) {
-        cache->free_val(entry->value, cache->user_ctx);
+        cache->free_val(entry->value, ctx);
     }
 
     entry->key = NULL;
     entry->value = NULL;
+}
+
+/* run key/value destructors on an entry */
+static void lru_destroy_payload(const lru *cache, lru_entry *entry)
+{
+    lru_destroy_payload_ctx(cache, entry, cache->user_ctx);
 }
 
 /* promote an existing entry already linked in cache->order to MRU head */
@@ -187,15 +193,15 @@ lru *lru_init_ex(size_t max_entries,
 
     cache->order = dlist_init();
     if (cache->order == NULL) {
-        htab_kill(cache->map, NULL, NULL);
+        htab_kill(cache->map, NULL, NULL, NULL);
         g_dg_alloc.free_fn(cache);
         return NULL;
     }
 
     cache->pool = mpool_init(sizeof(dlist_node) + sizeof(lru_entry), slab_blocks);
     if (cache->pool == NULL) {
-        dlist_kill(cache->order, NULL);
-        htab_kill(cache->map, NULL, NULL);
+        dlist_kill(cache->order, NULL, NULL);
+        htab_kill(cache->map, NULL, NULL, NULL);
         g_dg_alloc.free_fn(cache);
         return NULL;
     }
@@ -234,46 +240,50 @@ void lru_set_evict_cb(lru *cache, lru_evict_fn on_evict, void *user_ctx)
 /**
  * @brief Remove all entries from the cache and reset the @c mpool in O(chunks).
  *
- * @param cache Target LRU cache (NULL-safe).
+ * @param cache    Target LRU cache (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_key/@c free_val; if @c NULL, falls back to @c cache->user_ctx.
  */
-void lru_clear(lru *cache)
+void lru_clear(lru *cache, void *user_ctx)
 {
     lru_entry *curr;
+    void *ctx;
 
     if (cache == NULL) {
         return;
     }
 
     lru_sync_ctx(cache);
+    ctx = (user_ctx != NULL) ? user_ctx : cache->user_ctx;
 
     if (cache->free_key != NULL || cache->free_val != NULL) {
         for (curr = (lru_entry *)dlist_first(cache->order);
              curr != NULL;
              curr = (lru_entry *)dlist_next(curr)) {
-            lru_destroy_payload(cache, curr);
+            lru_destroy_payload_ctx(cache, curr, ctx);
         }
     }
 
-    htab_clear(cache->map, NULL, NULL);
-    dlist_clear(cache->order, lru_noop_free);
+    htab_clear(cache->map, NULL, NULL, NULL);
+    dlist_clear(cache->order, lru_noop_free, NULL);
     mpool_clear(cache->pool);
 }
 
 /**
  * @brief Destroy the LRU cache and release all entries, tables, lists, and pool slabs.
  *
- * @param cache Target LRU cache (NULL-safe).
+ * @param cache    Target LRU cache (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to lru_clear().
  */
-void lru_kill(lru *cache)
+void lru_kill(lru *cache, void *user_ctx)
 {
     if (cache == NULL) {
         return;
     }
 
-    lru_clear(cache);
+    lru_clear(cache, user_ctx);
     mpool_kill(cache->pool);
-    dlist_kill(cache->order, lru_noop_free);
-    htab_kill(cache->map, NULL, NULL);
+    dlist_kill(cache->order, lru_noop_free, NULL);
+    htab_kill(cache->map, NULL, NULL, NULL);
     g_dg_alloc.free_fn(cache);
 }
 

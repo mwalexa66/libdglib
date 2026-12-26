@@ -168,7 +168,7 @@ static void stress_sort(list *l)
 		list_push_back(l, d);
 	}
 
-	list_sort(l, cmp_double);
+	list_sort(l, cmp_double, NULL);
 
 	prev = -1e300;
 	for (item = list_first(l); item != NULL; item = list_next(item))
@@ -179,7 +179,7 @@ static void stress_sort(list *l)
 	}
 
 	/* clear with cb */
-	list_clear(l, freenode_cb);
+	list_clear(l, freenode_cb, NULL);
 	assert(l->size == 0);
 
 	/* strings sort */
@@ -191,7 +191,7 @@ static void stress_sort(list *l)
 		strcpy(s, strings[(i * 13) % N]);
 		list_push_front(l, s); /* reverse-ish */
 	}
-	list_sort(l, cmp_string);
+	list_sort(l, cmp_string, NULL);
 
 	item = list_first(l);
 	while (item && list_next(item))
@@ -200,7 +200,7 @@ static void stress_sort(list *l)
 		item = list_next(item);
 	}
 
-	list_clear(l, freenode_cb);
+	list_clear(l, freenode_cb, NULL);
 }
 
 static void stress_edges(void)
@@ -223,17 +223,17 @@ static void stress_edges(void)
 	assert(list_insert_before(l, NULL, NULL) == NULL);
 	assert(list_insert_after(l, NULL, NULL) == NULL);
 	assert(list_delete_next(l, NULL, NULL) == NULL);
-	list_sort(l, NULL);
-	list_sort(NULL, cmp_double);
+	list_sort(l, NULL, NULL);
+	list_sort(NULL, cmp_double, NULL);
 
 	n = list_newnode(8);
 	assert(n);
 	list_freenode(n);
 
-	list_clear(l, NULL);
-	list_kill(l, NULL);
-	list_kill(NULL, NULL);
-	list_clear(NULL, NULL);
+	list_clear(l, NULL, NULL);
+	list_kill(l, NULL, NULL);
+	list_kill(NULL, NULL, NULL);
+	list_clear(NULL, NULL, NULL);
 }
 
 int main(void)
@@ -250,7 +250,7 @@ int main(void)
 	stress_insert_delete(l);
 	stress_sort(l);
 
-	list_kill(l, NULL);
+	list_kill(l, NULL, NULL);
 
 	stress_edges();
 

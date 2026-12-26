@@ -137,10 +137,11 @@ digraph *dg_init(dg_cmp cmp)
  * @brief Remove and destroy all vertices and edges, leaving @p g empty for reuse.
  *
  * @param g      Target directed graph (NULL-safe).
- * @param free_v Optional vertex destructor callback (falls back to @c free() if NULL).
- * @param free_e Optional edge destructor callback (falls back to @c free() if NULL).
+ * @param free_v   Optional vertex destructor callback (falls back to @c free() if NULL).
+ * @param free_e   Optional edge destructor callback (falls back to @c free() if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_v and @p free_e.
  */
-void dg_clear(digraph *g, dg_free free_v, dg_free free_e)
+void dg_clear(digraph *g, dg_free free_v, dg_free free_e, void *user_ctx)
 {
     dg_vertex *v;
     dg_vertex *next_v;
@@ -166,7 +167,7 @@ void dg_clear(digraph *g, dg_free free_v, dg_free free_e)
             e->prev_in = NULL;
             e->next_in = NULL;
             if (free_e != NULL) {
-                free_e(DG_E_USERSPACE(e), g->user_ctx);
+                free_e(DG_E_USERSPACE(e), user_ctx);
             } else {
                 g_dg_alloc.free_fn(e);
             }
@@ -184,7 +185,7 @@ void dg_clear(digraph *g, dg_free free_v, dg_free free_e)
         v->index = 0;
 
         if (free_v != NULL) {
-            free_v(DG_V_USERSPACE(v), g->user_ctx);
+            free_v(DG_V_USERSPACE(v), user_ctx);
         } else {
             g_dg_alloc.free_fn(v);
         }
@@ -201,14 +202,15 @@ void dg_clear(digraph *g, dg_free free_v, dg_free free_e)
 /**
  * @brief Clear all vertices and edges and free the @c digraph container itself.
  *
- * @param g      Target directed graph (NULL-safe).
- * @param free_v Optional vertex destructor callback (falls back to @c free() if NULL).
- * @param free_e Optional edge destructor callback (falls back to @c free() if NULL).
+ * @param g        Target directed graph (NULL-safe).
+ * @param free_v   Optional vertex destructor callback (falls back to @c free() if NULL).
+ * @param free_e   Optional edge destructor callback (falls back to @c free() if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to dg_clear().
  */
-void dg_kill(digraph *g, dg_free free_v, dg_free free_e)
+void dg_kill(digraph *g, dg_free free_v, dg_free free_e, void *user_ctx)
 {
     if (g != NULL) {
-        dg_clear(g, free_v, free_e);
+        dg_clear(g, free_v, free_e, user_ctx);
         g_dg_alloc.free_fn(g);
     }
 }
@@ -363,12 +365,13 @@ void *dg_search(const digraph *g, const void *key)
 /**
  * @brief Unlink a vertex and all of its incoming and outgoing incident edges from @p g.
  *
- * @param g      Target directed graph.
- * @param vdata  User-space pointer of a vertex belonging to @p g.
- * @param free_e Optional destructor invoked on each unlinked incident edge's user pointer.
+ * @param g        Target directed graph.
+ * @param vdata    User-space pointer of a vertex belonging to @p g.
+ * @param free_e   Optional destructor invoked on each unlinked incident edge's user pointer.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_e.
  * @return Unlinked @p vdata pointer on success, or NULL if @p vdata does not belong to @p g.
  */
-void *dg_remove_vertex(digraph *g, void *vdata, dg_free free_e)
+void *dg_remove_vertex(digraph *g, void *vdata, dg_free free_e, void *user_ctx)
 {
     dg_vertex *v;
     dg_vertex *iter;
@@ -386,7 +389,7 @@ void *dg_remove_vertex(digraph *g, void *vdata, dg_free free_e)
         next_e = e->next_out;
         dg_unlink_edge_internal(g, e);
         if (free_e != NULL) {
-            free_e(DG_E_USERSPACE(e), g->user_ctx);
+            free_e(DG_E_USERSPACE(e), user_ctx);
         }
         e = next_e;
     }
@@ -397,7 +400,7 @@ void *dg_remove_vertex(digraph *g, void *vdata, dg_free free_e)
         next_e = e->next_in;
         dg_unlink_edge_internal(g, e);
         if (free_e != NULL) {
-            free_e(DG_E_USERSPACE(e), g->user_ctx);
+            free_e(DG_E_USERSPACE(e), user_ctx);
         }
         e = next_e;
     }
@@ -1688,12 +1691,14 @@ void dg_tsp_free(dg_tsp_result *res)
 /**
  * @brief Render an ASCII adjacency listing of @p g to @p fp.
  *
- * @param g       Source directed graph.
- * @param fp      Destination output stream.
- * @param print_v Optional vertex print callback (prints pointer address if NULL).
- * @param print_e Optional edge print callback (prints weight only if NULL).
+ * @param g        Source directed graph.
+ * @param fp       Destination output stream.
+ * @param print_v  Optional vertex print callback (prints pointer address if NULL).
+ * @param print_e  Optional edge print callback (prints weight only if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_v and @p print_e.
  */
-void dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_e)
+void dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_e,
+             void *user_ctx)
 {
     const dg_vertex *v;
     const dg_edge *e;
@@ -1713,7 +1718,7 @@ void dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_
     for (v = g->v_head; v != NULL; v = v->next) {
         fprintf(fp, "  ");
         if (print_v != NULL) {
-            print_v(fp, DG_V_USERSPACE(v), g->user_ctx);
+            print_v(fp, DG_V_USERSPACE(v), user_ctx);
         } else {
             fprintf(fp, "%p", DG_V_USERSPACE(v));
         }
@@ -1723,12 +1728,12 @@ void dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_
         for (e = v->out_head; e != NULL; e = e->next_out) {
             fprintf(fp, "    --[");
             if (print_e != NULL) {
-                print_e(fp, DG_E_USERSPACE(e), g->user_ctx);
+                print_e(fp, DG_E_USERSPACE(e), user_ctx);
                 fprintf(fp, ", ");
             }
             fprintf(fp, "w=%.2f]--> ", e->weight);
             if (print_v != NULL) {
-                print_v(fp, DG_V_USERSPACE(e->to), g->user_ctx);
+                print_v(fp, DG_V_USERSPACE(e->to), user_ctx);
             } else {
                 fprintf(fp, "%p", DG_V_USERSPACE(e->to));
             }
@@ -1745,10 +1750,11 @@ void dg_dump(const digraph *g, FILE *fp, dg_print_fn print_v, dg_print_fn print_
  * @param wfilename Wide file path (Windows `_wfopen`), or NULL.
  * @param print_v   Optional vertex print callback.
  * @param print_e   Optional edge print callback.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_v and @p print_e.
  * @return 0 on success, or -1 on invalid arguments or file I/O failure.
  */
 int dg_dumptofile(const digraph *g, const char *filename, const wchar_t *wfilename,
-                  dg_print_fn print_v, dg_print_fn print_e)
+                  dg_print_fn print_v, dg_print_fn print_e, void *user_ctx)
 {
     FILE *fp;
     int rc;
@@ -1773,7 +1779,7 @@ int dg_dumptofile(const digraph *g, const char *filename, const wchar_t *wfilena
         return -1;
     }
 
-    dg_dump(g, fp, print_v, print_e);
+    dg_dump(g, fp, print_v, print_e, user_ctx);
     rc = ferror(fp) ? -1 : 0;
 
     if (fclose(fp) != 0) {

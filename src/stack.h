@@ -53,7 +53,7 @@ typedef struct stack_t stack;
  * resources and freeing the node block itself via stack_freenode().
  *
  * @param ptr      User-space pointer to the node payload being destroyed.
- * @param user_ctx Opaque caller context pointer (@c s->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to stack_clear() / stack_kill().
  */
 typedef void (*stack_free)(void *ptr, void *user_ctx);
 
@@ -103,16 +103,18 @@ void EXPORT *stack_newnode(int size);
  *
  * @param q         Target stack container (NULL-safe).
  * @param free_node Optional destructor callback for node payloads.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p free_node (may be NULL).
  */
-void EXPORT stack_clear(stack *q, stack_free free_node);
+void EXPORT stack_clear(stack *q, stack_free free_node, void *user_ctx);
 
 /**
  * @brief Clear all nodes from the stack and free the stack container itself.
  *
  * @param q         Target stack container (NULL-safe).
  * @param free_node Optional destructor callback forwarded to stack_clear().
+ * @param user_ctx  Opaque caller context pointer forwarded to @p free_node (may be NULL).
  */
-void EXPORT stack_kill(stack *q, stack_free free_node);
+void EXPORT stack_kill(stack *q, stack_free free_node, void *user_ctx);
 
 /**
  * @brief Free an unlinked node previously allocated with stack_newnode().

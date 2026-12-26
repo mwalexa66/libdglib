@@ -139,15 +139,17 @@ avlset EXPORT *avlset_init(avlset_cmp cmp, avlset_copy copy_fn, avlset_free free
 
 /**
  * @brief Remove all elements from @p s (invoking @c free_fn if set) and keep @p s reusable.
- * @param s Target set (NULL-safe).
+ * @param s        Target set (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c s->user_ctx.
  */
-void EXPORT avlset_clear(avlset *s);
+void EXPORT avlset_clear(avlset *s, void *user_ctx);
 
 /**
  * @brief Remove all elements from @p s and free the set descriptor itself.
- * @param s Target set (NULL-safe).
+ * @param s        Target set (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c free_fn; if @c NULL, falls back to @c s->user_ctx.
  */
-void EXPORT avlset_kill(avlset *s);
+void EXPORT avlset_kill(avlset *s, void *user_ctx);
 
 /**
  * @brief Create a new ::avlset containing all elements of @p s.

@@ -1786,10 +1786,10 @@ void EXPORT html_kill(html_doc *doc)
         mpool_kill(doc->res_pool);
     }
     if (doc->id_index != NULL) {
-        htab_kill(doc->id_index, NULL, NULL);
+        htab_kill(doc->id_index, NULL, NULL, NULL);
     }
     if (doc->tree != NULL) {
-        dom_kill(doc->tree, html_freenode_cb);
+        dom_kill(doc->tree, html_freenode_cb, NULL);
     }
     if (doc->base_url != NULL) {
         sbuf_kill(doc->base_url);
@@ -2022,7 +2022,7 @@ int EXPORT html_doc_refresh_resources(html_doc *doc, const char *base_url)
 
     html_clear_resource_lists(doc);
     if (doc->id_index != NULL) {
-        htab_kill(doc->id_index, NULL, NULL);
+        htab_kill(doc->id_index, NULL, NULL, NULL);
         doc->id_index = htab_init(64, NULL, NULL);
         if (doc->id_index == NULL) {
             return HTML_ERR_NOMEM;
@@ -2604,7 +2604,7 @@ int EXPORT html_remove_attr(html_doc *doc, html_node *elem, const char *name)
         !sbuf_is_empty(attr->value)) {
         htab_delete(doc->id_index, sbuf_cstr(attr->value), NULL);
     }
-    dom_delete((doc != NULL) ? doc->tree : NULL, attr, html_freenode_cb);
+    dom_delete((doc != NULL) ? doc->tree : NULL, attr, html_freenode_cb, NULL);
     return 0;
 }
 
@@ -2723,7 +2723,7 @@ static int html_raw_elem_set_code(html_doc *doc, html_node *elem,
     while (child != NULL) {
         next = (html_node *)dom_next_sibling(child);
         if (child->type != HTML_ATTRIBUTE) {
-            dom_delete(tree, child, html_freenode_cb);
+            dom_delete(tree, child, html_freenode_cb, NULL);
         }
         child = next;
     }
@@ -3105,7 +3105,7 @@ static void html_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 void EXPORT html_dump_tree(const html_doc *doc, FILE *fp)
 {
     if (doc != NULL && doc->tree != NULL && fp != NULL) {
-        dom_dump(doc->tree, fp, html_print_dom_node);
+        dom_dump(doc->tree, fp, html_print_dom_node, NULL);
     }
 }
 
@@ -4185,7 +4185,7 @@ void EXPORT html_crawl_set_kill(html_crawl_set *cs)
     bitset_kill(cs->allowed_types);
     bitset_kill(cs->visited_bits);
     if (cs->url_to_id != NULL) {
-        htab_kill(cs->url_to_id, html_free_htab_key, NULL);
+        htab_kill(cs->url_to_id, html_free_htab_key, NULL, NULL);
     }
     g_dg_alloc.free_fn(cs);
 }

@@ -60,7 +60,7 @@ extern "C" {
  *
  * @param a        User-space pointer to the first element.
  * @param b        User-space pointer to the second element.
- * @param user_ctx Opaque caller context pointer (@c l->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to list_sort().
  * @return Negative if @p a < @p b, zero if @p a == @p b, positive if @p a > @p b.
  */
 typedef int (*list_cmp)(void *a, void *b, void *user_ctx);
@@ -73,7 +73,7 @@ typedef int (*list_cmp)(void *a, void *b, void *user_ctx);
  * resources and freeing the node block itself via list_freenode().
  *
  * @param ptr      User-space pointer to the node payload being destroyed.
- * @param user_ctx Opaque caller context pointer (@c l->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to list_clear() / list_kill().
  */
 typedef void (*list_free)(void *ptr, void *user_ctx);
 
@@ -92,18 +92,20 @@ list EXPORT *list_init(void);
  * user-space pointer and is expected to call list_freenode(); if NULL, each
  * node block is freed automatically.
  *
- * @param l  Target list container (NULL-safe).
- * @param fn Optional destructor callback for node payloads.
+ * @param l        Target list container (NULL-safe).
+ * @param fn       Optional destructor callback for node payloads.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT list_clear(list *l, list_free fn);
+void EXPORT list_clear(list *l, list_free fn, void *user_ctx);
 
 /**
  * @brief Clear all nodes from the list and free the list container itself.
  *
- * @param l  Target list container (NULL-safe).
- * @param fn Optional destructor callback forwarded to list_clear().
+ * @param l        Target list container (NULL-safe).
+ * @param fn       Optional destructor callback forwarded to list_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT list_kill(list *l, list_free fn);
+void EXPORT list_kill(list *l, list_free fn, void *user_ctx);
 
 /**
  * @brief Insert an intrusive node at the front (head) of the list in O(1).
@@ -235,10 +237,11 @@ void EXPORT *list_next(void *prev);
  * Relinks intrusive node headers without moving payload bytes or allocating
  * heap memory, updating both @c head and @c tail pointers.
  *
- * @param l   Target list container.
- * @param cmp Comparator callback ordering pairs of user-space elements.
+ * @param l        Target list container.
+ * @param cmp      Comparator callback ordering pairs of user-space elements.
+ * @param user_ctx Opaque caller context pointer forwarded to @p cmp (may be NULL).
  */
-void EXPORT list_sort(list *l, list_cmp cmp);
+void EXPORT list_sort(list *l, list_cmp cmp, void *user_ctx);
 
 #ifdef __cplusplus
 }

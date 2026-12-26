@@ -777,9 +777,9 @@ static int run_functional_tests(void)
                                b77w.icao_type, range_m, E6B_M_TO_NM(range_m));
                     }
 
-                    if (climb_tbl != NULL)   { mmap_kill(climb_tbl);   }
-                    if (cruise_tbl != NULL)  { mmap_kill(cruise_tbl);  }
-                    if (descent_tbl != NULL) { mmap_kill(descent_tbl); }
+                    if (climb_tbl != NULL)   { mmap_kill(climb_tbl, NULL);   }
+                    if (cruise_tbl != NULL)  { mmap_kill(cruise_tbl, NULL);  }
+                    if (descent_tbl != NULL) { mmap_kill(descent_tbl, NULL); }
                 }
 
                 /* Group 7: World Magnetic Model (WMM2005 / WMM2020 / WMM2025) MagVar */

@@ -219,7 +219,7 @@ static int bt_part1_file_index(void)
         ok = 0;
     }
 
-    btree_kill(idx);
+    btree_kill(idx, NULL);
     dg_mclose(fm);
     (void)remove(BT_TMP_DATAFILE);
 
@@ -340,7 +340,7 @@ static int bt_part2_delete_stress(void)
     printf("  After 1000 inserts, 1 upsert, 1 extract, ~800 deletes: size=%lu, height=%d, sorted=%d\n",
            (unsigned long)btree_size(bt), btree_height(bt), chk.sorted);
 
-    btree_kill(bt);
+    btree_kill(bt, NULL);
     printf("  user_ctx destructor calls: %lu (+1 extracted = %lu total, expected %d)\n",
            freed_count, freed_count + 1UL, N_STRESS);
     if (freed_count + 1UL != (unsigned long)N_STRESS) {
@@ -436,7 +436,7 @@ static int bt_part3_benchmark(void)
            ms_delete, (ms_delete > 0.0) ? (10000.0 * 1000.0 / ms_delete) : 0.0,
            (unsigned long)btree_size(bt));
 
-    btree_kill(bt);
+    btree_kill(bt, NULL);
     return ok ? 0 : -1;
 }
 

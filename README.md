@@ -1,11 +1,11 @@
 # Dogging God 89 Library (`libdglib`)
 
-**`libdglib`** (**v1.3.1.0**) is a standalone, zero-dependency, strict **ANSI C89/C90** data-structures, parsers, sorting, linear algebra, networking, aeronautical engineering, and cross-platform systems library designed to build cleanly anywhere — from Windows DLLs and Linux/POSIX shared/static libraries to C++11–C++20, Delphi, Free Pascal, and embedded targets.
+**`libdglib`** (**v1.3.1.2**) is a standalone, zero-dependency, strict **ANSI C89/C90** data-structures, parsers, sorting, linear algebra, networking, aeronautical engineering, and cross-platform systems library designed to build cleanly anywhere — from Windows DLLs and Linux/POSIX shared/static libraries to C++11–C++20, Delphi, Free Pascal, and embedded targets.
 
 ## Highlights
 
 - **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all **60 core modules** (**1,897** exported DLL symbols).
-- **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll` + `libdglib.dll.a` + `libdglib_def.def`), MSVC static/DLL libraries (`msvc/libdglib.sln`), POSIX/Linux versioned shared library (`libdglib.so.1.3.1.0`), or static archive (`libdglib_static.a`).
+- **Zero third-party dependencies** — compiles into a single Windows DLL (`libdglib.dll` + `libdglib.dll.a` + `libdglib_def.def`), MSVC static/DLL libraries (`msvc/libdglib.sln`), POSIX/Linux versioned shared library (`libdglib.so.1.3.1.2`), or static archive (`libdglib_static.a`).
 - **Zero-overhead pluggable global allocator & Valgrind-clean memory** — every module invokes `g_dg_alloc.malloc_fn` / `calloc_fn` / `realloc_fn` / `free_fn` directly with no extra wrapper call (`dg_alloc_init()` runs automatically via `DllMain` / POSIX `.so` constructor; required once at startup for static builds), alongside intrusive single-allocation containers, tiered slab pools (`sbuf`, `sbuf_w`, `dom`, `parray`, `htab`, `dgmatrix`), iterative traversals, and one-call global teardown via `dglib_shutdown()`.
 - **Multi-language ready**:
   - **C++11–C++20**: header-only RAII wrapper [`wrappers/libdgcpp.h`](wrappers/libdgcpp.h) wrapping all 60 modules inline under `namespace dg` (including `dg::Alloc`, `dg::Complex`, `dg::Matrix2D`, `dg::Matrix3D`).
@@ -13,7 +13,7 @@
   - **Java (JDK 22+ FFM)**: zero-dependency Foreign Function & Memory API binding [`wrappers/java/`](wrappers/java/) (no JNI glue or external JARs; zero-transcoding UTF-16 `SbufW` & `RegexW` on Windows NT, plus `Alloc`, `Complex`, `Mat2D`, `Mat3D`).
   - **Delphi & Free Pascal**: compiler-verified DLL import unit [`wrappers/libdglib.pas`](wrappers/libdglib.pas) (`$POINTERMATH OFF`, C ABI alignment verified across Win32 & Win64, native `TStream` counterparts for all C `FILE *` dump/stream routines, and one-call `dg_alloc_use_pascal_mm` routing all library allocations through Pascal `GetMem`/`AllocMem`/`ReallocMem`/`FreeMem` for Valgrind / `heaptrc` / FastMM).
   - **Standalone Native Pascal Units (Zero DLL)**: native Delphi / `{$MODE OBJFPC}` E6B flight computer [`wrappers/dg.math.e6b.pas`](wrappers/dg.math.e6b.pas) (`TE6B` class with 280+ inline conversion methods and embedded WMM2005/2020/2025 tables) and native `ParamCount`/`ParamStr` `getopt` unit [`delphi_demo/demo.getopt.pas`](delphi_demo/demo.getopt.pas).
-- **Reentrant callbacks everywhere** — mutable `user_ctx` pointers forwarded to all comparators, destructors, SAX parsers, directory walkers, and thread/network/scanner callbacks.
+- **Reentrant callbacks everywhere** — explicit per-call mutable `user_ctx` pointers accepted across all `*_clear`, `*_kill`, destructive removal, sort, dump, iterator/traversal, SAX parser, directory walker, and thread/network/scanner callbacks.
 
 ---
 
@@ -75,7 +75,7 @@ msbuild msvc\libdglib.sln /p:Configuration=Release /p:Platform=Win32
 
 ### Linux / macOS / POSIX
 ```sh
-# Build versioned shared library (lib/libdglib.so.1.3.1.0) and static archive (lib/libdglib_static.a)
+# Build versioned shared library (lib/libdglib.so.1.3.1.2) and static archive (lib/libdglib_static.a)
 make all
 
 # Or individually

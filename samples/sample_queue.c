@@ -147,7 +147,7 @@ static int run_getline_pass(queue *q, const char *filename)
     display_queue(q, "Pass 1: dg_getline() stream");
 
     /* Clear every node using the intrusive deallocator adapter queue_freenode_cb */
-    queue_clear(q, queue_freenode_cb);
+    queue_clear(q, queue_freenode_cb, NULL);
     printf("Cleared queue after Pass 1 (count = %lu).\n\n", (unsigned long)q->count);
     return 0;
 }
@@ -182,7 +182,7 @@ static int run_mapline_pass(queue *q, const char *filename)
     display_queue(q, "Pass 2: dg_mapline() memory-mapped stream");
 
     /* Clear every node using the intrusive deallocator adapter queue_freenode_cb */
-    queue_clear(q, queue_freenode_cb);
+    queue_clear(q, queue_freenode_cb, NULL);
     printf("Cleared queue after Pass 2 (count = %lu).\n", (unsigned long)q->count);
     return 0;
 }
@@ -217,7 +217,7 @@ int queue_test(int argc, char *argv[])
     }
 
     /* Queue is already empty after queue_clear(); free the container itself */
-    queue_kill(q, queue_freenode_cb);
+    queue_kill(q, queue_freenode_cb, NULL);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;
     dt_us = dg_dt_tick_us64() - t0_us;

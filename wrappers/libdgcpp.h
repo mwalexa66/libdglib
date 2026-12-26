@@ -523,7 +523,7 @@ public:
 
     inline ~PtrArray() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::parray_kill(handle_, nullptr);
+            ::parray_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -540,7 +540,7 @@ public:
     inline PtrArray &operator=(PtrArray &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::parray_kill(handle_, nullptr);
+                ::parray_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -561,7 +561,7 @@ public:
     }
     inline void reset(parray *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::parray_kill(handle_, nullptr);
+            ::parray_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
@@ -572,8 +572,8 @@ public:
     inline int use_pool(int use_pool) { return ::parray_use_pool(handle_, use_pool); }
     inline int is_pooled() const { return ::parray_is_pooled(handle_); }
     static inline void pool_shutdown() { ::parray_pool_shutdown(); }
-    inline void clear(parray_free_fn free_fn) { ::parray_clear(handle_, free_fn); }
-    inline void kill(parray_free_fn free_fn) { if (handle_ != nullptr) { ::parray_kill(handle_, free_fn); handle_ = nullptr; owned_ = false; } }
+    inline void clear(parray_free_fn free_fn, void * user_ctx = nullptr) { ::parray_clear(handle_, free_fn, user_ctx); }
+    inline void kill(parray_free_fn free_fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::parray_kill(handle_, free_fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline int set_sorted(int sorted) { return ::parray_set_sorted(handle_, sorted); }
     inline int is_sorted() const { return ::parray_is_sorted(handle_); }
     inline int set_dupes(parray_dupes dupes) { return ::parray_set_dupes(handle_, dupes); }
@@ -602,7 +602,7 @@ public:
     inline int bsearch(const void * key, size_t * out_index) const { return ::parray_bsearch(handle_, key, out_index); }
     inline int find(const void * key, size_t * out_index) const { return ::parray_find(handle_, key, out_index); }
     inline int sort() { return ::parray_sort(handle_); }
-    inline int sort_by(parray_cmp cmp) { return ::parray_sort_by(handle_, cmp); }
+    inline int sort_by(parray_cmp cmp, void * user_ctx = nullptr) { return ::parray_sort_by(handle_, cmp, user_ctx); }
     inline int foreach(parray_visit_fn visit, void * user_ctx) const { return ::parray_foreach(handle_, visit, user_ctx); }
 };
 
@@ -862,7 +862,7 @@ public:
 
     inline ~SList() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::list_kill(handle_, nullptr);
+            ::list_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -879,7 +879,7 @@ public:
     inline SList &operator=(SList &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::list_kill(handle_, nullptr);
+                ::list_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -900,15 +900,15 @@ public:
     }
     inline void reset(list *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::list_kill(handle_, nullptr);
+            ::list_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline list * init() { return ::list_init(); }
-    inline void clear(list_free fn) { ::list_clear(handle_, fn); }
-    inline void kill(list_free fn) { if (handle_ != nullptr) { ::list_kill(handle_, fn); handle_ = nullptr; owned_ = false; } }
+    inline void clear(list_free fn, void * user_ctx = nullptr) { ::list_clear(handle_, fn, user_ctx); }
+    inline void kill(list_free fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::list_kill(handle_, fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline void * push_front(void * data) { return ::list_push_front(handle_, data); }
     inline void * push_back(void * data) { return ::list_push_back(handle_, data); }
     inline void * pop_back() { return ::list_pop_back(handle_); }
@@ -921,7 +921,7 @@ public:
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::list_freenode_cb(ptr, user_ctx); }
     inline void * first() { return ::list_first(handle_); }
     static inline void * next(void * prev) { return ::list_next(prev); }
-    inline void sort(list_cmp cmp) { ::list_sort(handle_, cmp); }
+    inline void sort(list_cmp cmp, void * user_ctx = nullptr) { ::list_sort(handle_, cmp, user_ctx); }
     static inline void *userspace(list_node *n) noexcept { return LIST_USERSPACE(n); }
     static inline list_node *header(void *p) noexcept { return LIST_HEADER(p); }
 };
@@ -940,7 +940,7 @@ public:
 
     inline ~DList() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::dlist_kill(handle_, nullptr);
+            ::dlist_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -957,7 +957,7 @@ public:
     inline DList &operator=(DList &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::dlist_kill(handle_, nullptr);
+                ::dlist_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -978,15 +978,15 @@ public:
     }
     inline void reset(dlist *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::dlist_kill(handle_, nullptr);
+            ::dlist_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline dlist * init() { return ::dlist_init(); }
-    inline void clear(dlist_free fn) { ::dlist_clear(handle_, fn); }
-    inline void kill(dlist_free fn) { if (handle_ != nullptr) { ::dlist_kill(handle_, fn); handle_ = nullptr; owned_ = false; } }
+    inline void clear(dlist_free fn, void * user_ctx = nullptr) { ::dlist_clear(handle_, fn, user_ctx); }
+    inline void kill(dlist_free fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::dlist_kill(handle_, fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline void * push_front(void * data) { return ::dlist_push_front(handle_, data); }
     inline void * push_back(void * data) { return ::dlist_push_back(handle_, data); }
     inline void * pop_front() { return ::dlist_pop_front(handle_); }
@@ -1002,7 +1002,7 @@ public:
     inline void * last() { return ::dlist_last(handle_); }
     static inline void * next(void * prev) { return ::dlist_next(prev); }
     static inline void * prev(void * curr) { return ::dlist_prev(curr); }
-    inline void sort(dlist_cmp cmp) { ::dlist_sort(handle_, cmp); }
+    inline void sort(dlist_cmp cmp, void * user_ctx = nullptr) { ::dlist_sort(handle_, cmp, user_ctx); }
     static inline void *userspace(dlist_node *n) noexcept { return DLST_USERSPACE(n); }
     static inline dlist_node *header(void *p) noexcept { return DLST_HEADER(p); }
 };
@@ -1021,7 +1021,7 @@ public:
 
     inline ~Stack() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::stack_kill(handle_, nullptr);
+            ::stack_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1038,7 +1038,7 @@ public:
     inline Stack &operator=(Stack &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::stack_kill(handle_, nullptr);
+                ::stack_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1059,7 +1059,7 @@ public:
     }
     inline void reset(stack *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::stack_kill(handle_, nullptr);
+            ::stack_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
@@ -1067,8 +1067,8 @@ public:
 
     static inline stack * init() { return ::stack_init(); }
     static inline void * newnode(int size) { return ::stack_newnode(size); }
-    inline void clear(stack_free free_node) { ::stack_clear(handle_, free_node); }
-    inline void kill(stack_free free_node) { if (handle_ != nullptr) { ::stack_kill(handle_, free_node); handle_ = nullptr; owned_ = false; } }
+    inline void clear(stack_free free_node, void * user_ctx = nullptr) { ::stack_clear(handle_, free_node, user_ctx); }
+    inline void kill(stack_free free_node, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::stack_kill(handle_, free_node, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void freenode(void * ptr) { ::stack_freenode(ptr); }
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::stack_freenode_cb(ptr, user_ctx); }
     inline void push(void * ptr) { ::stack_push(handle_, ptr); }
@@ -1095,7 +1095,7 @@ public:
 
     inline ~Queue() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::queue_kill(handle_, nullptr);
+            ::queue_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1112,7 +1112,7 @@ public:
     inline Queue &operator=(Queue &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::queue_kill(handle_, nullptr);
+                ::queue_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1133,18 +1133,18 @@ public:
     }
     inline void reset(queue *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::queue_kill(handle_, nullptr);
+            ::queue_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline queue * init() { return ::queue_init(); }
-    inline void kill(queue_free fn) { if (handle_ != nullptr) { ::queue_kill(handle_, fn); handle_ = nullptr; owned_ = false; } }
+    inline void kill(queue_free fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::queue_kill(handle_, fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newnode(int size) { return ::queue_newnode(size); }
     static inline void freenode(void * ptr) { ::queue_freenode(ptr); }
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::queue_freenode_cb(ptr, user_ctx); }
-    inline void clear(queue_free fn) { ::queue_clear(handle_, fn); }
+    inline void clear(queue_free fn, void * user_ctx = nullptr) { ::queue_clear(handle_, fn, user_ctx); }
     inline void push(void * ptr) { ::queue_push(handle_, ptr); }
     inline void * pop() { return ::queue_pop(handle_); }
     inline void * popfirst() { return ::queue_popfirst(handle_); }
@@ -1241,7 +1241,7 @@ public:
 
     inline ~Heap() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::heap_kill(handle_, nullptr);
+            ::heap_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1258,7 +1258,7 @@ public:
     inline Heap &operator=(Heap &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::heap_kill(handle_, nullptr);
+                ::heap_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1279,15 +1279,15 @@ public:
     }
     inline void reset(heap *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::heap_kill(handle_, nullptr);
+            ::heap_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline heap * init(size_t initial_capacity, heap_cmp cmp) { return ::heap_init(initial_capacity, cmp); }
-    inline void clear(heap_free freenode) { ::heap_clear(handle_, freenode); }
-    inline void kill(heap_free freenode) { if (handle_ != nullptr) { ::heap_kill(handle_, freenode); handle_ = nullptr; owned_ = false; } }
+    inline void clear(heap_free freenode, void * user_ctx = nullptr) { ::heap_clear(handle_, freenode, user_ctx); }
+    inline void kill(heap_free freenode, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::heap_kill(handle_, freenode, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newnode(size_t size) { return ::heap_newnode(size); }
     static inline void freenode(void * ptr) { ::heap_freenode(ptr); }
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::heap_freenode_cb(ptr, user_ctx); }
@@ -1302,8 +1302,8 @@ public:
     inline void * at(size_t index) const { return ::heap_at(handle_, index); }
     inline void * first() const { return ::heap_first(handle_); }
     inline void * next(const void * prev) const { return ::heap_next(handle_, prev); }
-    inline void dump(FILE * fp, heap_print_fn print_fn) const { ::heap_dump(handle_, fp, print_fn); }
-    inline int dumptofile(const char * filename, const wchar_t * wfilename, heap_print_fn print_fn) const { return ::heap_dumptofile(handle_, filename, wfilename, print_fn); }
+    inline void dump(FILE * fp, heap_print_fn print_fn, void * user_ctx = nullptr) const { ::heap_dump(handle_, fp, print_fn, user_ctx); }
+    inline int dumptofile(const char * filename, const wchar_t * wfilename, heap_print_fn print_fn, void * user_ctx = nullptr) const { return ::heap_dumptofile(handle_, filename, wfilename, print_fn, user_ctx); }
     static inline void *userspace(heap_node *n) noexcept { return HEAP_USERSPACE(n); }
     static inline heap_node *header(void *p) noexcept { return HEAP_HEADER(p); }
 };
@@ -1322,7 +1322,7 @@ public:
 
     inline ~AvlTree() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::avl_kill(handle_, nullptr);
+            ::avl_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1339,7 +1339,7 @@ public:
     inline AvlTree &operator=(AvlTree &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::avl_kill(handle_, nullptr);
+                ::avl_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1360,15 +1360,15 @@ public:
     }
     inline void reset(avltree *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::avl_kill(handle_, nullptr);
+            ::avl_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline avltree * init(avl_cmp cmp) { return ::avl_init(cmp); }
-    inline void clear(avl_free fn) { ::avl_clear(handle_, fn); }
-    inline void kill(avl_free fn) { if (handle_ != nullptr) { ::avl_kill(handle_, fn); handle_ = nullptr; owned_ = false; } }
+    inline void clear(avl_free fn, void * user_ctx = nullptr) { ::avl_clear(handle_, fn, user_ctx); }
+    inline void kill(avl_free fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::avl_kill(handle_, fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newnode(size_t size) { return ::avl_newnode(size); }
     static inline void freenode(void * ptr) { ::avl_freenode(ptr); }
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::avl_freenode_cb(ptr, user_ctx); }
@@ -1382,8 +1382,8 @@ public:
     static inline void * getnext(void * prev) { return ::avl_getnext(prev); }
     static inline void * getprev(void * curr) { return ::avl_getprev(curr); }
     inline int traverse(int order, avl_visit_fn visit, void * user_ctx) const { return ::avl_traverse(handle_, order, visit, user_ctx); }
-    inline void dump(FILE * fp, avl_print_fn print_fn) const { ::avl_dump(handle_, fp, print_fn); }
-    inline int dumptofile(const char * filename, const wchar_t * wfilename, avl_print_fn print_fn) const { return ::avl_dumptofile(handle_, filename, wfilename, print_fn); }
+    inline void dump(FILE * fp, avl_print_fn print_fn, void * user_ctx = nullptr) const { ::avl_dump(handle_, fp, print_fn, user_ctx); }
+    inline int dumptofile(const char * filename, const wchar_t * wfilename, avl_print_fn print_fn, void * user_ctx = nullptr) const { return ::avl_dumptofile(handle_, filename, wfilename, print_fn, user_ctx); }
     static inline void *userspace(avl_node *n) noexcept { return AVL_USERSPACE(n); }
     static inline avl_node *header(void *p) noexcept { return AVL_HEADER(p); }
 };
@@ -1402,7 +1402,7 @@ public:
 
     inline ~AvlSet() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::avlset_kill(handle_);
+            ::avlset_kill(handle_, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1419,7 +1419,7 @@ public:
     inline AvlSet &operator=(AvlSet &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::avlset_kill(handle_);
+                ::avlset_kill(handle_, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1440,15 +1440,15 @@ public:
     }
     inline void reset(avlset *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::avlset_kill(handle_);
+            ::avlset_kill(handle_, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline avlset * init(avlset_cmp cmp, avlset_copy copy_fn, avlset_free free_fn) { return ::avlset_init(cmp, copy_fn, free_fn); }
-    inline void clear() { ::avlset_clear(handle_); }
-    inline void kill() { if (handle_ != nullptr) { ::avlset_kill(handle_); handle_ = nullptr; owned_ = false; } }
+    inline void clear(void * user_ctx = nullptr) { ::avlset_clear(handle_, user_ctx); }
+    inline void kill(void * user_ctx = nullptr) { if (handle_ != nullptr) { ::avlset_kill(handle_, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline avlset * clone() const { return ::avlset_clone(handle_); }
     inline int add(void * elem) { return ::avlset_add(handle_, elem); }
     inline int add_copy(const void * elem) { return ::avlset_add_copy(handle_, elem); }
@@ -1497,7 +1497,7 @@ public:
 
     inline ~RbTree() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::rb_kill(handle_, nullptr);
+            ::rb_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1514,7 +1514,7 @@ public:
     inline RbTree &operator=(RbTree &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::rb_kill(handle_, nullptr);
+                ::rb_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1535,15 +1535,15 @@ public:
     }
     inline void reset(rbtree *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::rb_kill(handle_, nullptr);
+            ::rb_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline rbtree * init(rb_cmp cmp) { return ::rb_init(cmp); }
-    inline void clear(rb_free fn) { ::rb_clear(handle_, fn); }
-    inline void kill(rb_free fn) { if (handle_ != nullptr) { ::rb_kill(handle_, fn); handle_ = nullptr; owned_ = false; } }
+    inline void clear(rb_free fn, void * user_ctx = nullptr) { ::rb_clear(handle_, fn, user_ctx); }
+    inline void kill(rb_free fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::rb_kill(handle_, fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newnode(size_t size) { return ::rb_newnode(size); }
     static inline void freenode(void * ptr) { ::rb_freenode(ptr); }
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::rb_freenode_cb(ptr, user_ctx); }
@@ -1557,8 +1557,8 @@ public:
     static inline void * getnext(void * prev) { return ::rb_getnext(prev); }
     static inline void * getprev(void * curr) { return ::rb_getprev(curr); }
     inline int traverse(int order, rb_visit_fn visit, void * user_ctx) const { return ::rb_traverse(handle_, order, visit, user_ctx); }
-    inline void dump(FILE * fp, rb_print_fn print_fn) const { ::rb_dump(handle_, fp, print_fn); }
-    inline int dumptofile(const char * filename, const wchar_t * wfilename, rb_print_fn print_fn) const { return ::rb_dumptofile(handle_, filename, wfilename, print_fn); }
+    inline void dump(FILE * fp, rb_print_fn print_fn, void * user_ctx = nullptr) const { ::rb_dump(handle_, fp, print_fn, user_ctx); }
+    inline int dumptofile(const char * filename, const wchar_t * wfilename, rb_print_fn print_fn, void * user_ctx = nullptr) const { return ::rb_dumptofile(handle_, filename, wfilename, print_fn, user_ctx); }
     static inline void *userspace(rb_node *n) noexcept { return RB_USERSPACE(n); }
     static inline rb_node *header(void *p) noexcept { return RB_HEADER(p); }
 };
@@ -1577,7 +1577,7 @@ public:
 
     inline ~BTree() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::btree_kill(handle_);
+            ::btree_kill(handle_, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1594,7 +1594,7 @@ public:
     inline BTree &operator=(BTree &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::btree_kill(handle_);
+                ::btree_kill(handle_, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1615,15 +1615,15 @@ public:
     }
     inline void reset(btree *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::btree_kill(handle_);
+            ::btree_kill(handle_, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline btree * init(int min_degree, btree_cmp cmp, btree_free free_fn) { return ::btree_init(min_degree, cmp, free_fn); }
-    inline void clear() { ::btree_clear(handle_); }
-    inline void kill() { if (handle_ != nullptr) { ::btree_kill(handle_); handle_ = nullptr; owned_ = false; } }
+    inline void clear(void * user_ctx = nullptr) { ::btree_clear(handle_, user_ctx); }
+    inline void kill(void * user_ctx = nullptr) { if (handle_ != nullptr) { ::btree_kill(handle_, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline int insert(void * key, void * val) { return ::btree_insert(handle_, key, val); }
     inline int upsert(void * key, void * val, void ** old_val_out) { return ::btree_upsert(handle_, key, val, old_val_out); }
     inline int contains(const void * key) const { return ::btree_contains(handle_, key); }
@@ -1654,7 +1654,7 @@ public:
 
     inline ~SkipList() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::skiplist_kill(handle_);
+            ::skiplist_kill(handle_, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1671,7 +1671,7 @@ public:
     inline SkipList &operator=(SkipList &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::skiplist_kill(handle_);
+                ::skiplist_kill(handle_, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1692,7 +1692,7 @@ public:
     }
     inline void reset(skiplist *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::skiplist_kill(handle_);
+            ::skiplist_kill(handle_, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
@@ -1700,8 +1700,8 @@ public:
 
     static inline skiplist * init(skiplist_cmp cmp, skiplist_free free_fn) { return ::skiplist_init(cmp, free_fn); }
     inline void seed(unsigned long seed) { ::skiplist_seed(handle_, seed); }
-    inline void clear() { ::skiplist_clear(handle_); }
-    inline void kill() { if (handle_ != nullptr) { ::skiplist_kill(handle_); handle_ = nullptr; owned_ = false; } }
+    inline void clear(void * user_ctx = nullptr) { ::skiplist_clear(handle_, user_ctx); }
+    inline void kill(void * user_ctx = nullptr) { if (handle_ != nullptr) { ::skiplist_kill(handle_, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline int insert(void * key, void * val) { return ::skiplist_insert(handle_, key, val); }
     inline int upsert(void * key, void * val, void ** old_val_out) { return ::skiplist_upsert(handle_, key, val, old_val_out); }
     inline int contains(const void * key) const { return ::skiplist_contains(handle_, key); }
@@ -1740,7 +1740,7 @@ public:
 
     inline ~KdTree() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::kdtree_kill(handle_);
+            ::kdtree_kill(handle_, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1757,7 +1757,7 @@ public:
     inline KdTree &operator=(KdTree &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::kdtree_kill(handle_);
+                ::kdtree_kill(handle_, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1778,15 +1778,15 @@ public:
     }
     inline void reset(kdtree *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::kdtree_kill(handle_);
+            ::kdtree_kill(handle_, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline kdtree * init(int dims, kd_free free_fn) { return ::kdtree_init(dims, free_fn); }
-    inline void clear() { ::kdtree_clear(handle_); }
-    inline void kill() { if (handle_ != nullptr) { ::kdtree_kill(handle_); handle_ = nullptr; owned_ = false; } }
+    inline void clear(void * user_ctx = nullptr) { ::kdtree_clear(handle_, user_ctx); }
+    inline void kill(void * user_ctx = nullptr) { if (handle_ != nullptr) { ::kdtree_kill(handle_, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline int insert(const double * coords, void * data) { return ::kdtree_insert(handle_, coords, data); }
     inline int rebalance() { return ::kdtree_rebalance(handle_); }
     inline size_t size() const { return ::kdtree_size(handle_); }
@@ -1818,7 +1818,7 @@ public:
 
     inline ~HashTable() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::htab_kill(handle_, nullptr, nullptr);
+            ::htab_kill(handle_, nullptr, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1835,7 +1835,7 @@ public:
     inline HashTable &operator=(HashTable &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::htab_kill(handle_, nullptr, nullptr);
+                ::htab_kill(handle_, nullptr, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1856,7 +1856,7 @@ public:
     }
     inline void reset(htab *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::htab_kill(handle_, nullptr, nullptr);
+            ::htab_kill(handle_, nullptr, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
@@ -1868,8 +1868,8 @@ public:
     inline int use_pool(int use_pool) { return ::htab_use_pool(handle_, use_pool); }
     inline int is_pooled() const { return ::htab_is_pooled(handle_); }
     static inline void pool_shutdown() { ::htab_pool_shutdown(); }
-    inline void clear(htab_free_fn free_key, htab_free_fn free_val) { ::htab_clear(handle_, free_key, free_val); }
-    inline void kill(htab_free_fn free_key, htab_free_fn free_val) { if (handle_ != nullptr) { ::htab_kill(handle_, free_key, free_val); handle_ = nullptr; owned_ = false; } }
+    inline void clear(htab_free_fn free_key, htab_free_fn free_val, void * user_ctx = nullptr) { ::htab_clear(handle_, free_key, free_val, user_ctx); }
+    inline void kill(htab_free_fn free_key, htab_free_fn free_val, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::htab_kill(handle_, free_key, free_val, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline int insert(void * key, void * value, void ** old_value) { return ::htab_insert(handle_, key, value, old_value); }
     inline void * search(const void * key) const { return ::htab_search(handle_, key); }
     inline int contains(const void * key) const { return ::htab_contains(handle_, key); }
@@ -1896,7 +1896,7 @@ public:
 
     inline ~MultiMap() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::mmap_kill(handle_);
+            ::mmap_kill(handle_, nullptr);
             handle_ = nullptr;
         }
     }
@@ -1913,7 +1913,7 @@ public:
     inline MultiMap &operator=(MultiMap &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::mmap_kill(handle_);
+                ::mmap_kill(handle_, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -1934,15 +1934,15 @@ public:
     }
     inline void reset(multimap *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::mmap_kill(handle_);
+            ::mmap_kill(handle_, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline multimap * init(mmap_cmp_fn cmp, mmap_free_fn freekey, mmap_free_fn freeval) { return ::mmap_init(cmp, freekey, freeval); }
-    inline void clear() { ::mmap_clear(handle_); }
-    inline void kill() { if (handle_ != nullptr) { ::mmap_kill(handle_); handle_ = nullptr; owned_ = false; } }
+    inline void clear(void * user_ctx = nullptr) { ::mmap_clear(handle_, user_ctx); }
+    inline void kill(void * user_ctx = nullptr) { if (handle_ != nullptr) { ::mmap_kill(handle_, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newkey(size_t size) { return ::mmap_newkey(size); }
     static inline void freekey(void * key) { ::mmap_freekey(key); }
     static inline void freekey_cb(void * key, void * user_ctx) { ::mmap_freekey_cb(key, user_ctx); }
@@ -1976,7 +1976,7 @@ public:
     static inline size_t child_count(const void * key) { return ::mmap_child_count(key); }
     inline int is_empty() const { return ::mmap_is_empty(handle_); }
     inline int height() const { return ::mmap_height(handle_); }
-    inline void dump(FILE * fp, mmap_print_fn print_key, mmap_print_fn print_val) const { ::mmap_dump(handle_, fp, print_key, print_val); }
+    inline void dump(FILE * fp, mmap_print_fn print_key, mmap_print_fn print_val, void * user_ctx = nullptr) const { ::mmap_dump(handle_, fp, print_key, print_val, user_ctx); }
     static inline void *key_userspace(mmap_key_node *n) noexcept { return MMAP_KEY_USERSPACE(n); }
     static inline mmap_key_node *key_header(void *p) noexcept { return MMAP_KEY_HEADER(p); }
     static inline void *val_userspace(mmap_val_node *n) noexcept { return MMAP_VAL_USERSPACE(n); }
@@ -1997,7 +1997,7 @@ public:
 
     inline ~LruCache() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::lru_kill(handle_);
+            ::lru_kill(handle_, nullptr);
             handle_ = nullptr;
         }
     }
@@ -2014,7 +2014,7 @@ public:
     inline LruCache &operator=(LruCache &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::lru_kill(handle_);
+                ::lru_kill(handle_, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -2035,7 +2035,7 @@ public:
     }
     inline void reset(lru *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::lru_kill(handle_);
+            ::lru_kill(handle_, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
@@ -2044,8 +2044,8 @@ public:
     static inline lru * init(size_t max_entries, lru_hash_fn hash_fn, lru_cmp_fn cmp_fn, lru_free_fn free_key, lru_free_fn free_val) { return ::lru_init(max_entries, hash_fn, cmp_fn, free_key, free_val); }
     static inline lru * init_ex(size_t max_entries, size_t slab_blocks, lru_hash_fn hash_fn, lru_cmp_fn cmp_fn, lru_free_fn free_key, lru_free_fn free_val) { return ::lru_init_ex(max_entries, slab_blocks, hash_fn, cmp_fn, free_key, free_val); }
     inline void set_evict_cb(lru_evict_fn on_evict, void * user_ctx) { ::lru_set_evict_cb(handle_, on_evict, user_ctx); }
-    inline void clear() { ::lru_clear(handle_); }
-    inline void kill() { if (handle_ != nullptr) { ::lru_kill(handle_); handle_ = nullptr; owned_ = false; } }
+    inline void clear(void * user_ctx = nullptr) { ::lru_clear(handle_, user_ctx); }
+    inline void kill(void * user_ctx = nullptr) { if (handle_ != nullptr) { ::lru_kill(handle_, user_ctx); handle_ = nullptr; owned_ = false; } }
     inline int resize(size_t new_max_entries) { return ::lru_resize(handle_, new_max_entries); }
     inline int put(void * key, void * value, void ** old_value) { return ::lru_put(handle_, key, value, old_value); }
     inline void * get_c(const void * key) { return ::lru_get(handle_, key); }
@@ -2090,7 +2090,7 @@ public:
 
     inline ~Trie() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::trie_kill(handle_, nullptr);
+            ::trie_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -2107,7 +2107,7 @@ public:
     inline Trie &operator=(Trie &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::trie_kill(handle_, nullptr);
+                ::trie_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -2128,15 +2128,15 @@ public:
     }
     inline void reset(trie *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::trie_kill(handle_, nullptr);
+            ::trie_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline trie * init() { return ::trie_init(); }
-    inline void clear(trie_free fn) { ::trie_clear(handle_, fn); }
-    inline void kill(trie_free fn) { if (handle_ != nullptr) { ::trie_kill(handle_, fn); handle_ = nullptr; owned_ = false; } }
+    inline void clear(trie_free fn, void * user_ctx = nullptr) { ::trie_clear(handle_, fn, user_ctx); }
+    inline void kill(trie_free fn, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::trie_kill(handle_, fn, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newnode(size_t size) { return ::trie_newnode(size); }
     static inline void freenode(void * ptr) { ::trie_freenode(ptr); }
     static inline void freenode_cb(void * ptr, void * user_ctx) { ::trie_freenode_cb(ptr, user_ctx); }
@@ -2157,8 +2157,8 @@ public:
     inline void * longest_prefix_mem(const void * query, size_t len, size_t * match_len) const { return ::trie_longest_prefix_mem(handle_, query, len, match_len); }
     inline size_t count_prefix(const char * prefix) const { return ::trie_count_prefix(handle_, prefix); }
     inline size_t count_prefix_mem(const void * prefix, size_t len) const { return ::trie_count_prefix_mem(handle_, prefix, len); }
-    inline size_t delete_prefix(const char * prefix, trie_free fn) { return ::trie_delete_prefix(handle_, prefix, fn); }
-    inline size_t delete_prefix_mem(const void * prefix, size_t len, trie_free fn) { return ::trie_delete_prefix_mem(handle_, prefix, len, fn); }
+    inline size_t delete_prefix(const char * prefix, trie_free fn, void * user_ctx = nullptr) { return ::trie_delete_prefix(handle_, prefix, fn, user_ctx); }
+    inline size_t delete_prefix_mem(const void * prefix, size_t len, trie_free fn, void * user_ctx = nullptr) { return ::trie_delete_prefix_mem(handle_, prefix, len, fn, user_ctx); }
     static inline size_t key_len(const void * data) { return ::trie_key_len(data); }
     static inline size_t get_key(const void * data, char * buf, size_t buf_size) { return ::trie_get_key(data, buf, buf_size); }
     static inline size_t get_key_mem(const void * data, void * buf, size_t buf_size) { return ::trie_get_key_mem(data, buf, buf_size); }
@@ -2176,7 +2176,7 @@ public:
     inline size_t size() const { return ::trie_size(handle_); }
     inline int is_empty() const { return ::trie_is_empty(handle_); }
     inline size_t max_depth() const { return ::trie_max_depth(handle_); }
-    inline void dump(FILE * fp, trie_print_fn print_fn) const { ::trie_dump(handle_, fp, print_fn); }
+    inline void dump(FILE * fp, trie_print_fn print_fn, void * user_ctx = nullptr) const { ::trie_dump(handle_, fp, print_fn, user_ctx); }
     static inline void *userspace(trie_node *n) noexcept { return TRIE_USERSPACE(n); }
     static inline trie_node *header(void *p) noexcept { return TRIE_HEADER(p); }
 };
@@ -2195,7 +2195,7 @@ public:
 
     inline ~DomTree() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::dom_kill(handle_, nullptr);
+            ::dom_kill(handle_, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -2212,7 +2212,7 @@ public:
     inline DomTree &operator=(DomTree &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::dom_kill(handle_, nullptr);
+                ::dom_kill(handle_, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -2233,15 +2233,15 @@ public:
     }
     inline void reset(dom_tree *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::dom_kill(handle_, nullptr);
+            ::dom_kill(handle_, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline dom_tree * init() { return ::dom_init(); }
-    inline void clear(dom_free freenode) { ::dom_clear(handle_, freenode); }
-    inline void kill(dom_free freenode) { if (handle_ != nullptr) { ::dom_kill(handle_, freenode); handle_ = nullptr; owned_ = false; } }
+    inline void clear(dom_free freenode, void * user_ctx = nullptr) { ::dom_clear(handle_, freenode, user_ctx); }
+    inline void kill(dom_free freenode, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::dom_kill(handle_, freenode, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void pool_shutdown() { ::dom_pool_shutdown(); }
     static inline void * newnode(size_t size) { return ::dom_newnode(size); }
     static inline void freenode(void * ptr) { ::dom_freenode(ptr); }
@@ -2253,8 +2253,8 @@ public:
     inline void * insert_after(void * sibling, void * new_node) { return ::dom_insert_after(handle_, sibling, new_node); }
     inline void * wrap_node(void * target, void * new_parent) { return ::dom_wrap_node(handle_, target, new_parent); }
     inline void * detach(void * node) { return ::dom_detach(handle_, node); }
-    inline int delete_(void * node, dom_free freenode) { return ::dom_delete(handle_, node, freenode); }
-    inline int delete_children(void * parent, dom_free freenode) { return ::dom_delete_children(handle_, parent, freenode); }
+    inline int delete_(void * node, dom_free freenode, void * user_ctx = nullptr) { return ::dom_delete(handle_, node, freenode, user_ctx); }
+    inline int delete_children(void * parent, dom_free freenode, void * user_ctx = nullptr) { return ::dom_delete_children(handle_, parent, freenode, user_ctx); }
     inline void * root() const { return ::dom_root(handle_); }
     static inline void * parent(const void * node) { return ::dom_parent(node); }
     static inline void * first_child(const void * node) { return ::dom_first_child(node); }
@@ -2275,9 +2275,9 @@ public:
     static inline void * find_ancestor(const void * node, dom_pred_fn pred, const void * ctx) { return ::dom_find_ancestor(node, pred, ctx); }
     static inline size_t find_all(const void * subtree_root, dom_pred_fn pred, const void * ctx, dom_visit_fn on_match, void * visit_ctx) { return ::dom_find_all(subtree_root, pred, ctx, on_match, visit_ctx); }
     static inline int traverse(const void * subtree_root, int order, dom_visit_fn visit, void * user_ctx) { return ::dom_traverse(subtree_root, order, visit, user_ctx); }
-    inline void dump(FILE * fp, dom_print_fn print_fn) const { ::dom_dump(handle_, fp, print_fn); }
-    static inline void dump_subtree(const void * subtree_root, FILE * fp, dom_print_fn print_fn) { ::dom_dump_subtree(subtree_root, fp, print_fn); }
-    inline int dumptofile(const char * filename, const wchar_t * wfilename, dom_print_fn print_fn) const { return ::dom_dumptofile(handle_, filename, wfilename, print_fn); }
+    inline void dump(FILE * fp, dom_print_fn print_fn, void * user_ctx = nullptr) const { ::dom_dump(handle_, fp, print_fn, user_ctx); }
+    static inline void dump_subtree(const void * subtree_root, FILE * fp, dom_print_fn print_fn, void * user_ctx = nullptr) { ::dom_dump_subtree(subtree_root, fp, print_fn, user_ctx); }
+    inline int dumptofile(const char * filename, const wchar_t * wfilename, dom_print_fn print_fn, void * user_ctx = nullptr) const { return ::dom_dumptofile(handle_, filename, wfilename, print_fn, user_ctx); }
     static inline void *userspace(dom_node *n) noexcept { return DOM_USERSPACE(n); }
     static inline dom_node *header(void *p) noexcept { return DOM_HEADER(p); }
 };
@@ -2296,7 +2296,7 @@ public:
 
     inline ~Digraph() noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::dg_kill(handle_, nullptr, nullptr);
+            ::dg_kill(handle_, nullptr, nullptr, nullptr);
             handle_ = nullptr;
         }
     }
@@ -2313,7 +2313,7 @@ public:
     inline Digraph &operator=(Digraph &&other) noexcept {
         if (this != &other) {
             if (owned_ && handle_ != nullptr) {
-                ::dg_kill(handle_, nullptr, nullptr);
+                ::dg_kill(handle_, nullptr, nullptr, nullptr);
             }
             handle_ = other.handle_;
             owned_ = other.owned_;
@@ -2334,15 +2334,15 @@ public:
     }
     inline void reset(digraph *new_handle = nullptr, bool take_ownership = true) noexcept {
         if (owned_ && handle_ != nullptr) {
-            ::dg_kill(handle_, nullptr, nullptr);
+            ::dg_kill(handle_, nullptr, nullptr, nullptr);
         }
         handle_ = new_handle;
         owned_ = take_ownership && new_handle != nullptr;
     }
 
     static inline digraph * init(dg_cmp cmp) { return ::dg_init(cmp); }
-    inline void clear(dg_free free_v, dg_free free_e) { ::dg_clear(handle_, free_v, free_e); }
-    inline void kill(dg_free free_v, dg_free free_e) { if (handle_ != nullptr) { ::dg_kill(handle_, free_v, free_e); handle_ = nullptr; owned_ = false; } }
+    inline void clear(dg_free free_v, dg_free free_e, void * user_ctx = nullptr) { ::dg_clear(handle_, free_v, free_e, user_ctx); }
+    inline void kill(dg_free free_v, dg_free free_e, void * user_ctx = nullptr) { if (handle_ != nullptr) { ::dg_kill(handle_, free_v, free_e, user_ctx); handle_ = nullptr; owned_ = false; } }
     static inline void * newvertex(size_t size) { return ::dg_newvertex(size); }
     static inline void freevertex(void * ptr) { ::dg_freevertex(ptr); }
     static inline void freevertex_cb(void * ptr, void * user_ctx) { ::dg_freevertex_cb(ptr, user_ctx); }
@@ -2351,7 +2351,7 @@ public:
     static inline void freeedge_cb(void * ptr, void * user_ctx) { ::dg_freeedge_cb(ptr, user_ctx); }
     inline void * add_vertex(void * vdata) { return ::dg_add_vertex(handle_, vdata); }
     inline void * search(const void * key) const { return ::dg_search(handle_, key); }
-    inline void * remove_vertex(void * vdata, dg_free free_e) { return ::dg_remove_vertex(handle_, vdata, free_e); }
+    inline void * remove_vertex(void * vdata, dg_free free_e, void * user_ctx = nullptr) { return ::dg_remove_vertex(handle_, vdata, free_e, user_ctx); }
     inline size_t vertex_count() const { return ::dg_vertex_count(handle_); }
     inline void * add_edge(void * from_v, void * to_v, double weight, void * edata) { return ::dg_add_edge(handle_, from_v, to_v, weight, edata); }
     inline void * find_edge(const void * from_v, const void * to_v) const { return ::dg_find_edge(handle_, from_v, to_v); }
@@ -2380,8 +2380,8 @@ public:
     static inline void path_free(dg_path * path) { ::dg_path_free(path); }
     inline int tsp_solve(void * const * waypoints, size_t count, int mode, dg_tsp_result * out_result) const { return ::dg_tsp_solve(handle_, waypoints, count, mode, out_result); }
     static inline void tsp_free(dg_tsp_result * res) { ::dg_tsp_free(res); }
-    inline void dump(FILE * fp, dg_print_fn print_v, dg_print_fn print_e) const { ::dg_dump(handle_, fp, print_v, print_e); }
-    inline int dumptofile(const char * filename, const wchar_t * wfilename, dg_print_fn print_v, dg_print_fn print_e) const { return ::dg_dumptofile(handle_, filename, wfilename, print_v, print_e); }
+    inline void dump(FILE * fp, dg_print_fn print_v, dg_print_fn print_e, void * user_ctx = nullptr) const { ::dg_dump(handle_, fp, print_v, print_e, user_ctx); }
+    inline int dumptofile(const char * filename, const wchar_t * wfilename, dg_print_fn print_v, dg_print_fn print_e, void * user_ctx = nullptr) const { return ::dg_dumptofile(handle_, filename, wfilename, print_v, print_e, user_ctx); }
     static inline void *v_userspace(dg_vertex *n) noexcept { return DG_V_USERSPACE(n); }
     static inline dg_vertex *v_header(void *p) noexcept { return DG_V_HEADER(p); }
     static inline void *e_userspace(dg_edge *n) noexcept { return DG_E_USERSPACE(n); }

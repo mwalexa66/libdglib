@@ -210,7 +210,7 @@ int rbtree_test(int argc, char *argv[])
 
     if (load_from_stream(tree, fp) != 0) {
         fprintf(stderr, "Error: out of memory while parsing '%s'\n", argv[1]);
-        rb_kill(tree, rb_freenode_cb);
+        rb_kill(tree, rb_freenode_cb, NULL);
         sbuf_pool_shutdown();
         fclose(fp);
         return -1;
@@ -236,7 +236,7 @@ int rbtree_test(int argc, char *argv[])
     printf("\nTraversal visited %lu nodes.\n", (unsigned long)visited);
 
     /* Free every intrusive node + tree container, then tear down sbuf slab pool */
-    rb_kill(tree, rb_freenode_cb);
+    rb_kill(tree, rb_freenode_cb, NULL);
     sbuf_pool_shutdown();
 
     dt_ms = dg_dt_tick_count64() - t0_ms;

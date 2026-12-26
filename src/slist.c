@@ -45,10 +45,11 @@ list *list_init(void)
 /**
  * @brief Remove and free all elements in the list, leaving it empty for reuse.
  *
- * @param l  Target list container (NULL-safe).
- * @param fn Optional custom destructor; if NULL, @c free() is called directly.
+ * @param l        Target list container (NULL-safe).
+ * @param fn       Optional custom destructor; if NULL, @c free() is called directly.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  */
-void list_clear(list *l, list_free fn)
+void list_clear(list *l, list_free fn, void *user_ctx)
 {
     list_node *curr;
     list_node *next;
@@ -62,7 +63,7 @@ void list_clear(list *l, list_free fn)
         next = curr->next;
         curr->next = NULL;
         if (fn != NULL) {
-            fn(LIST_USERSPACE(curr), l->user_ctx);
+            fn(LIST_USERSPACE(curr), user_ctx);
         } else {
             g_dg_alloc.free_fn(curr);
         }
@@ -77,13 +78,14 @@ void list_clear(list *l, list_free fn)
 /**
  * @brief Clear all nodes from a list and free the list descriptor itself.
  *
- * @param l  Target list container (NULL-safe).
- * @param fn Optional custom destructor forwarded to list_clear().
+ * @param l        Target list container (NULL-safe).
+ * @param fn       Optional custom destructor forwarded to list_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to list_clear().
  */
-void list_kill(list *l, list_free fn)
+void list_kill(list *l, list_free fn, void *user_ctx)
 {
     if (l != NULL) {
-        list_clear(l, fn);
+        list_clear(l, fn, user_ctx);
         g_dg_alloc.free_fn(l);
     }
 }
@@ -562,13 +564,14 @@ static void merge_sort_nodes(list_node **head_ref, list_node **tail_ref,
 /**
  * @brief Sort the list in place using stable O(n log n) merge sort.
  *
- * @param l   Target list container.
- * @param cmp Comparator callback ordering pairs of user-space elements.
+ * @param l        Target list container.
+ * @param cmp      Comparator callback ordering pairs of user-space elements.
+ * @param user_ctx Opaque caller context pointer forwarded to @p cmp.
  */
-void list_sort(list *l, list_cmp cmp)
+void list_sort(list *l, list_cmp cmp, void *user_ctx)
 {
     if (l == NULL || cmp == NULL || l->size < 2) {
         return;
     }
-    merge_sort_nodes(&l->head, &l->tail, cmp, l->user_ctx);
+    merge_sort_nodes(&l->head, &l->tail, cmp, user_ctx);
 }

@@ -171,8 +171,9 @@ heap *heap_init(size_t initial_capacity, heap_cmp cmp)
  *
  * @param h        Target binary heap (NULL-safe).
  * @param freenode Optional element destructor callback receiving user-space pointers.
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode.
  */
-void heap_clear(heap *h, heap_free freenode)
+void heap_clear(heap *h, heap_free freenode, void *user_ctx)
 {
     size_t i;
     heap_node *node;
@@ -188,7 +189,7 @@ void heap_clear(heap *h, heap_free freenode)
             if (node != NULL) {
                 node->index = HEAP_INVALID_INDEX;
                 if (freenode != NULL) {
-                    freenode(HEAP_USERSPACE(node), h->user_ctx);
+                    freenode(HEAP_USERSPACE(node), user_ctx);
                 } else {
                     g_dg_alloc.free_fn(node);
                 }
@@ -204,11 +205,12 @@ void heap_clear(heap *h, heap_free freenode)
  *
  * @param h        Target binary heap (NULL-safe).
  * @param freenode Optional element destructor callback (see heap_clear()).
+ * @param user_ctx Opaque caller context pointer forwarded to heap_clear().
  */
-void heap_kill(heap *h, heap_free freenode)
+void heap_kill(heap *h, heap_free freenode, void *user_ctx)
 {
     if (h != NULL) {
-        heap_clear(h, freenode);
+        heap_clear(h, freenode, user_ctx);
         g_dg_alloc.free_fn(h->items);
         h->items = NULL;
         h->capacity = 0;
@@ -523,7 +525,8 @@ void *heap_next(const heap *h, const void *prev)
  * recursive helper for ASCII directory-style heap dump
  ****************************************************************************/
 static void heap_dump_node(const heap *h, size_t idx, FILE *fp,
-                           heap_print_fn print_fn, unsigned char *branches,
+                           heap_print_fn print_fn, void *user_ctx,
+                           unsigned char *branches,
                            size_t depth, int is_last, char side)
 {
     size_t i;
@@ -549,7 +552,7 @@ static void heap_dump_node(const heap *h, size_t idx, FILE *fp,
     }
 
     if (print_fn != NULL) {
-        print_fn(fp, HEAP_USERSPACE(h->items[idx]), h->user_ctx);
+        print_fn(fp, HEAP_USERSPACE(h->items[idx]), user_ctx);
     } else {
         fprintf(fp, "%p", HEAP_USERSPACE(h->items[idx]));
     }
@@ -567,10 +570,10 @@ static void heap_dump_node(const heap *h, size_t idx, FILE *fp,
     right = left + 1;
 
     if (right < h->size) {
-        heap_dump_node(h, right, fp, print_fn, branches, depth + 1, 0, 'R');
-        heap_dump_node(h, left,  fp, print_fn, branches, depth + 1, 1, 'L');
+        heap_dump_node(h, right, fp, print_fn, user_ctx, branches, depth + 1, 0, 'R');
+        heap_dump_node(h, left,  fp, print_fn, user_ctx, branches, depth + 1, 1, 'L');
     } else if (left < h->size) {
-        heap_dump_node(h, left,  fp, print_fn, branches, depth + 1, 1, 'L');
+        heap_dump_node(h, left,  fp, print_fn, user_ctx, branches, depth + 1, 1, 'L');
     }
 }
 
@@ -584,8 +587,9 @@ static void heap_dump_node(const heap *h, size_t idx, FILE *fp,
  * @param h        Source binary heap.
  * @param fp       Destination output stream.
  * @param print_fn Optional element formatting callback (prints pointer address if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn.
  */
-void heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn)
+void heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn, void *user_ctx)
 {
     unsigned char branches[HEAP_MAX_DEPTH];
     size_t i;
@@ -603,7 +607,7 @@ void heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn)
         branches[i] = 0;
     }
 
-    heap_dump_node(h, 0, fp, print_fn, branches, 0, 1, ' ');
+    heap_dump_node(h, 0, fp, print_fn, user_ctx, branches, 0, 1, ' ');
 }
 
 /**
@@ -615,10 +619,11 @@ void heap_dump(const heap *h, FILE *fp, heap_print_fn print_fn)
  * @param filename  Narrow file path, or NULL to use @p wfilename.
  * @param wfilename Wide file path (Windows `_wfopen`), or NULL.
  * @param print_fn  Optional element formatting callback.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn.
  * @return 0 on success, 1 on invalid arguments, or 2 on file open/write/close error.
  */
 int heap_dumptofile(const heap *h, const char *filename, const wchar_t *wfilename,
-                    heap_print_fn print_fn)
+                    heap_print_fn print_fn, void *user_ctx)
 {
     FILE *fp;
     int rc;
@@ -643,7 +648,7 @@ int heap_dumptofile(const heap *h, const char *filename, const wchar_t *wfilenam
         return 2;
     }
 
-    heap_dump(h, fp, print_fn);
+    heap_dump(h, fp, print_fn, user_ctx);
     rc = ferror(fp) ? 2 : 0;
 
     if (fclose(fp) != 0) {

@@ -125,14 +125,14 @@ static void stress_edges(void)
 	assert(s->count == 0);
 
 	/* clear empty */
-	stack_clear(s, NULL);
-	stack_clear(s, freenode_cb);
+	stack_clear(s, NULL, NULL);
+	stack_clear(s, freenode_cb, NULL);
 
 	/* kill */
-	stack_kill(s, NULL);
+	stack_kill(s, NULL, NULL);
 
 	/* kill NULL */
-	stack_kill(NULL, NULL);
+	stack_kill(NULL, NULL, NULL);
 
 	bad = stack_newnode(16);
 	assert(bad);
@@ -167,11 +167,11 @@ int main(int argc, char **argv)
 			*d = doubles[i];
 			stack_push(s, d);
 		}
-		stack_clear(s, freenode_cb);
+		stack_clear(s, freenode_cb, NULL);
 		assert(s->count == 0);
 	}
 
-	stack_kill(s, NULL);
+	stack_kill(s, NULL, NULL);
 
 	stress_edges();
 

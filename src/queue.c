@@ -78,10 +78,11 @@ void queue_freenode_cb(void *ptr, void *user_ctx)
 /**
  * @brief Remove and free all nodes in the queue, leaving the container empty.
  *
- * @param q  Target queue container (NULL-safe).
- * @param fn Optional custom destructor; if NULL, @c free() is called directly.
+ * @param q        Target queue container (NULL-safe).
+ * @param fn       Optional custom destructor; if NULL, @c free() is called directly.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn.
  */
-void queue_clear(queue *q, queue_free fn)
+void queue_clear(queue *q, queue_free fn, void *user_ctx)
 {
 	queue_node *p;
 	queue_node *ptr;
@@ -96,7 +97,7 @@ void queue_clear(queue *q, queue_free fn)
 		p = ptr;
 		ptr = ptr->next;
 		if (fn != NULL)
-			fn(QUEUE_USERSPACE(p), q->user_ctx);
+			fn(QUEUE_USERSPACE(p), user_ctx);
 		else
 			g_dg_alloc.free_fn(p);
 	}
@@ -109,14 +110,15 @@ void queue_clear(queue *q, queue_free fn)
 /**
  * @brief Clear all nodes in the queue and free the queue descriptor itself.
  *
- * @param q  Target queue container (NULL-safe).
- * @param fn Optional custom destructor forwarded to queue_clear().
+ * @param q        Target queue container (NULL-safe).
+ * @param fn       Optional custom destructor forwarded to queue_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to queue_clear().
  */
-void queue_kill(queue *q, queue_free fn)
+void queue_kill(queue *q, queue_free fn, void *user_ctx)
 {
 	if (q)
 	{
-		queue_clear(q, fn);
+		queue_clear(q, fn, user_ctx);
 		g_dg_alloc.free_fn(q);
 	}
 }

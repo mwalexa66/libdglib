@@ -127,11 +127,11 @@ static void stress_edges(void)
 	queue_push(q, NULL);
 	assert(q->count == 0);
 
-	queue_clear(q, NULL);
-	queue_clear(q, freenode_cb);
+	queue_clear(q, NULL, NULL);
+	queue_clear(q, freenode_cb, NULL);
 
-	queue_kill(q, NULL);
-	queue_kill(NULL, NULL);
+	queue_kill(q, NULL, NULL);
+	queue_kill(NULL, NULL, NULL);
 }
 
 int main(int argc, char **argv)
@@ -162,11 +162,11 @@ int main(int argc, char **argv)
 			*d = doubles[i];
 			queue_push(q, d);
 		}
-		queue_clear(q, freenode_cb);
+		queue_clear(q, freenode_cb, NULL);
 		assert(q->count == 0);
 	}
 
-	queue_kill(q, NULL);
+	queue_kill(q, NULL, NULL);
 
 	stress_edges();
 

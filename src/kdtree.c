@@ -150,13 +150,16 @@ kdtree EXPORT *kdtree_init(int dims, kd_free free_fn)
     return kd;
 }
 
-void EXPORT kdtree_clear(kdtree *kd)
+void EXPORT kdtree_clear(kdtree *kd, void *user_ctx)
 {
     kd_node *cur;
+    void *ctx;
 
     if (kd == NULL) {
         return;
     }
+
+    ctx = (user_ctx != NULL) ? user_ctx : kd->user_ctx;
 
     /* O(1)-space, O(n)-time iterative teardown via right-rotation flattening */
     cur = kd->root;
@@ -169,7 +172,7 @@ void EXPORT kdtree_clear(kdtree *kd)
         } else {
             kd_node *next = cur->right;
             if (kd->free_fn != NULL) {
-                kd->free_fn(cur->data, kd->user_ctx);
+                kd->free_fn(cur->data, ctx);
             }
             g_dg_alloc.free_fn(cur);
             cur = next;
@@ -180,12 +183,12 @@ void EXPORT kdtree_clear(kdtree *kd)
     kd->size = 0;
 }
 
-void EXPORT kdtree_kill(kdtree *kd)
+void EXPORT kdtree_kill(kdtree *kd, void *user_ctx)
 {
     if (kd == NULL) {
         return;
     }
-    kdtree_clear(kd);
+    kdtree_clear(kd, user_ctx);
     g_dg_alloc.free_fn(kd);
 }
 

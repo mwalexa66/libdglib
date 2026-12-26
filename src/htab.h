@@ -41,7 +41,7 @@ typedef int (*htab_cmp_fn)(const void *a, const void *b, void *user_ctx);
 /**
  * @brief Optional destructor callback for freeing stored keys or values.
  * @param ptr      Pointer to the stored key or value being released.
- * @param user_ctx Opaque caller context pointer from @c htab::user_ctx.
+ * @param user_ctx Opaque caller context pointer passed to htab_clear() / htab_kill().
  */
 typedef void (*htab_free_fn)(void *ptr, void *user_ctx);
 
@@ -143,16 +143,18 @@ void EXPORT htab_pool_shutdown(void);
  * @param t        Target hash table (NULL-safe).
  * @param free_key Optional destructor invoked on each stored key.
  * @param free_val Optional destructor invoked on each stored value.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_key and @p free_val (may be NULL).
  */
-void EXPORT  htab_clear(htab *t, htab_free_fn free_key, htab_free_fn free_val);
+void EXPORT  htab_clear(htab *t, htab_free_fn free_key, htab_free_fn free_val, void *user_ctx);
 
 /**
  * @brief Clear all entries and free the hash table @p t and its bucket array.
  * @param t        Target hash table (NULL-safe).
  * @param free_key Optional destructor invoked on each stored key.
  * @param free_val Optional destructor invoked on each stored value.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_key and @p free_val (may be NULL).
  */
-void EXPORT  htab_kill(htab *t, htab_free_fn free_key, htab_free_fn free_val);
+void EXPORT  htab_kill(htab *t, htab_free_fn free_key, htab_free_fn free_val, void *user_ctx);
 
 /**
  * @brief Insert or update a key/value pair in @p t, rehashing automatically at >= 2/3 load.

@@ -671,10 +671,11 @@ void parray_pool_shutdown(void)
 /**
  * @brief Remove all elements from the array and shrink capacity back to minimum.
  *
- * @param arr     Target pointer array.
- * @param free_fn Optional destructor invoked on each stored pointer before removal.
+ * @param arr      Target pointer array.
+ * @param free_fn  Optional destructor invoked on each stored pointer before removal.
+ * @param user_ctx Opaque caller context pointer forwarded to @p free_fn.
  */
-void parray_clear(parray *arr, parray_free_fn free_fn)
+void parray_clear(parray *arr, parray_free_fn free_fn, void *user_ctx)
 {
     size_t i;
 
@@ -684,7 +685,7 @@ void parray_clear(parray *arr, parray_free_fn free_fn)
 
     if (free_fn != NULL && arr->items != NULL) {
         for (i = 0; i < arr->count; i++) {
-            free_fn(arr->items[i], arr->user_ctx);
+            free_fn(arr->items[i], user_ctx);
         }
     }
 
@@ -701,10 +702,11 @@ void parray_clear(parray *arr, parray_free_fn free_fn)
 /**
  * @brief Clear all elements and destroy the pointer array container.
  *
- * @param arr     Target pointer array (NULL-safe).
- * @param free_fn Optional destructor invoked on each stored pointer before freeing.
+ * @param arr      Target pointer array (NULL-safe).
+ * @param free_fn  Optional destructor invoked on each stored pointer before freeing.
+ * @param user_ctx Opaque caller context pointer forwarded to parray_clear().
  */
-void parray_kill(parray *arr, parray_free_fn free_fn)
+void parray_kill(parray *arr, parray_free_fn free_fn, void *user_ctx)
 {
     int was_hdr_pooled;
 
@@ -712,7 +714,7 @@ void parray_kill(parray *arr, parray_free_fn free_fn)
         return;
     }
 
-    parray_clear(arr, free_fn);
+    parray_clear(arr, free_fn, user_ctx);
     parray_free_buffer(arr->items, arr->capacity, arr->buf_pooled);
     arr->items = NULL;
     arr->capacity = 0;
@@ -1403,11 +1405,12 @@ int parray_sort(parray *arr)
 /**
  * @brief Sort an unsorted array in place using an explicit comparator callback.
  *
- * @param arr Target pointer array.
- * @param cmp Comparator function to order elements.
+ * @param arr      Target pointer array.
+ * @param cmp      Comparator function to order elements.
+ * @param user_ctx Opaque caller context pointer forwarded to @p cmp.
  * @return PARRAY_OK on success, PARRAY_ESORTED if locked to another comparator, or PARRAY_ERR.
  */
-int parray_sort_by(parray *arr, parray_cmp cmp)
+int parray_sort_by(parray *arr, parray_cmp cmp, void *user_ctx)
 {
     if (arr == NULL || cmp == NULL) {
         return PARRAY_ERR;
@@ -1418,7 +1421,7 @@ int parray_sort_by(parray *arr, parray_cmp cmp)
     }
 
     if (arr->count > 1) {
-        parray_quicksort_impl(arr->items, arr->count, cmp, arr->user_ctx);
+        parray_quicksort_impl(arr->items, arr->count, cmp, user_ctx);
         if (arr->sorted && arr->dupes != PARRAY_DUP_ACCEPT) {
             parray_dedupe_sorted(arr);
         }

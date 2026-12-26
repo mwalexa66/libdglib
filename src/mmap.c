@@ -184,31 +184,41 @@ static int mmap_key_belongs_to(const multimap *mm, const mmap_key_node *k)
     return (curr == mm->root) ? 1 : 0;
 }
 
-static void mmap_release_key_user(const multimap *mm, void *key_user)
+static void mmap_release_key_user_ctx(const multimap *mm, void *key_user, void *ctx)
 {
     if (key_user == NULL) {
         return;
     }
     if (mm != NULL && mm->freekey != NULL) {
-        mm->freekey(key_user, mm->user_ctx);
+        mm->freekey(key_user, ctx);
     } else {
         mmap_freekey(key_user);
     }
 }
 
-static void mmap_release_val_user(const multimap *mm, void *val_user)
+static void mmap_release_key_user(const multimap *mm, void *key_user)
+{
+    mmap_release_key_user_ctx(mm, key_user, (mm != NULL) ? mm->user_ctx : NULL);
+}
+
+static void mmap_release_val_user_ctx(const multimap *mm, void *val_user, void *ctx)
 {
     if (val_user == NULL) {
         return;
     }
     if (mm != NULL && mm->freeval != NULL) {
-        mm->freeval(val_user, mm->user_ctx);
+        mm->freeval(val_user, ctx);
     } else {
         mmap_freeval(val_user);
     }
 }
 
-static void mmap_free_val_list(multimap *mm, mmap_key_node *knode)
+static void mmap_release_val_user(const multimap *mm, void *val_user)
+{
+    mmap_release_val_user_ctx(mm, val_user, (mm != NULL) ? mm->user_ctx : NULL);
+}
+
+static void mmap_free_val_list_ctx(multimap *mm, mmap_key_node *knode, void *ctx)
 {
     mmap_val_node *curr;
     mmap_val_node *next;
@@ -228,11 +238,16 @@ static void mmap_free_val_list(multimap *mm, mmap_key_node *knode)
         if (mm != NULL && mm->val_count > 0) {
             mm->val_count--;
         }
-        mmap_release_val_user(mm, MMAP_VAL_USERSPACE(curr));
+        mmap_release_val_user_ctx(mm, MMAP_VAL_USERSPACE(curr), ctx);
         curr = next;
     }
 
     knode->val_count = 0;
+}
+
+static void mmap_free_val_list(multimap *mm, mmap_key_node *knode)
+{
+    mmap_free_val_list_ctx(mm, knode, (mm != NULL) ? mm->user_ctx : NULL);
 }
 
 static void mmap_link_val_tail(mmap_key_node *knode, mmap_val_node *vnode)
@@ -498,16 +513,20 @@ multimap EXPORT *mmap_init(mmap_cmp_fn cmp, mmap_free_fn freekey, mmap_free_fn f
 /**
  * @brief Remove and release all keys and values from @p mm, leaving it empty for reuse.
  *
- * @param mm Target multimap container (NULL-safe).
+ * @param mm       Target multimap container (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to @c freekey/@c freeval; if @c NULL, falls back to @c mm->user_ctx.
  */
-void EXPORT mmap_clear(multimap *mm)
+void EXPORT mmap_clear(multimap *mm, void *user_ctx)
 {
     mmap_key_node *curr;
     mmap_key_node *parent;
+    void *ctx;
 
     if (mm == NULL) {
         return;
     }
+
+    ctx = (user_ctx != NULL) ? user_ctx : mm->user_ctx;
 
     /* Iterative post-order traversal to free all value lists and key nodes */
     curr = mm->root;
@@ -529,11 +548,11 @@ void EXPORT mmap_clear(multimap *mm)
             }
             curr->parent = NULL;
             curr->height = 0;
-            mmap_free_val_list(mm, curr);
+            mmap_free_val_list_ctx(mm, curr, ctx);
             if (mm->key_count > 0) {
                 mm->key_count--;
             }
-            mmap_release_key_user(mm, MMAP_KEY_USERSPACE(curr));
+            mmap_release_key_user_ctx(mm, MMAP_KEY_USERSPACE(curr), ctx);
             curr = parent;
         }
     }
@@ -546,12 +565,13 @@ void EXPORT mmap_clear(multimap *mm)
 /**
  * @brief Destroy all keys and values in @p mm and free the container descriptor itself.
  *
- * @param mm Target multimap container (NULL-safe).
+ * @param mm       Target multimap container (NULL-safe).
+ * @param user_ctx Optional per-call context forwarded to mmap_clear().
  */
-void EXPORT mmap_kill(multimap *mm)
+void EXPORT mmap_kill(multimap *mm, void *user_ctx)
 {
     if (mm != NULL) {
-        mmap_clear(mm);
+        mmap_clear(mm, user_ctx);
         g_dg_alloc.free_fn(mm);
     }
 }
@@ -1313,9 +1333,11 @@ static void mmap_dump_rec(const mmap_key_node *node, FILE *fp,
  * @param fp        Destination @c FILE* output stream.
  * @param print_key Optional key formatting callback, or NULL to print addresses.
  * @param print_val Optional value formatting callback, or NULL to print addresses.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_key and @p print_val.
  */
 void EXPORT mmap_dump(const multimap *mm, FILE *fp,
-                      mmap_print_fn print_key, mmap_print_fn print_val)
+                      mmap_print_fn print_key, mmap_print_fn print_val,
+                      void *user_ctx)
 {
     unsigned char branches[MMAP_MAX_DUMP_DEPTH];
     size_t i;
@@ -1333,5 +1355,5 @@ void EXPORT mmap_dump(const multimap *mm, FILE *fp,
         branches[i] = 0;
     }
 
-    mmap_dump_rec(mm->root, fp, print_key, print_val, mm->user_ctx, branches, 0, 0, 1);
+    mmap_dump_rec(mm->root, fp, print_key, print_val, user_ctx, branches, 0, 0, 1);
 }

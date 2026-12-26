@@ -12,7 +12,7 @@ DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "Dogging God 89 library"
 
 
-PROJECT_NUMBER         = 1.3.1.0
+PROJECT_NUMBER         = 1.3.1.2
 
 
 PROJECT_BRIEF          = "Standalone Strict ANSI C89 Data Structures, Parsers & Systems Toolkit"

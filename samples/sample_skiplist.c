@@ -219,7 +219,7 @@ static int sl_part1_ordered_map(void)
     free(k_out);
     free(v_out);
 
-    skiplist_kill(sl);
+    skiplist_kill(sl, NULL);
     printf("  user_ctx stats: cmp=%lu, free_cb=%lu (3 popped/extracted + %lu freed by sl)\n",
            stats.cmp_calls, stats.free_calls, stats.free_calls);
     if (stats.free_calls != 4) {
@@ -279,7 +279,7 @@ static int sl_part2_lane_histogram(void)
     }
     putchar('\n');
 
-    skiplist_kill(sl);
+    skiplist_kill(sl, NULL);
     return 0;
 }
 
@@ -375,7 +375,7 @@ static int sl_part3_benchmark(void)
            ms_scan,
            (ms_scan > 0.0) ? ((double)scan_count * 1000.0 / ms_scan) : 0.0);
 
-    skiplist_kill(sl);
+    skiplist_kill(sl, NULL);
     return ok ? 0 : -1;
 }
 

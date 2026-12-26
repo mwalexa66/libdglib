@@ -616,7 +616,7 @@ void css_freenode_cb(void *ptr, void *user_ctx)
 void css_kill(dom_tree *doc)
 {
     if (doc != NULL) {
-        dom_kill(doc, css_freenode_cb);
+        dom_kill(doc, css_freenode_cb, NULL);
     }
 }
 
@@ -1354,14 +1354,14 @@ dom_tree *css_parse_str(const char *src, size_t len, int options, css_error *err
 
     root = css_new_stylesheet();
     if (root == NULL) {
-        dom_kill(p.doc, NULL);
+        dom_kill(p.doc, NULL, NULL);
         css_set_error(err, CSS_ERR_NOMEM, 1, 1, "out of memory");
         return NULL;
     }
 
     if (dom_set_root(p.doc, root) == NULL) {
         css_freenode(root);
-        dom_kill(p.doc, NULL);
+        dom_kill(p.doc, NULL, NULL);
         css_set_error(err, CSS_ERR_INVALID, 1, 1, "failed to set stylesheet root");
         return NULL;
     }
@@ -1725,7 +1725,7 @@ int css_remove_prop(dom_tree *doc, css_node *rule_or_at, const char *prop)
         next = (css_node *)dom_next_sibling(child);
         if (child->type == CSS_DECLARATION && child->name != NULL &&
             css_str_ieq(sbuf_cstr(child->name), prop)) {
-            if (dom_delete(doc, child, css_freenode_cb) == 0) {
+            if (dom_delete(doc, child, css_freenode_cb, NULL) == 0) {
                 removed++;
             }
         }
@@ -2009,6 +2009,6 @@ static void css_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 void css_dump_tree(const dom_tree *doc, FILE *fp)
 {
     if (doc != NULL && fp != NULL) {
-        dom_dump(doc, fp, css_print_dom_node);
+        dom_dump(doc, fp, css_print_dom_node, NULL);
     }
 }

@@ -53,7 +53,7 @@ typedef struct queue_t queue;
  * resources and freeing the node block itself via queue_freenode().
  *
  * @param ptr      User-space pointer to the node payload being destroyed.
- * @param user_ctx Opaque caller context pointer (@c q->user_ctx).
+ * @param user_ctx Opaque caller context pointer passed to queue_clear() / queue_kill().
  */
 typedef void (*queue_free)(void *ptr, void *user_ctx);
 
@@ -87,10 +87,11 @@ queue EXPORT *queue_init(void);
 /**
  * @brief Clear all nodes from the queue and free the queue container itself.
  *
- * @param q  Target queue container (NULL-safe).
- * @param fn Optional destructor callback forwarded to queue_clear().
+ * @param q        Target queue container (NULL-safe).
+ * @param fn       Optional destructor callback forwarded to queue_clear().
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT queue_kill(queue *q, queue_free fn);
+void EXPORT queue_kill(queue *q, queue_free fn, void *user_ctx);
 
 /**
  * @brief Allocate a single zero-initialized block holding a @c queue_node header and payload.
@@ -129,10 +130,11 @@ void EXPORT queue_freenode_cb(void *ptr, void *user_ctx);
  * user-space pointer and is expected to call queue_freenode(); if NULL, each
  * node block is freed automatically.
  *
- * @param q  Target queue container (NULL-safe).
- * @param fn Optional destructor callback for node payloads.
+ * @param q        Target queue container (NULL-safe).
+ * @param fn       Optional destructor callback for node payloads.
+ * @param user_ctx Opaque caller context pointer forwarded to @p fn (may be NULL).
  */
-void EXPORT queue_clear(queue *q, queue_free fn);
+void EXPORT queue_clear(queue *q, queue_free fn, void *user_ctx);
 
 /**
  * @brief Append an intrusive node to the back (tail) of the queue in O(1).

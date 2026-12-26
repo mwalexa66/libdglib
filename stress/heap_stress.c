@@ -86,9 +86,9 @@ int main(void)
         }
     }
 
-    heap_clear(h, free_item);
+    heap_clear(h, free_item, NULL);
     assert(heap_is_empty(h));
-    heap_kill(h, NULL);
+    heap_kill(h, NULL, NULL);
 
     printf("ALL HEAP STRESS PASSED - sift, update, remove clean. Dogging God rulez 🇹🇭\n");
     return 0;

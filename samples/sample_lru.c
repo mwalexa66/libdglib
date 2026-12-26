@@ -335,8 +335,8 @@ static int demo_lru_walkthrough(const char *opt_file)
            (unsigned long)ctx.free_calls, (unsigned long)ctx.evict_calls);
 
     lru_reset_stats(cache);
-    lru_clear(cache);
-    lru_kill(cache);
+    lru_clear(cache, NULL);
+    lru_kill(cache, NULL);
     dg_strfree(lru_probe);
     dg_strfree(mru_probe);
     return 0;
@@ -433,7 +433,7 @@ static int demo_lru_benchmark(void)
            (unsigned long)st.pool_active, (unsigned long)st.pool_capacity);
 
     (void)sink;
-    lru_kill(cache);
+    lru_kill(cache, NULL);
     return 0;
 }
 

@@ -899,7 +899,7 @@ void htab_pool_shutdown(void)
  * clear all entries in the hash table and reset it as an empty container.
  * optional free_key and free_val callbacks release user payloads if non-NULL.
  */
-void htab_clear(htab *t, htab_free_fn free_key, htab_free_fn free_val)
+void htab_clear(htab *t, htab_free_fn free_key, htab_free_fn free_val, void *user_ctx)
 {
 	size_t i;
 
@@ -911,10 +911,10 @@ void htab_clear(htab *t, htab_free_fn free_key, htab_free_fn free_val)
 		for (i = 0; i < t->capacity; i++) {
 			if (t->buckets[i].state == HTAB_OCCUPIED) {
 				if (free_key != NULL) {
-					free_key(t->buckets[i].key, t->user_ctx);
+					free_key(t->buckets[i].key, user_ctx);
 				}
 				if (free_val != NULL) {
-					free_val(t->buckets[i].value, t->user_ctx);
+					free_val(t->buckets[i].value, user_ctx);
 				}
 			}
 		}
@@ -928,12 +928,12 @@ void htab_clear(htab *t, htab_free_fn free_key, htab_free_fn free_val)
 /****************************************************************************
  * clear all entries and free the hash table completely
  */
-void htab_kill(htab *t, htab_free_fn free_key, htab_free_fn free_val)
+void htab_kill(htab *t, htab_free_fn free_key, htab_free_fn free_val, void *user_ctx)
 {
 	int hdr_pooled;
 
 	if (t != NULL) {
-		htab_clear(t, free_key, free_val);
+		htab_clear(t, free_key, free_val, user_ctx);
 		htab_free_buckets(t->buckets, t->capacity, t->buf_pooled);
 		hdr_pooled = t->hdr_pooled;
 		if (hdr_pooled) {

@@ -25,7 +25,7 @@ Delphi/Free Pascal DLLs to resource-constrained embedded targets.
 - **Strict ANSI C89/C90** (`-ansi -pedantic -Wall -Wextra -Werror`) across all 60 core modules (**1,897** exported DLL symbols).
 - **Zero third-party dependencies** — builds as a Windows DLL (`libdglib.dll` + `libdglib_def.def` + `libdglib.dll.a`), Visual Studio 2022 DLL/static libraries (`msvc/libdglib.sln`), POSIX/Linux shared library (`libdglib.so`), or static archive (`libdglib_static.a`).
 - **Zero-overhead pluggable global allocator & Valgrind-clean memory** — every module calls `g_dg_alloc.malloc_fn` / `calloc_fn` / `realloc_fn` / `free_fn` directly with zero wrapper call overhead (dg_alloc_init() runs automatically in `DllMain` / POSIX `.so` constructor; required at startup for static builds), alongside intrusive single-allocation containers, tiered slab pools (`sbuf`, `sbuf_w`, `dom`, `parray`, `htab`, `dgmatrix`), and one-call teardown via dglib_shutdown().
-- **C++, Rust, Java & Delphi/Free Pascal friendly** — mutable `user_ctx` pointers forwarded to comparators, destructors, and SAX/traversal callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20), `wrappers/rust/` (Rust FFI crate), `wrappers/java/` (Java 22+ FFM API), `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support and `dg_alloc_use_pascal_mm` for routing `libdglib` heap allocations through Pascal `GetMem`/`FreeMem`), standalone native Pascal E6B (`wrappers/dg.math.e6b.pas`), and native Pascal CLI `getopt` (`delphi_demo/demo.getopt.pas`).
+- **C++, Rust, Java & Delphi/Free Pascal friendly** — explicit per-call mutable `user_ctx` pointers accepted across all `*_clear`, `*_kill`, sort, dump, destructive removal, comparator, iterator/traversal, and SAX callbacks, plus ready-to-use `wrappers/libdgcpp.h` (C++11–C++20), `wrappers/rust/` (Rust FFI crate), `wrappers/java/` (Java 22+ FFM API), `wrappers/libdglib.pas` (Delphi/FPC with native `TStream` support and `dg_alloc_use_pascal_mm` for routing `libdglib` heap allocations through Pascal `GetMem`/`FreeMem`), standalone native Pascal E6B (`wrappers/dg.math.e6b.pas`), and native Pascal CLI `getopt` (`delphi_demo/demo.getopt.pas`).
 - **Cross-platform OS wrappers** — transparent Win32/Win64 and POSIX (Linux/macOS/BSD) support for memory-mapped I/O, extended-length UNC paths, physical RAM queries, high-resolution 64-bit ticks, and multithreading.
 
 ---
@@ -169,7 +169,7 @@ int main(void)
 ### Building & Linking
 - **Windows DLL (MinGW)**: `mingw32-make -f Makefile.dll BUILD=release` → `lib/libdglib.dll`, `lib/libdglib_def.def`, `lib/libdglib.dll.a`
 - **Windows Visual Studio Community 2022**: open `msvc/libdglib.sln` (builds `libdglib.dll` + `libdglib.lib` and `libdglib_static.lib` for `Win32` and `x64`, `Debug` and `Release`)
-- **Linux / POSIX Shared Library (`.so`)**: `make -f Makefile.so BUILD=release` → `lib/libdglib.so.1.3.1.0` (`lib/libdglib.so.1`, `lib/libdglib.so`)
+- **Linux / POSIX Shared Library (`.so`)**: `make -f Makefile.so BUILD=release` → `lib/libdglib.so.1.3.1.2` (`lib/libdglib.so.1`, `lib/libdglib.so`)
 - **Static Archive**: `mingw32-make -f Makefile.static BUILD=release` (or `make -f Makefile.static`) → `lib/libdglib_static.a`
 - **Top-Level Convenience**: `mingw32-make` (Windows: DLL + static) or `make` (Linux/POSIX: `.so` + static)
 - **Standalone E6B Test App**: `samples/makee6b.bat` (Windows) or `samples/makee6b.sh` (Linux + Valgrind) compiles `e6b.c` standalone without requiring the full library (`teste6b --help`, `teste6b -t`, `teste6b --all`)

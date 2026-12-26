@@ -252,7 +252,7 @@ int avl_test(int argc, char *argv[])
 
     if (load_from_filemap(tree, fm) != 0) {
         fprintf(stderr, "Error: out of memory while parsing '%s'\n", argv[1]);
-        avl_kill(tree, avl_freenode_cb);
+        avl_kill(tree, avl_freenode_cb, NULL);
         dg_mclose(fm);
         return -1;
     }
@@ -276,7 +276,7 @@ int avl_test(int argc, char *argv[])
     printf("\nTraversal visited %lu nodes.\n", (unsigned long)visited);
 
     /* Free every intrusive node + tree container, then unmap file */
-    avl_kill(tree, avl_freenode_cb);
+    avl_kill(tree, avl_freenode_cb, NULL);
     dg_mclose(fm);
 
     dt_ms = dg_dt_tick_count64() - t0_ms;

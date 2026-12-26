@@ -115,7 +115,7 @@ typedef int (*dom_visit_fn)(void *node, void *ctx);
  *
  * @param fp       Destination output stream.
  * @param node     User-space node payload pointer (`DOM_USERSPACE(n)`).
- * @param user_ctx Opaque caller context pointer from @c dom_tree::user_ctx (NULL for dom_dump_subtree()).
+ * @param user_ctx Opaque caller context pointer passed to dom_dump() / dom_dump_subtree() / dom_dumptofile().
  */
 typedef void (*dom_print_fn)(FILE *fp, const void *node, void *user_ctx);
 
@@ -123,7 +123,7 @@ typedef void (*dom_print_fn)(FILE *fp, const void *node, void *user_ctx);
  * @brief Destructor callback for DOM node user-space pointers.
  *
  * @param ptr      User-space node payload pointer (`DOM_USERSPACE(n)`) to destroy.
- * @param user_ctx Opaque caller context pointer from @c dom_tree::user_ctx.
+ * @param user_ctx Opaque caller context pointer passed to dom_clear() / dom_kill() / dom_delete() / dom_delete_children().
  */
 typedef void (*dom_free)(void *ptr, void *user_ctx);
 
@@ -169,15 +169,17 @@ dom_tree EXPORT *dom_init(void);
  * @param freenode Optional node destructor callback; if non-NULL, it is responsible
  *                 for releasing any payload resources and calling dom_freenode().
  *                 If NULL, dom_freenode() is called automatically on each node.
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode (may be NULL).
  */
-void EXPORT dom_clear(dom_tree *t, dom_free freenode);
+void EXPORT dom_clear(dom_tree *t, dom_free freenode, void *user_ctx);
 
 /**
  * @brief Destroy all nodes in @p t and return the @c dom_tree container to its pool.
  * @param t        Target DOM tree (NULL-safe).
  * @param freenode Optional node destructor callback (see dom_clear()).
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode (may be NULL).
  */
-void EXPORT dom_kill(dom_tree *t, dom_free freenode);
+void EXPORT dom_kill(dom_tree *t, dom_free freenode, void *user_ctx);
 
 /**
  * @brief Release all backing slab memory held by the embedded tree and node pools.
@@ -292,18 +294,20 @@ void EXPORT *dom_detach(dom_tree *t, void *node);
  * @param t        Target DOM tree.
  * @param node     User-space node pointer belonging to @p t.
  * @param freenode Optional node destructor callback (see dom_clear()).
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode (may be NULL).
  * @return 0 on success, or -1 if @p node does not belong to @p t.
  */
-int EXPORT dom_delete(dom_tree *t, void *node, dom_free freenode);
+int EXPORT dom_delete(dom_tree *t, void *node, dom_free freenode, void *user_ctx);
 
 /**
  * @brief Remove and recursively free all direct children and descendants of @p parent.
  * @param t        Target DOM tree.
  * @param parent   User-space node pointer belonging to @p t.
  * @param freenode Optional node destructor callback (see dom_clear()).
+ * @param user_ctx Opaque caller context pointer forwarded to @p freenode (may be NULL).
  * @return 0 on success, or -1 if @p parent does not belong to @p t.
  */
-int EXPORT dom_delete_children(dom_tree *t, void *parent, dom_free freenode);
+int EXPORT dom_delete_children(dom_tree *t, void *parent, dom_free freenode, void *user_ctx);
 
 /*
  * hierarchy navigation and metrics
@@ -486,16 +490,19 @@ int EXPORT dom_traverse(const void *subtree_root, int order,
  * @param t        Source DOM tree.
  * @param fp       Destination output stream.
  * @param print_fn Optional node formatting callback (prints address if NULL).
+ * @param user_ctx Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  */
-void EXPORT dom_dump(const dom_tree *t, FILE *fp, dom_print_fn print_fn);
+void EXPORT dom_dump(const dom_tree *t, FILE *fp, dom_print_fn print_fn, void *user_ctx);
 
 /**
  * @brief Render an ASCII directory-style tree diagram rooted at @p subtree_root.
  * @param subtree_root User-space root node of the subtree to print.
  * @param fp           Destination output stream.
  * @param print_fn     Optional node formatting callback (prints address if NULL).
+ * @param user_ctx     Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  */
-void EXPORT dom_dump_subtree(const void *subtree_root, FILE *fp, dom_print_fn print_fn);
+void EXPORT dom_dump_subtree(const void *subtree_root, FILE *fp, dom_print_fn print_fn,
+                             void *user_ctx);
 
 /**
  * @brief Write an ASCII directory-style tree diagram of @p t to a file path.
@@ -506,11 +513,12 @@ void EXPORT dom_dump_subtree(const void *subtree_root, FILE *fp, dom_print_fn pr
  * @param filename  Narrow file path, or NULL to use @p wfilename.
  * @param wfilename Wide file path (Windows `_wfopen`), or NULL.
  * @param print_fn  Optional node formatting callback.
+ * @param user_ctx  Opaque caller context pointer forwarded to @p print_fn (may be NULL).
  * @return 0 on success, 1 on invalid arguments, or 2 if the file could not be
  *         opened or written.
  */
 int EXPORT dom_dumptofile(const dom_tree *t, const char *filename, const wchar_t *wfilename,
-                          dom_print_fn print_fn);
+                          dom_print_fn print_fn, void *user_ctx);
 
 #ifdef __cplusplus
 }

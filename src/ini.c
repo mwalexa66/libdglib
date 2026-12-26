@@ -192,7 +192,7 @@ void ini_freenode_cb(void *ptr, void *user_ctx)
 void ini_kill(dom_tree *doc)
 {
     if (doc != NULL) {
-        dom_kill(doc, ini_freenode_cb);
+        dom_kill(doc, ini_freenode_cb, NULL);
     }
 }
 
@@ -213,13 +213,13 @@ dom_tree *ini_create(void)
 
     root = ini_alloc_node(INI_ROOT);
     if (root == NULL) {
-        dom_kill(doc, NULL);
+        dom_kill(doc, NULL, NULL);
         return NULL;
     }
 
     if (dom_set_root(doc, root) == NULL) {
         ini_freenode(root);
-        dom_kill(doc, NULL);
+        dom_kill(doc, NULL, NULL);
         return NULL;
     }
 
@@ -1037,7 +1037,7 @@ static void ini_print_dom_node(FILE *fp, const void *ptr, void *user_ctx)
 void ini_dump_tree(const dom_tree *doc, FILE *fp)
 {
     if (doc != NULL && fp != NULL) {
-        dom_dump(doc, fp, ini_print_dom_node);
+        dom_dump(doc, fp, ini_print_dom_node, NULL);
     }
 }
 
@@ -1198,7 +1198,7 @@ int ini_delete_key(dom_tree *doc, const char *section, const char *key)
         return INI_ERR_NOTFOUND;
     }
 
-    return (dom_delete(doc, entry, ini_freenode_cb) == 0) ? INI_OK : INI_ERR_INVALID;
+    return (dom_delete(doc, entry, ini_freenode_cb, NULL) == 0) ? INI_OK : INI_ERR_INVALID;
 }
 
 /**
@@ -1221,7 +1221,7 @@ int ini_delete_section(dom_tree *doc, const char *section)
         return INI_ERR_NOTFOUND;
     }
 
-    return (dom_delete(doc, sec, ini_freenode_cb) == 0) ? INI_OK : INI_ERR_INVALID;
+    return (dom_delete(doc, sec, ini_freenode_cb, NULL) == 0) ? INI_OK : INI_ERR_INVALID;
 }
 
 /**

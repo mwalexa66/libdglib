@@ -196,7 +196,7 @@ int heap_test(int argc, char *argv[])
 
     if (load_from_stream(pq, fp) != 0) {
         fprintf(stderr, "Error: out of memory while parsing '%s'\n", argv[1]);
-        heap_kill(pq, heap_freenode_cb);
+        heap_kill(pq, heap_freenode_cb, NULL);
         sbuf_pool_shutdown();
         fclose(fp);
         return -1;
@@ -236,7 +236,7 @@ int heap_test(int argc, char *argv[])
            (unsigned long)drained, heap_is_empty(pq));
 
     /* Free heap container and tear down sbuf slab pool */
-    heap_kill(pq, heap_freenode_cb);
+    heap_kill(pq, heap_freenode_cb, NULL);
     sbuf_pool_shutdown();
 
     dt_ms = dg_dt_tick_count64() - t0_ms;

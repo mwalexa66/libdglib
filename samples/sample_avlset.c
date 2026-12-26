@@ -198,7 +198,7 @@ static int avlset_part1_core(void)
         ok = 0;
     }
 
-    avlset_kill(s);
+    avlset_kill(s, NULL);
     printf("  user_ctx counters: cmp=%lu, copy=%lu, free=%lu (1 extracted manually + %lu freed by set)\n",
            stats.cmp_calls, stats.copy_calls, stats.free_calls, stats.free_calls);
     if (stats.copy_calls != 7 || stats.free_calls != 6) {
@@ -294,15 +294,15 @@ static int avlset_part2_algebra(void)
     }
     print_str_set("A -= B (in-place)", cloned);
 
-    avlset_kill(a);
-    avlset_kill(b);
-    avlset_kill(sub);
-    avlset_kill(d);
-    avlset_kill(u);
-    avlset_kill(inter);
-    avlset_kill(diff);
-    avlset_kill(sdiff);
-    avlset_kill(cloned);
+    avlset_kill(a, NULL);
+    avlset_kill(b, NULL);
+    avlset_kill(sub, NULL);
+    avlset_kill(d, NULL);
+    avlset_kill(u, NULL);
+    avlset_kill(inter, NULL);
+    avlset_kill(diff, NULL);
+    avlset_kill(sdiff, NULL);
+    avlset_kill(cloned, NULL);
 
     printf("Set algebra verification: %s\n", ok ? "OK" : "FAILED");
     return ok ? 0 : -1;
@@ -345,8 +345,8 @@ static int avlset_part4_benchmark(void)
     sa = avlset_init(intptr_cmp, NULL, NULL);
     sb = avlset_init(intptr_cmp, NULL, NULL);
     if (sa == NULL || sb == NULL) {
-        avlset_kill(sa);
-        avlset_kill(sb);
+        avlset_kill(sa, NULL);
+        avlset_kill(sb, NULL);
         return -1;
     }
 
@@ -400,11 +400,11 @@ static int avlset_part4_benchmark(void)
     printf("  4. Intersection (|I|=%lu) : %7.3f ms\n", (unsigned long)avlset_size(si), ms_inter);
     printf("  5. Difference   (|D|=%lu) : %7.3f ms\n", (unsigned long)avlset_size(sd), ms_diff);
 
-    avlset_kill(sa);
-    avlset_kill(sb);
-    avlset_kill(su);
-    avlset_kill(si);
-    avlset_kill(sd);
+    avlset_kill(sa, NULL);
+    avlset_kill(sb, NULL);
+    avlset_kill(su, NULL);
+    avlset_kill(si, NULL);
+    avlset_kill(sd, NULL);
 
     return ok ? 0 : -1;
 }
